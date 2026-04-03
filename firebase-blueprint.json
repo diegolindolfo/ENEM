@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the platform (student, corrector, or admin)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["student", "corrector", "admin"] },
+        "avatarUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role", "createdAt"]
+    },
+    "Theme": {
+      "title": "Theme",
+      "description": "An essay theme/prompt",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "prompt": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "prompt", "active", "createdAt"]
+    },
+    "Essay": {
+      "title": "Essay",
+      "description": "An essay submitted by a student",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "themeId": { "type": "string" },
+        "themeTitle": { "type": "string" },
+        "text": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "grading", "graded"] },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "aiAnalysis": {
+          "type": "object",
+          "properties": {
+            "thesis": { "type": "string" },
+            "competencies": {
+              "type": "object",
+              "properties": {
+                "c1": { "type": "number" },
+                "c2": { "type": "number" },
+                "c3": { "type": "number" },
+                "c4": { "type": "number" },
+                "c5": { "type": "number" }
+              }
+            },
+            "intervention": {
+              "type": "object",
+              "properties": {
+                "acao": { "type": "string" },
+                "agente": { "type": "string" },
+                "modoMeio": { "type": "string" },
+                "efeito": { "type": "string" },
+                "detalhamento": { "type": "string" }
+              }
+            },
+            "feedback": { "type": "string" }
+          }
+        }
+      },
+      "required": ["studentId", "studentName", "themeId", "themeTitle", "text", "status", "submittedAt"]
+    },
+    "Correction": {
+      "title": "Correction",
+      "description": "A grading correction for an essay",
+      "type": "object",
+      "properties": {
+        "essayId": { "type": "string" },
+        "correctorId": { "type": "string" },
+        "correctorName": { "type": "string" },
+        "scores": {
+          "type": "object",
+          "properties": {
+            "c1": { "type": "number" },
+            "c2": { "type": "number" },
+            "c3": { "type": "number" },
+            "c4": { "type": "number" },
+            "c5": { "type": "number" }
+          },
+          "required": ["c1", "c2", "c3", "c4", "c5"]
+        },
+        "totalScore": { "type": "number" },
+        "feedback": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["essayId", "correctorId", "correctorName", "scores", "totalScore", "feedback", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles"
+    },
+    "/themes/{themeId}": {
+      "schema": { "$ref": "#/entities/Theme" },
+      "description": "Available essay themes"
+    },
+    "/essays/{essayId}": {
+      "schema": { "$ref": "#/entities/Essay" },
+      "description": "Submitted essays"
+    },
+    "/corrections/{correctionId}": {
+      "schema": { "$ref": "#/entities/Correction" },
+      "description": "Essay corrections"
+    }
+  }
+}

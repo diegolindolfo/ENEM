@@ -1,0 +1,123 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        (getUserData().role == 'admin' || 
+        (request.auth.token.email == "diegolindolfo100@gmail.com" && request.auth.token.email_verified == true));
+    }
+    
+    function isCorrector() {
+      return isAuthenticated() && (getUserData().role == 'corrector' || isAdmin());
+    }
+    
+    function isStudent() {
+      return isAuthenticated() && (getUserData().role == 'student' || isAdmin());
+    }
+
+    function isValidUser(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.email is string && data.email.size() > 0 && data.email.size() < 100 &&
+             data.role in ['student', 'corrector', 'admin'] &&
+             data.uid is string && data.uid.size() > 0 &&
+             data.createdAt is string;
+    }
+
+    function isValidTheme(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.prompt is string && data.prompt.size() > 0 && data.prompt.size() < 5000 &&
+             data.active is bool &&
+             (!('difficulty' in data) || (data.difficulty is string && data.difficulty.size() < 50)) &&
+             (!('updatedAt' in data) || data.updatedAt is string) &&
+             data.createdAt is string;
+    }
+
+    function isValidEssay(data) {
+      return data.studentId is string && data.studentId.size() > 0 &&
+             data.studentName is string && data.studentName.size() > 0 && data.studentName.size() < 100 &&
+             data.themeId is string && data.themeId.size() > 0 &&
+             data.themeTitle is string && data.themeTitle.size() > 0 && data.themeTitle.size() < 200 &&
+             data.text is string && data.text.size() > 0 && data.text.size() < 10000 &&
+             data.status in ['pending', 'grading', 'graded', 'review_requested'] &&
+             (!('rewriteOf' in data) || data.rewriteOf == null || data.rewriteOf is string) &&
+             (!('aiAnalysis' in data) || data.aiAnalysis is map) &&
+             (!('draftScores' in data) || data.draftScores is map) &&
+             (!('draftFeedback' in data) || data.draftFeedback is string) &&
+             (!('draftAnnotations' in data) || data.draftAnnotations is list) &&
+             (!('scores' in data) || data.scores is map) &&
+             (!('totalScore' in data) || data.totalScore is number) &&
+             data.submittedAt is string;
+    }
+
+    function isValidCorrection(data) {
+      return data.essayId is string && data.essayId.size() > 0 &&
+             data.correctorId is string && data.correctorId.size() > 0 &&
+             data.correctorName is string && data.correctorName.size() > 0 && data.correctorName.size() < 100 &&
+             data.scores is map &&
+             data.scores.c1 is number && data.scores.c1 >= 0 && data.scores.c1 <= 200 &&
+             data.scores.c2 is number && data.scores.c2 >= 0 && data.scores.c2 <= 200 &&
+             data.scores.c3 is number && data.scores.c3 >= 0 && data.scores.c3 <= 200 &&
+             data.scores.c4 is number && data.scores.c4 >= 0 && data.scores.c4 <= 200 &&
+             data.scores.c5 is number && data.scores.c5 >= 0 && data.scores.c5 <= 200 &&
+             data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 1000 &&
+             data.feedback is string && data.feedback.size() >= 0 && data.feedback.size() < 10000 &&
+             (!('annotations' in data) || data.annotations is list) &&
+             data.createdAt is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && 
+                    ((request.resource.data.role == 'student') || isAdmin());
+      allow update: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && 
+                    ((request.resource.data.role == resource.data.role) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /themes/{themeId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin() && isValidTheme(request.resource.data);
+    }
+
+    match /essays/{essayId} {
+      allow read: if isAuthenticated() && (isOwner(resource.data.studentId) || isCorrector() || isAdmin());
+      allow create: if isAuthenticated() && isOwner(request.resource.data.studentId) && isValidEssay(request.resource.data);
+      allow update: if isAuthenticated() && 
+                    ((isOwner(resource.data.studentId) && request.resource.data.studentId == resource.data.studentId) || isCorrector() || isAdmin()) && 
+                    isValidEssay(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /corrections/{correctionId} {
+      allow read: if isAuthenticated() && 
+                  (isOwner(get(/databases/$(database)/documents/essays/$(resource.data.essayId)).data.studentId) || 
+                   isCorrector() || isAdmin());
+      allow create: if isAuthenticated() && isCorrector() && isValidCorrection(request.resource.data) && 
+                    request.resource.data.correctorId == request.auth.uid;
+      allow update: if isAuthenticated() && isCorrector() && isValidCorrection(request.resource.data) && 
+                    request.resource.data.correctorId == resource.data.correctorId && 
+                    request.resource.data.correctorId == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+  }
+}

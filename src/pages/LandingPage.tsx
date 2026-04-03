@@ -110,9 +110,26 @@ export default function LandingPage() {
               <Star className="w-3 h-3 mr-2 fill-indigo-500" />
               Aprovado por milhares de estudantes
             </span>
-            <h1 className="text-5xl md:text-7xl font-black text-gray-900 tracking-tight leading-[1.1] mb-6">
-              Sua jornada rumo à <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">Nota 1000</span> começa aqui.
-            </h1>
+            
+            <div className="flex flex-col items-center mb-8">
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.5, delay: 0.1 }}
+                className="relative mb-4"
+              >
+                <div className="absolute inset-0 bg-indigo-400/20 rounded-full blur-2xl animate-pulse"></div>
+                <img 
+                  src="/assets/escritor.png" 
+                  alt="Mascote Escritor" 
+                  className="w-32 h-32 md:w-40 md:h-40 object-contain relative z-10 drop-shadow-2xl"
+                  referrerPolicy="no-referrer"
+                />
+              </motion.div>
+              <h1 className="text-5xl md:text-7xl font-black text-gray-900 tracking-tight leading-[1.1] mb-6">
+                Sua jornada rumo à <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">Nota 1000</span> começa aqui.
+              </h1>
+            </div>
             <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto mb-10 leading-relaxed">
               A única plataforma que combina a precisão de corretores humanos com a agilidade da Inteligência Artificial para acelerar sua aprovação.
             </p>

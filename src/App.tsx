@@ -15,7 +15,7 @@ import CorrectorDashboard from './pages/corrector/Dashboard';
 import GradeEssay from './pages/corrector/GradeEssay';
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminThemes from './pages/admin/Themes';
-import StudentLayout from './components/StudentLayout';
+import AppLayout from './components/AppLayout';
 import RoleSwitcher from './components/RoleSwitcher';
 
 const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode, allowedRoles: string[] }) => {
@@ -49,10 +49,10 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<Login />} />
           
-          {/* Student Routes with Mobile-First Layout */}
+          {/* Student Routes */}
           <Route path="/student" element={
             <ProtectedRoute allowedRoles={['student', 'admin']}>
-              <StudentLayout />
+              <AppLayout />
             </ProtectedRoute>
           }>
             <Route index element={<StudentDashboard />} />
@@ -68,26 +68,24 @@ export default function App() {
           {/* Corrector Routes */}
           <Route path="/corrector" element={
             <ProtectedRoute allowedRoles={['corrector', 'admin']}>
-              <CorrectorDashboard />
+              <AppLayout />
             </ProtectedRoute>
-          } />
-          <Route path="/corrector/grade/:id" element={
-            <ProtectedRoute allowedRoles={['corrector', 'admin']}>
-              <GradeEssay />
-            </ProtectedRoute>
-          } />
+          }>
+            <Route index element={<CorrectorDashboard />} />
+            <Route path="grade/:id" element={<GradeEssay />} />
+            <Route path="history" element={<div className="p-8">Histórico em breve</div>} />
+          </Route>
 
           {/* Admin Routes */}
           <Route path="/admin" element={
             <ProtectedRoute allowedRoles={['admin']}>
-              <AdminDashboard />
+              <AppLayout />
             </ProtectedRoute>
-          } />
-          <Route path="/admin/themes" element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <AdminThemes />
-            </ProtectedRoute>
-          } />
+          }>
+            <Route index element={<AdminDashboard />} />
+            <Route path="themes" element={<AdminThemes />} />
+            <Route path="users" element={<div className="p-8">Usuários em breve</div>} />
+          </Route>
         </Routes>
       </Router>
     </AuthProvider>

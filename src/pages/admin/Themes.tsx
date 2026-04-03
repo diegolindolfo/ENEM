@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where } from 'firebase/firestore';
-import { db, logOut } from '../../firebase';
+import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
 import { sendEmailNotification } from '../../services/email';
-import { LogOut, Plus, Edit2, Trash2, ArrowLeft, Loader2, CheckCircle, XCircle } from 'lucide-react';
+import { Plus, Edit2, Trash2, ArrowLeft, Loader2, CheckCircle, XCircle, BookOpen, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface Theme {
@@ -20,12 +20,10 @@ export default function AdminThemes() {
   const [themes, setThemes] = useState<Theme[]>([]);
   const [loading, setLoading] = useState(true);
   
-  // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   
-  // Form State
   const [formData, setFormData] = useState({
     title: '',
     prompt: '',
@@ -38,7 +36,6 @@ export default function AdminThemes() {
     try {
       const snap = await getDocs(collection(db, 'themes'));
       const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Theme));
-      // Sort by creation date descending (newest first)
       data.sort((a, b) => {
         if (!a.createdAt) return 1;
         if (!b.createdAt) return -1;
@@ -63,7 +60,7 @@ export default function AdminThemes() {
         title: theme.title || '',
         prompt: theme.prompt || '',
         difficulty: theme.difficulty || 'Média',
-        active: theme.active !== false // default to true if undefined
+        active: theme.active !== false
       });
     } else {
       setEditingId(null);
@@ -112,14 +109,11 @@ export default function AdminThemes() {
     setSaving(true);
     try {
       if (editingId) {
-        // Update
         await updateDoc(doc(db, 'themes', editingId), {
           ...formData,
           updatedAt: new Date().toISOString()
         });
-        // We could check if it changed from inactive to active, but for simplicity we won't notify on edit unless we track previous state.
       } else {
-        // Create
         await addDoc(collection(db, 'themes'), {
           ...formData,
           createdAt: new Date().toISOString()
@@ -132,21 +126,18 @@ export default function AdminThemes() {
       closeModal();
     } catch (error) {
       console.error("Erro ao salvar tema", error);
-      alert("Erro ao salvar o tema.");
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Tem certeza que deseja excluir este tema? Esta ação não pode ser desfeita.")) return;
-    
+    if (!window.confirm("Deseja excluir este tema?")) return;
     try {
       await deleteDoc(doc(db, 'themes', id));
       setThemes(themes.filter(t => t.id !== id));
     } catch (error) {
       console.error("Erro ao excluir tema", error);
-      alert("Erro ao excluir o tema.");
     }
   };
 
@@ -155,209 +146,209 @@ export default function AdminThemes() {
       const newActiveStatus = !theme.active;
       await updateDoc(doc(db, 'themes', theme.id), { active: newActiveStatus });
       setThemes(themes.map(t => t.id === theme.id ? { ...t, active: newActiveStatus } : t));
-      
-      if (newActiveStatus) {
-        await notifyStudentsAboutTheme(theme.title);
-      }
+      if (newActiveStatus) await notifyStudentsAboutTheme(theme.title);
     } catch (error) {
       console.error("Erro ao alterar status", error);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center space-x-4">
-              <Link to="/admin" className="text-gray-500 hover:text-indigo-600 transition">
-                <ArrowLeft size={20} />
-              </Link>
-              <h1 className="text-xl font-bold text-indigo-600">Gerenciamento de Temas</h1>
-            </div>
-            <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-700">Olá, {userProfile?.name}</span>
-              <button onClick={logOut} className="text-gray-500 hover:text-gray-700" title="Sair">
-                <LogOut size={20} />
-              </button>
+    <div className="pb-12">
+      {/* Hero Header */}
+      <div className="relative bg-indigo-900 pt-12 pb-24 px-6 overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none opacity-20">
+          <div className="absolute -top-24 -left-24 w-96 h-96 bg-indigo-500 rounded-full blur-3xl"></div>
+          <div className="absolute top-1/2 -right-24 w-64 h-64 bg-purple-500 rounded-full blur-3xl"></div>
+        </div>
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center space-x-4">
+            <Link to="/admin" className="bg-white/10 p-2 rounded-xl text-white hover:bg-white/20 transition-colors">
+              <ArrowLeft size={20} />
+            </Link>
+            <div>
+              <h1 className="text-3xl md:text-4xl font-black text-white mb-2 tracking-tight">
+                Banco de Temas
+              </h1>
+              <p className="text-indigo-100 font-medium max-w-md">
+                Gerencie as propostas de redação disponíveis para os alunos.
+              </p>
             </div>
           </div>
-        </div>
-      </nav>
-
-      <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        <div className="px-4 sm:px-0 mb-6 flex justify-between items-center">
-          <h2 className="text-2xl font-semibold text-gray-900">Banco de Temas</h2>
-          <button
+          <button 
             onClick={() => openModal()}
-            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700"
+            className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-2xl font-black text-sm transition-all shadow-lg shadow-indigo-900/20 flex items-center"
           >
-            <Plus className="-ml-1 mr-2 h-5 w-5" />
+            <Plus className="w-5 h-5 mr-2" />
             Novo Tema
           </button>
         </div>
+      </div>
 
+      {/* Main Content */}
+      <div className="px-6 -mt-12 relative z-20">
         {loading ? (
-          <div className="flex justify-center py-12">
+          <div className="bg-white rounded-3xl p-12 flex justify-center shadow-sm border border-gray-100">
             <Loader2 className="animate-spin h-8 w-8 text-indigo-600" />
           </div>
         ) : (
-          <div className="bg-white shadow overflow-hidden sm:rounded-md">
-            <ul className="divide-y divide-gray-200">
-              {themes.length === 0 ? (
-                <li className="px-6 py-12 text-center text-gray-500">
-                  Nenhum tema cadastrado. Clique em "Novo Tema" para começar.
-                </li>
-              ) : (
-                themes.map((theme) => (
-                  <li key={theme.id}>
-                    <div className="px-4 py-4 sm:px-6 flex items-center justify-between hover:bg-gray-50 transition">
-                      <div className="flex-1 min-w-0 pr-4">
-                        <div className="flex items-center justify-between">
-                          <p className="text-sm font-medium text-indigo-600 truncate">{theme.title}</p>
-                          <div className="ml-2 flex-shrink-0 flex">
-                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                              theme.active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                            }`}>
-                              {theme.active ? 'Ativo' : 'Inativo'}
-                            </span>
+          <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-gray-50/50 text-left">
+                    <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Tema</th>
+                    <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Dificuldade</th>
+                    <th className="px-8 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">Status</th>
+                    <th className="px-8 py-4 text-right text-[10px] font-black text-gray-400 uppercase tracking-widest">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {themes.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-8 py-12 text-center text-gray-500 font-medium">Nenhum tema cadastrado ainda.</td>
+                    </tr>
+                  ) : (
+                    themes.map((theme) => (
+                      <tr key={theme.id} className="hover:bg-gray-50/50 transition-colors group">
+                        <td className="px-8 py-4">
+                          <div className="flex items-center space-x-3">
+                            <div className="bg-indigo-50 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                              <BookOpen className="w-5 h-5 text-indigo-600" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-gray-900 truncate max-w-md">{theme.title}</p>
+                              <p className="text-[10px] text-gray-400 font-bold">Criado em {theme.createdAt ? new Date(theme.createdAt).toLocaleDateString('pt-BR') : 'N/A'}</p>
+                            </div>
                           </div>
-                        </div>
-                        <div className="mt-2 sm:flex sm:justify-between">
-                          <div className="sm:flex">
-                            <p className="flex items-center text-sm text-gray-500">
-                              Dificuldade: <span className="ml-1 font-medium text-gray-700">{theme.difficulty || 'Média'}</span>
-                            </p>
+                        </td>
+                        <td className="px-8 py-4">
+                          <span className={`text-[10px] font-black px-2.5 py-1 rounded-full uppercase ${
+                            theme.difficulty === 'Fácil' ? 'bg-green-100 text-green-700' :
+                            theme.difficulty === 'Média' ? 'bg-yellow-100 text-yellow-700' :
+                            'bg-red-100 text-red-700'
+                          }`}>
+                            {theme.difficulty || 'Média'}
+                          </span>
+                        </td>
+                        <td className="px-8 py-4">
+                          <button 
+                            onClick={() => toggleActive(theme)}
+                            className={`flex items-center space-x-2 text-[10px] font-black uppercase tracking-widest ${
+                              theme.active ? 'text-green-600' : 'text-gray-400'
+                            }`}
+                          >
+                            <div className={`w-2 h-2 rounded-full ${theme.active ? 'bg-green-600 animate-pulse' : 'bg-gray-300'}`}></div>
+                            <span>{theme.active ? 'Ativo' : 'Inativo'}</span>
+                          </button>
+                        </td>
+                        <td className="px-8 py-4 text-right">
+                          <div className="flex items-center justify-end space-x-2">
+                            <button
+                              onClick={() => openModal(theme)}
+                              className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all"
+                            >
+                              <Edit2 size={18} />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(theme.id)}
+                              className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
+                            >
+                              <Trash2 size={18} />
+                            </button>
                           </div>
-                          <div className="mt-2 flex items-center text-sm text-gray-500 sm:mt-0">
-                            <p>
-                              Criado em: {theme.createdAt ? new Date(theme.createdAt).toLocaleDateString('pt-BR') : 'N/A'}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-2 shrink-0 ml-4">
-                        <button
-                          onClick={() => toggleActive(theme)}
-                          className={`p-2 rounded-full ${theme.active ? 'text-green-600 hover:bg-green-50' : 'text-gray-400 hover:bg-gray-100'}`}
-                          title={theme.active ? "Desativar Tema" : "Ativar Tema"}
-                        >
-                          {theme.active ? <CheckCircle size={18} /> : <XCircle size={18} />}
-                        </button>
-                        <button
-                          onClick={() => openModal(theme)}
-                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-full"
-                          title="Editar Tema"
-                        >
-                          <Edit2 size={18} />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(theme.id)}
-                          className="p-2 text-red-600 hover:bg-red-50 rounded-full"
-                          title="Excluir Tema"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </div>
-                    </div>
-                  </li>
-                ))
-              )}
-            </ul>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
-      </main>
+      </div>
 
       {/* Modal CRUD */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-          <div className="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            {/* Background overlay */}
-            <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true" onClick={closeModal}></div>
+        <div className="fixed inset-0 z-[100] overflow-y-auto">
+          <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+            <div className="fixed inset-0 bg-indigo-900/40 backdrop-blur-sm transition-opacity" onClick={closeModal}></div>
+            
+            <div className="relative inline-block align-bottom bg-white rounded-[40px] text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full p-8">
+              <h3 className="text-2xl font-black text-gray-900 mb-6 tracking-tight">
+                {editingId ? 'Editar Tema' : 'Novo Tema'}
+              </h3>
+              
+              <form onSubmit={handleSave} className="space-y-6">
+                <div>
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Título do Tema</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.title}
+                    onChange={(e) => setFormData({...formData, title: e.target.value})}
+                    className="w-full bg-gray-50 border-none rounded-2xl py-4 px-5 text-sm font-bold focus:ring-2 focus:ring-indigo-500 transition-all"
+                    placeholder="Ex: Os desafios da saúde pública no Brasil"
+                  />
+                </div>
 
-            <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+                <div>
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Proposta / Textos Motivadores</label>
+                  <textarea
+                    required
+                    rows={6}
+                    value={formData.prompt}
+                    onChange={(e) => setFormData({...formData, prompt: e.target.value})}
+                    className="w-full bg-gray-50 border-none rounded-2xl py-4 px-5 text-sm font-bold focus:ring-2 focus:ring-indigo-500 transition-all resize-none"
+                    placeholder="Insira a proposta completa..."
+                  />
+                </div>
 
-            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
-              <form onSubmit={handleSave}>
-                <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                  <div className="sm:flex sm:items-start">
-                    <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-                      <h3 className="text-lg leading-6 font-medium text-gray-900" id="modal-title">
-                        {editingId ? 'Editar Tema' : 'Novo Tema'}
-                      </h3>
-                      <div className="mt-4 space-y-4">
-                        <div>
-                          <label htmlFor="title" className="block text-sm font-medium text-gray-700">Título do Tema</label>
-                          <input
-                            type="text"
-                            id="title"
-                            required
-                            value={formData.title}
-                            onChange={(e) => setFormData({...formData, title: e.target.value})}
-                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                            placeholder="Ex: Os desafios da saúde pública no Brasil"
-                          />
-                        </div>
-
-                        <div>
-                          <label htmlFor="prompt" className="block text-sm font-medium text-gray-700">Proposta / Textos Motivadores</label>
-                          <textarea
-                            id="prompt"
-                            required
-                            rows={6}
-                            value={formData.prompt}
-                            onChange={(e) => setFormData({...formData, prompt: e.target.value})}
-                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                            placeholder="Insira a proposta completa e os textos motivadores aqui..."
-                          />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <label htmlFor="difficulty" className="block text-sm font-medium text-gray-700">Dificuldade</label>
-                            <select
-                              id="difficulty"
-                              value={formData.difficulty}
-                              onChange={(e) => setFormData({...formData, difficulty: e.target.value})}
-                              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                            >
-                              <option value="Fácil">Fácil</option>
-                              <option value="Média">Média</option>
-                              <option value="Difícil">Difícil</option>
-                            </select>
-                          </div>
-                          
-                          <div className="flex items-center mt-6">
-                            <input
-                              id="active"
-                              type="checkbox"
-                              checked={formData.active}
-                              onChange={(e) => setFormData({...formData, active: e.target.checked})}
-                              className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
-                            />
-                            <label htmlFor="active" className="ml-2 block text-sm text-gray-900">
-                              Tema Ativo (Visível para alunos)
-                            </label>
-                          </div>
-                        </div>
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Dificuldade</label>
+                    <select
+                      value={formData.difficulty}
+                      onChange={(e) => setFormData({...formData, difficulty: e.target.value})}
+                      className="w-full bg-gray-50 border-none rounded-2xl py-4 px-5 text-sm font-bold focus:ring-2 focus:ring-indigo-500 transition-all"
+                    >
+                      <option value="Fácil">Fácil</option>
+                      <option value="Média">Média</option>
+                      <option value="Difícil">Difícil</option>
+                    </select>
+                  </div>
+                  
+                  <div className="flex items-center pt-6">
+                    <label className="flex items-center cursor-pointer group">
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={formData.active}
+                          onChange={(e) => setFormData({...formData, active: e.target.checked})}
+                        />
+                        <div className={`block w-14 h-8 rounded-full transition-colors ${formData.active ? 'bg-indigo-600' : 'bg-gray-200'}`}></div>
+                        <div className={`absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition-transform ${formData.active ? 'translate-x-6' : ''}`}></div>
                       </div>
-                    </div>
+                      <span className="ml-3 text-xs font-black text-gray-500 uppercase tracking-widest">Tema Ativo</span>
+                    </label>
                   </div>
                 </div>
-                <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50"
-                  >
-                    {saving ? <Loader2 className="animate-spin h-5 w-5" /> : 'Salvar Tema'}
-                  </button>
+
+                <div className="flex space-x-3 pt-4">
                   <button
                     type="button"
                     onClick={closeModal}
-                    className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+                    className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-600 py-4 rounded-2xl font-black text-sm transition-all"
                   >
                     Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="flex-[2] bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-2xl font-black text-sm transition-all shadow-lg shadow-indigo-900/20 disabled:opacity-50 flex items-center justify-center"
+                  >
+                    {saving ? <Loader2 className="animate-spin h-5 w-5" /> : 'Salvar Tema'}
                   </button>
                 </div>
               </form>

@@ -87,13 +87,25 @@ export default function StudentDashboard() {
         
         <div className="max-w-5xl mx-auto relative z-10">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div>
-              <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-                Olá, {userProfile?.name?.split(' ')[0]}! 👋
-              </h1>
-              <p className="text-indigo-100 text-lg mt-2 font-medium">
-                Sua jornada rumo à nota 1000 continua hoje.
-              </p>
+            <div className="flex items-center space-x-6">
+              <div className="hidden md:block shrink-0">
+                <div className="bg-white/10 p-2 rounded-3xl backdrop-blur-md border border-white/20 shadow-2xl">
+                  <img 
+                    src="/assets/escritor.png" 
+                    alt="Mascote Escritor" 
+                    className="w-24 h-24 object-contain drop-shadow-2xl"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+              </div>
+              <div>
+                <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
+                  Olá, {userProfile?.name?.split(' ')[0]}! 👋
+                </h1>
+                <p className="text-indigo-100 text-lg mt-2 font-medium">
+                  Sua jornada rumo à nota 1000 continua hoje.
+                </p>
+              </div>
             </div>
             
             <div className="flex items-center space-x-3">

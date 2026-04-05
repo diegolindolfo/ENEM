@@ -5,9 +5,11 @@ import { useAuth } from '../../AuthContext';
 import { Users, FileText, CheckCircle, TrendingUp, Settings, Loader2, BookOpen, Plus, ChevronRight } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Legend, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar } from 'recharts';
 import { Link } from 'react-router-dom';
+import { useToast } from '../../components/Toast';
 
 export default function AdminDashboard() {
   const { userProfile } = useAuth();
+  const { showToast } = useToast();
   const [loading, setLoading] = useState(true);
   
   const [stats, setStats] = useState({
@@ -128,7 +130,7 @@ export default function AdminDashboard() {
         active: true,
         createdAt: new Date().toISOString()
       });
-      alert("Temas adicionados!");
+      showToast("Tema adicionado com sucesso!", 'success');
     } catch (error) {
       console.error(error);
     }

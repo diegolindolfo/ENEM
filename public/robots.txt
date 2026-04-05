@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /student/
+Disallow: /corrector/
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://enemai.com/sitemap.xml

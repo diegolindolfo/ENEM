@@ -36,6 +36,9 @@ service cloud.firestore {
              data.email is string && data.email.size() > 0 && data.email.size() < 100 &&
              data.role in ['student', 'corrector', 'admin'] &&
              data.uid is string && data.uid.size() > 0 &&
+             (!('dreamCourse' in data) || data.dreamCourse is string) &&
+             (!('goalScore' in data) || data.goalScore is string) &&
+             (!('photoURL' in data) || data.photoURL is string) &&
              data.createdAt is string;
     }
 
@@ -62,6 +65,11 @@ service cloud.firestore {
              (!('draftAnnotations' in data) || data.draftAnnotations is list) &&
              (!('scores' in data) || data.scores is map) &&
              (!('totalScore' in data) || data.totalScore is number) &&
+             (!('correctorId' in data) || data.correctorId is string) &&
+             (!('correctorName' in data) || data.correctorName is string) &&
+             (!('feedback' in data) || data.feedback is string) &&
+             (!('annotations' in data) || data.annotations is list) &&
+             (!('gradedAt' in data) || data.gradedAt is string) &&
              data.submittedAt is string;
     }
 

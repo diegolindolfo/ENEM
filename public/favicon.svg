@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4f46e5"/>
+      <stop offset="100%" style="stop-color:#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <g transform="translate(256,256)">
+    <!-- Pen nib -->
+    <path d="M-20,-140 L20,-140 L35,60 L0,120 L-35,60 Z" fill="white" opacity="0.95"/>
+    <!-- Pen tip -->
+    <path d="M-10,90 L0,120 L10,90" fill="white" opacity="0.7"/>
+    <!-- AI sparkle left -->
+    <circle cx="-90" cy="-60" r="8" fill="white" opacity="0.6"/>
+    <circle cx="-70" cy="-90" r="5" fill="white" opacity="0.4"/>
+    <!-- AI sparkle right -->
+    <circle cx="90" cy="-60" r="8" fill="white" opacity="0.6"/>
+    <circle cx="70" cy="-90" r="5" fill="white" opacity="0.4"/>
+    <!-- Lines representing text -->
+    <rect x="-80" y="140" width="160" height="6" rx="3" fill="white" opacity="0.3"/>
+    <rect x="-60" y="158" width="120" height="6" rx="3" fill="white" opacity="0.2"/>
+  </g>
+</svg>

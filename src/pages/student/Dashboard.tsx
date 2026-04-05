@@ -30,13 +30,36 @@ export default function StudentDashboard() {
   const [suggestedThemes, setSuggestedThemes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Mock data for learning progress
-  const learningCategories = [
-    { id: 'estrutura', name: 'Estrutura', icon: PenTool, progress: 65, time: '2h 15m', color: 'bg-blue-500', lightColor: 'bg-blue-50', textColor: 'text-blue-600' },
-    { id: 'competencias', name: 'Competências', icon: BookOpen, progress: 30, time: '45m', color: 'bg-purple-500', lightColor: 'bg-purple-50', textColor: 'text-purple-600' },
-    { id: 'conectivos', name: 'Conectivos', icon: LinkIcon, progress: 80, time: '1h 30m', color: 'bg-emerald-500', lightColor: 'bg-emerald-50', textColor: 'text-emerald-600' },
-    { id: 'repertorio', name: 'Repertório', icon: Lightbulb, progress: 15, time: '20m', color: 'bg-amber-500', lightColor: 'bg-amber-50', textColor: 'text-amber-600' },
-  ];
+  // Compute real competency averages from graded essays
+  const computeLearningCategories = () => {
+    if (gradedEssays.length === 0) return [
+      { id: 'c1', name: 'Norma Culta', icon: PenTool, progress: 0, avgLabel: '—', color: 'bg-blue-500', lightColor: 'bg-blue-50', textColor: 'text-blue-600' },
+      { id: 'c2', name: 'Compreensão', icon: BookOpen, progress: 0, avgLabel: '—', color: 'bg-purple-500', lightColor: 'bg-purple-50', textColor: 'text-purple-600' },
+      { id: 'c3', name: 'Projeto de Texto', icon: LinkIcon, progress: 0, avgLabel: '—', color: 'bg-emerald-500', lightColor: 'bg-emerald-50', textColor: 'text-emerald-600' },
+      { id: 'c4', name: 'Conectivos', icon: Lightbulb, progress: 0, avgLabel: '—', color: 'bg-amber-500', lightColor: 'bg-amber-50', textColor: 'text-amber-600' },
+      { id: 'c5', name: 'Intervenção', icon: Target, progress: 0, avgLabel: '—', color: 'bg-red-500', lightColor: 'bg-red-50', textColor: 'text-red-600' },
+    ];
+
+    const sums = { c1: 0, c2: 0, c3: 0, c4: 0, c5: 0 };
+    gradedEssays.forEach(e => {
+      sums.c1 += e.scores?.c1 || 0;
+      sums.c2 += e.scores?.c2 || 0;
+      sums.c3 += e.scores?.c3 || 0;
+      sums.c4 += e.scores?.c4 || 0;
+      sums.c5 += e.scores?.c5 || 0;
+    });
+    const n = gradedEssays.length;
+    const avg = (key: keyof typeof sums) => Math.round(sums[key] / n);
+    const pct = (key: keyof typeof sums) => Math.round((sums[key] / n / 200) * 100);
+
+    return [
+      { id: 'c1', name: 'Norma Culta', icon: PenTool, progress: pct('c1'), avgLabel: `${avg('c1')}/200`, color: 'bg-blue-500', lightColor: 'bg-blue-50', textColor: 'text-blue-600' },
+      { id: 'c2', name: 'Compreensão', icon: BookOpen, progress: pct('c2'), avgLabel: `${avg('c2')}/200`, color: 'bg-purple-500', lightColor: 'bg-purple-50', textColor: 'text-purple-600' },
+      { id: 'c3', name: 'Projeto de Texto', icon: LinkIcon, progress: pct('c3'), avgLabel: `${avg('c3')}/200`, color: 'bg-emerald-500', lightColor: 'bg-emerald-50', textColor: 'text-emerald-600' },
+      { id: 'c4', name: 'Conectivos', icon: Lightbulb, progress: pct('c4'), avgLabel: `${avg('c4')}/200`, color: 'bg-amber-500', lightColor: 'bg-amber-50', textColor: 'text-amber-600' },
+      { id: 'c5', name: 'Intervenção', icon: Target, progress: pct('c5'), avgLabel: `${avg('c5')}/200`, color: 'bg-red-500', lightColor: 'bg-red-50', textColor: 'text-red-600' },
+    ];
+  };
 
   useEffect(() => {
     if (!userProfile) return;
@@ -151,8 +174,8 @@ export default function StudentDashboard() {
               <div className="bg-blue-50 w-10 h-10 rounded-xl flex items-center justify-center mb-3">
                 <Sparkles className="w-5 h-5 text-blue-600" />
               </div>
-              <p className="text-gray-400 text-[10px] font-black uppercase tracking-widest">Nível</p>
-              <p className="text-xl font-black text-gray-900 mt-1">Plano Pro</p>
+              <p className="text-gray-400 text-[10px] font-black uppercase tracking-widest">Corrigidas</p>
+              <p className="text-2xl font-black text-gray-900 mt-1">{gradedEssays.length}</p>
             </div>
           </div>
         </div>
@@ -169,8 +192,8 @@ export default function StudentDashboard() {
             <section>
               <div className="flex justify-between items-end mb-6">
                 <div>
-                  <h2 className="text-2xl font-black text-gray-900 tracking-tight">Seu Aprendizado</h2>
-                  <p className="text-gray-500 text-sm mt-1">Continue evoluindo em cada competência.</p>
+                  <h2 className="text-2xl font-black text-gray-900 tracking-tight">Desempenho por Competência</h2>
+                  <p className="text-gray-500 text-sm mt-1">Média das suas redações corrigidas.</p>
                 </div>
                 <Link to="/student/study" className="text-sm text-indigo-600 font-black hover:text-indigo-700 flex items-center group">
                   Ver tudo
@@ -179,22 +202,20 @@ export default function StudentDashboard() {
               </div>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {learningCategories.map((cat) => {
+                {computeLearningCategories().map((cat) => {
                   const Icon = cat.icon;
-                  // Simple logic to find the "recommended" one (lowest progress)
-                  const isRecommended = cat.id === [...learningCategories].sort((a, b) => a.progress - b.progress)[0].id;
+                  const isWeakest = gradedEssays.length > 0 && cat.id === computeLearningCategories().sort((a, b) => a.progress - b.progress)[0].id;
                   
                   return (
                     <Link 
                       key={cat.id} 
-                      to="/student/study" 
-                      state={{ categoryId: cat.id }}
+                      to="/student/evolution" 
                       className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 hover:border-indigo-200 hover:shadow-md transition-all active:scale-[0.98] flex items-center group relative overflow-hidden"
                     >
-                      {isRecommended && (
+                      {isWeakest && (
                         <div className="absolute top-0 right-0">
-                          <div className="bg-indigo-600 text-white text-[8px] font-black uppercase tracking-widest px-3 py-1 rounded-bl-xl shadow-sm">
-                            Recomendado
+                          <div className="bg-amber-500 text-white text-[8px] font-black uppercase tracking-widest px-3 py-1 rounded-bl-xl shadow-sm">
+                            Atenção
                           </div>
                         </div>
                       )}
@@ -204,7 +225,7 @@ export default function StudentDashboard() {
                       <div className="flex-1 min-w-0">
                         <div className="flex justify-between items-center mb-2">
                           <h3 className="font-black text-gray-900 text-sm truncate">{cat.name}</h3>
-                          <span className="text-[10px] font-black text-gray-400 uppercase">{cat.progress}%</span>
+                          <span className="text-[10px] font-black text-gray-400 uppercase">{cat.avgLabel}</span>
                         </div>
                         <div className="w-full bg-gray-100 rounded-full h-2">
                           <div className={`${cat.color} h-2 rounded-full transition-all duration-1000`} style={{ width: `${cat.progress}%` }}></div>

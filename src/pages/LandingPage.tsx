@@ -58,12 +58,7 @@ export default function LandingPage() {
     }
   ];
 
-  const stats = [
-    { label: "Estudantes", value: "10k+" },
-    { label: "Redações Corrigidas", value: "50k+" },
-    { label: "Média de Evolução", value: "+240 pts" },
-    { label: "Nota 1000", value: "150+" }
-  ];
+
 
   return (
     <div className="min-h-screen bg-white font-sans selection:bg-indigo-100 selection:text-indigo-900">
@@ -80,7 +75,6 @@ export default function LandingPage() {
             <div className="hidden md:flex items-center space-x-8">
               <a href="#features" className="text-sm font-medium text-gray-600 hover:text-indigo-600 transition-colors">Recursos</a>
               <a href="#how-it-works" className="text-sm font-medium text-gray-600 hover:text-indigo-600 transition-colors">Como Funciona</a>
-              <a href="#pricing" className="text-sm font-medium text-gray-600 hover:text-indigo-600 transition-colors">Preços</a>
             </div>
             <div className="flex items-center space-x-4">
               <Link to="/login" className="text-sm font-bold text-gray-700 hover:text-indigo-600 transition-colors">Entrar</Link>
@@ -108,7 +102,7 @@ export default function LandingPage() {
           >
             <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold uppercase tracking-widest mb-6 border border-indigo-100">
               <Star className="w-3 h-3 mr-2 fill-indigo-500" />
-              Aprovado por milhares de estudantes
+              Correção Inteligente de Redações
             </span>
             
             <div className="flex flex-col items-center mb-8">
@@ -141,8 +135,11 @@ export default function LandingPage() {
                 Começar agora gratuitamente
                 <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </button>
-              <button className="w-full sm:w-auto bg-white text-gray-700 px-8 py-4 rounded-2xl text-lg font-bold border border-gray-200 hover:bg-gray-50 transition-all flex items-center justify-center">
-                Ver exemplo de correção
+              <button 
+                onClick={() => navigate('/login')}
+                className="w-full sm:w-auto bg-white text-gray-700 px-8 py-4 rounded-2xl text-lg font-bold border border-gray-200 hover:bg-gray-50 transition-all flex items-center justify-center"
+              >
+                Entrar na plataforma
               </button>
             </div>
           </motion.div>
@@ -155,12 +152,15 @@ export default function LandingPage() {
             className="mt-20 relative"
           >
             <div className="relative mx-auto max-w-4xl rounded-3xl border border-gray-200 bg-white shadow-2xl overflow-hidden p-2">
-              <img 
-                src="https://picsum.photos/seed/dashboard/1200/800" 
-                alt="Plataforma Enem AI" 
-                className="rounded-2xl w-full h-auto"
-                referrerPolicy="no-referrer"
-              />
+              <div className="rounded-2xl w-full bg-gradient-to-br from-indigo-50 via-white to-purple-50 aspect-[3/2] flex items-center justify-center">
+                <div className="text-center">
+                  <div className="bg-indigo-600 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                    <BookOpen className="w-8 h-8 text-white" />
+                  </div>
+                  <p className="text-2xl font-black text-gray-900 mb-2">Enem AI</p>
+                  <p className="text-gray-500 font-medium">Correção inteligente para sua redação</p>
+                </div>
+              </div>
               {/* Floating UI elements */}
               <div className="absolute top-1/4 -right-10 bg-white p-4 rounded-2xl shadow-xl border border-gray-100 hidden lg:block animate-bounce animation-delay-1000">
                 <div className="flex items-center space-x-3">
@@ -189,14 +189,21 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Stats Section */}
+      {/* Value Props Section */}
       <section className="py-12 border-y border-gray-100 bg-gray-50/50">
         <div className="max-w-7xl mx-auto px-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {stats.map((stat, idx) => (
-              <div key={idx} className="text-center">
-                <p className="text-3xl md:text-4xl font-black text-indigo-600 mb-1">{stat.value}</p>
-                <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">{stat.label}</p>
+            {[
+              { icon: <BrainCircuit className="w-6 h-6 text-indigo-600" />, label: 'IA + Humano' },
+              { icon: <PenTool className="w-6 h-6 text-emerald-600" />, label: 'Por Competência' },
+              { icon: <TrendingUp className="w-6 h-6 text-blue-600" />, label: 'Plano de Reescrita' },
+              { icon: <ShieldCheck className="w-6 h-6 text-amber-600" />, label: 'Critérios Oficiais' },
+            ].map((item, idx) => (
+              <div key={idx} className="text-center flex flex-col items-center">
+                <div className="bg-white w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border border-gray-100 mb-3">
+                  {item.icon}
+                </div>
+                <p className="text-sm font-bold text-gray-700">{item.label}</p>
               </div>
             ))}
           </div>
@@ -264,8 +271,8 @@ export default function LandingPage() {
                   <div className="bg-indigo-600 w-20 h-20 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg">
                     <TrendingUp className="w-10 h-10 text-white" />
                   </div>
-                  <p className="text-4xl font-black mb-2">+240 pontos</p>
-                  <p className="text-indigo-200 font-medium">Evolução média após 5 redações</p>
+                  <p className="text-4xl font-black mb-2">5 Competências</p>
+                  <p className="text-indigo-200 font-medium">Feedback detalhado em cada área avaliada</p>
                 </div>
               </div>
             </div>
@@ -280,7 +287,7 @@ export default function LandingPage() {
           
           <h2 className="text-3xl md:text-5xl font-black mb-6 relative z-10">Pronto para garantir sua vaga na universidade?</h2>
           <p className="text-indigo-100 text-lg mb-10 max-w-2xl mx-auto relative z-10">
-            Junte-se a milhares de estudantes que estão transformando sua escrita com o Enem AI. Comece agora e receba sua primeira correção.
+            Comece a transformar sua escrita com o Enem AI. Crie sua conta e receba sua primeira correção.
           </p>
           <button 
             onClick={handleCTA}
@@ -302,11 +309,11 @@ export default function LandingPage() {
               <span className="text-xl font-black text-gray-900 tracking-tight">Enem AI</span>
             </div>
             <div className="flex space-x-8">
-              <a href="#" className="text-sm font-medium text-gray-500 hover:text-indigo-600">Termos</a>
-              <a href="#" className="text-sm font-medium text-gray-500 hover:text-indigo-600">Privacidade</a>
-              <a href="#" className="text-sm font-medium text-gray-500 hover:text-indigo-600">Contato</a>
+              <Link to="/termos" className="text-sm font-medium text-gray-500 hover:text-indigo-600">Termos de Uso</Link>
+              <Link to="/privacidade" className="text-sm font-medium text-gray-500 hover:text-indigo-600">Privacidade</Link>
+              <a href="mailto:contato@enemai.com" className="text-sm font-medium text-gray-500 hover:text-indigo-600">Contato</a>
             </div>
-            <p className="text-sm text-gray-400">© 2024 Enem AI. Todos os direitos reservados.</p>
+            <p className="text-sm text-gray-400">© 2026 Enem AI. Todos os direitos reservados.</p>
           </div>
         </div>
       </footer>

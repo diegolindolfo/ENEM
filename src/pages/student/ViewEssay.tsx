@@ -5,13 +5,14 @@ import { db } from '../../firebase';
 import { ArrowLeft, CheckCircle, Clock, AlertCircle, FileText, ListChecks, Loader2, MessageCircle, X, Send as SendIcon, Target } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { generateRewritePlan, createTutorChat } from '../../services/ai';
-import { sendEmailNotification } from '../../services/email';
 import { useAuth } from '../../AuthContext';
+import { useToast } from '../../components/Toast';
 
 export default function ViewEssay() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { userProfile } = useAuth();
+  const { showToast } = useToast();
   const [essay, setEssay] = useState<any>(null);
   const [correction, setCorrection] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -126,7 +127,7 @@ export default function ViewEssay() {
       setRewritePlan(plan || "Não foi possível gerar o plano.");
     } catch (error) {
       console.error("Failed to generate rewrite plan", error);
-      alert("Erro ao gerar plano de reescrita.");
+      showToast("Erro ao gerar plano de reescrita.", 'error');
     } finally {
       setGeneratingPlan(false);
     }
@@ -155,24 +156,6 @@ export default function ViewEssay() {
     try {
       const response = await chatSession.sendMessage({ message: userMsg });
       setChatMessages(prev => [...prev, { role: 'model', text: response.text }]);
-      
-      // Send email notification for AI tutor message
-      if (userProfile?.email) {
-        sendEmailNotification({
-          to: userProfile.email,
-          subject: `Nova mensagem do Tutor IA sobre sua redação`,
-          html: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2 style="color: #4f46e5;">O Tutor IA respondeu!</h2>
-              <p>Você tem uma nova mensagem do seu tutor sobre a redação <strong>"${essay.themeTitle}"</strong>.</p>
-              <div style="background-color: #f3f4f6; padding: 15px; border-radius: 8px; margin: 15px 0; color: #374151; font-style: italic;">
-                "${response.text.substring(0, 150)}${response.text.length > 150 ? '...' : ''}"
-              </div>
-              <a href="${window.location.origin}/student/essays" style="display: inline-block; background-color: #4f46e5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Continuar Conversa</a>
-            </div>
-          `
-        }).catch(err => console.error("Failed to send tutor email", err));
-      }
     } catch (error) {
       console.error("Chat error:", error);
       setChatMessages(prev => [...prev, { role: 'model', text: 'Desculpe, tive um problema ao processar sua mensagem. Pode tentar novamente?' }]);

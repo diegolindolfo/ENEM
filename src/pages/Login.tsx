@@ -3,10 +3,12 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { signInWithGoogle } from '../firebase';
 import { BookOpen, PenTool, BrainCircuit, ArrowRight } from 'lucide-react';
+import { useToast } from '../components/Toast';
 
 export default function Login() {
   const { currentUser, userProfile, loading } = useAuth();
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   useEffect(() => {
     if (!loading && currentUser && userProfile) {
@@ -21,7 +23,7 @@ export default function Login() {
       await signInWithGoogle();
     } catch (error) {
       console.error(error);
-      alert("Erro ao fazer login com o Google.");
+      showToast("Erro ao fazer login com o Google.", 'error');
     }
   };
 

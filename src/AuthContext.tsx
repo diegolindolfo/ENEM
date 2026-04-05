@@ -11,6 +11,9 @@ export interface UserProfile {
   email: string;
   role: UserRole;
   avatarUrl: string;
+  photoURL?: string;
+  dreamCourse?: string;
+  goalScore?: string;
   createdAt: string;
 }
 

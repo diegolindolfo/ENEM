@@ -11,8 +11,8 @@ export default function RoleSwitcher() {
   const [isUpdating, setIsUpdating] = useState(false);
   const navigate = useNavigate();
 
-  // Only show for the test user
-  if (!currentUser || currentUser.email !== 'diegolindolfo100@gmail.com') {
+  // Only show in development mode for the test user
+  if (!import.meta.env.DEV || !currentUser || currentUser.email !== 'diegolindolfo100@gmail.com') {
     return null;
   }
 

@@ -7,6 +7,7 @@ import { preGradeEssay, verifyRepertoire, generateQuickComment } from '../../ser
 import { sendEmailNotification } from '../../services/email';
 import { ArrowLeft, BrainCircuit, Save, Loader2, Search, MessageSquarePlus, Copy, MessageSquare } from 'lucide-react';
 import Markdown from 'react-markdown';
+import { useToast } from '../../components/Toast';
 
 interface Annotation {
   id: string;
@@ -20,6 +21,7 @@ export default function GradeEssay() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { userProfile } = useAuth();
+  const { showToast } = useToast();
   
   const [essay, setEssay] = useState<any>(null);
   const [themePrompt, setThemePrompt] = useState('');
@@ -100,7 +102,7 @@ export default function GradeEssay() {
       });
     } catch (error) {
       console.error("AI Analysis failed", error);
-      alert("Erro ao executar análise da IA.");
+      showToast("Erro ao executar análise da IA.", 'error');
     } finally {
       setAnalyzing(false);
     }
@@ -114,7 +116,7 @@ export default function GradeEssay() {
       setRepertoireCheck(result || "Nenhum resultado retornado.");
     } catch (error) {
       console.error("Repertoire check failed", error);
-      alert("Erro ao verificar repertório.");
+      showToast("Erro ao verificar repertório.", 'error');
     } finally {
       setCheckingRepertoire(false);
     }
@@ -128,7 +130,7 @@ export default function GradeEssay() {
       setGeneratedComment(comment || "");
     } catch (error) {
       console.error("Quick comment generation failed", error);
-      alert("Erro ao gerar comentário.");
+      showToast("Erro ao gerar comentário.", 'error');
     } finally {
       setGeneratingComment(false);
     }
@@ -230,10 +232,10 @@ export default function GradeEssay() {
         draftAnnotations: annotations,
         status: 'grading'
       });
-      alert("Rascunho salvo com sucesso!");
+      showToast("Rascunho salvo com sucesso!", 'success');
     } catch (error) {
       console.error("Error saving draft", error);
-      alert("Erro ao salvar rascunho.");
+      showToast("Erro ao salvar rascunho.", 'error');
     } finally {
       setSavingDraft(false);
     }
@@ -255,7 +257,7 @@ export default function GradeEssay() {
       navigate('/corrector');
     } catch (error) {
       console.error("Error flagging for review", error);
-      alert("Erro ao sinalizar para revisão.");
+      showToast("Erro ao sinalizar para revisão.", 'error');
     } finally {
       setFlaggingReview(false);
     }
@@ -282,7 +284,12 @@ export default function GradeEssay() {
       await updateDoc(doc(db, 'essays', essay.id), {
         status: 'graded',
         totalScore: totalScore,
-        scores: scores
+        scores: scores,
+        correctorId: userProfile.uid,
+        correctorName: userProfile.name,
+        feedback,
+        annotations,
+        gradedAt: new Date().toISOString(),
       });
 
       // Fetch student email and send notification
@@ -313,7 +320,7 @@ export default function GradeEssay() {
       navigate('/corrector');
     } catch (error) {
       console.error("Error saving correction", error);
-      alert("Erro ao salvar correção.");
+      showToast("Erro ao salvar correção.", 'error');
     } finally {
       setSaving(false);
     }

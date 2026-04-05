@@ -42,10 +42,70 @@ const repertoires = [
     application: 'Temas sobre direitos trabalhistas, precarização do trabalho (uberização), impactos ambientais e consumismo.',
     icon: BookOpen,
     color: 'bg-amber-50 text-amber-600'
+  },
+  {
+    id: 5,
+    title: 'Hannah Arendt - A banalidade do mal',
+    type: 'Citação Filosófica',
+    axis: 'Cidadania',
+    content: 'O mal pode ser cometido por pessoas comuns que simplesmente seguem ordens e deixam de pensar criticamente sobre suas ações.',
+    application: 'Temas sobre intolerância, violência, cyberbullying, omissão social, discurso de ódio e polarização política.',
+    icon: Quote,
+    color: 'bg-red-50 text-red-600'
+  },
+  {
+    id: 6,
+    title: 'Paulo Freire - Pedagogia do Oprimido',
+    type: 'Citação Filosófica',
+    axis: 'Educação',
+    content: 'A educação não transforma o mundo. A educação muda as pessoas. As pessoas transformam o mundo.',
+    application: 'Temas sobre educação, desigualdade social, acesso ao conhecimento, analfabetismo funcional e inclusão digital.',
+    icon: Quote,
+    color: 'bg-indigo-50 text-indigo-600'
+  },
+  {
+    id: 7,
+    title: 'SUS - Sistema Único de Saúde (1990)',
+    type: 'Alusão Histórica/Legal',
+    axis: 'Saúde',
+    content: 'O SUS é um dos maiores sistemas de saúde pública do mundo, garantindo acesso universal, integral e gratuito à saúde como direito de todos e dever do Estado.',
+    application: 'Temas sobre saúde pública, vacinação, saúde mental, pandemia, acesso a medicamentos e desigualdade no atendimento.',
+    icon: BookOpen,
+    color: 'bg-emerald-50 text-emerald-600'
+  },
+  {
+    id: 8,
+    title: 'O Cortiço - Aluísio Azevedo',
+    type: 'Referência Literária',
+    axis: 'Sociedade',
+    content: 'O romance retrata a vida em cortiços cariocas no século XIX, mostrando a luta pela sobrevivência, a exploração e o determinismo social.',
+    application: 'Temas sobre moradia, favelização, desigualdade social, saneamento básico e condições de trabalho.',
+    icon: BookOpen,
+    color: 'bg-orange-50 text-orange-600'
+  },
+  {
+    id: 9,
+    title: 'Byung-Chul Han - Sociedade do Cansaço',
+    type: 'Citação Filosófica',
+    axis: 'Saúde',
+    content: 'A sociedade do desempenho produz depressivos e fracassados, pois o sujeito é ao mesmo tempo agressor e vítima de si mesmo.',
+    application: 'Temas sobre saúde mental, burnout, excesso de trabalho, cultura da produtividade e pressão nas redes sociais.',
+    icon: Quote,
+    color: 'bg-pink-50 text-pink-600'
+  },
+  {
+    id: 10,
+    title: 'Declaração Universal dos Direitos Humanos (1948)',
+    type: 'Alusão Histórica/Legal',
+    axis: 'Cidadania',
+    content: 'Art. 1º: Todos os seres humanos nascem livres e iguais em dignidade e direitos. São dotados de razão e consciência e devem agir em relação uns aos outros com espírito de fraternidade.',
+    application: 'Coringa para qualquer tema que envolva direitos fundamentais, discriminação, xenofobia, racismo ou dignidade humana.',
+    icon: BookOpen,
+    color: 'bg-teal-50 text-teal-600'
   }
 ];
 
-const axes = ['Todos', 'Sociedade', 'Cidadania', 'Tecnologia', 'Trabalho e Meio Ambiente', 'Saúde'];
+const axes = ['Todos', 'Sociedade', 'Cidadania', 'Tecnologia', 'Trabalho e Meio Ambiente', 'Saúde', 'Educação'];
 
 export default function Repertoire() {
   const [searchTerm, setSearchTerm] = useState('');

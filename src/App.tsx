@@ -13,10 +13,15 @@ import Evolution from './pages/student/Evolution';
 import Repertoire from './pages/student/Repertoire';
 import CorrectorDashboard from './pages/corrector/Dashboard';
 import GradeEssay from './pages/corrector/GradeEssay';
+import CorrectorHistory from './pages/corrector/History';
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminThemes from './pages/admin/Themes';
+import AdminUsers from './pages/admin/Users';
 import AppLayout from './components/AppLayout';
 import RoleSwitcher from './components/RoleSwitcher';
+import { ToastProvider } from './components/Toast';
+import Terms from './pages/Terms';
+import Privacy from './pages/Privacy';
 
 const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode, allowedRoles: string[] }) => {
   const { currentUser, userProfile, loading } = useAuth();
@@ -42,12 +47,15 @@ const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode,
 
 export default function App() {
   return (
+    <ToastProvider>
     <AuthProvider>
       <Router>
         <RoleSwitcher />
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/termos" element={<Terms />} />
+          <Route path="/privacidade" element={<Privacy />} />
           
           {/* Student Routes */}
           <Route path="/student" element={
@@ -73,7 +81,7 @@ export default function App() {
           }>
             <Route index element={<CorrectorDashboard />} />
             <Route path="grade/:id" element={<GradeEssay />} />
-            <Route path="history" element={<div className="p-8">Histórico em breve</div>} />
+            <Route path="history" element={<CorrectorHistory />} />
           </Route>
 
           {/* Admin Routes */}
@@ -84,10 +92,11 @@ export default function App() {
           }>
             <Route index element={<AdminDashboard />} />
             <Route path="themes" element={<AdminThemes />} />
-            <Route path="users" element={<div className="p-8">Usuários em breve</div>} />
+            <Route path="users" element={<AdminUsers />} />
           </Route>
         </Routes>
       </Router>
     </AuthProvider>
+    </ToastProvider>
   );
 }

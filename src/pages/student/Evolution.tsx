@@ -36,22 +36,22 @@ export default function Evolution() {
   const chartData = essays.map((essay, index) => ({
     name: `R${index + 1}`,
     nota: essay.totalScore || 0,
-    c1: essay.c1Score || 0,
-    c2: essay.c2Score || 0,
-    c3: essay.c3Score || 0,
-    c4: essay.c4Score || 0,
-    c5: essay.c5Score || 0,
+    c1: essay.scores?.c1 || 0,
+    c2: essay.scores?.c2 || 0,
+    c3: essay.scores?.c3 || 0,
+    c4: essay.scores?.c4 || 0,
+    c5: essay.scores?.c5 || 0,
   }));
 
   const getWeakness = () => {
     if (essays.length === 0) return null;
     let sums = { c1: 0, c2: 0, c3: 0, c4: 0, c5: 0 };
     essays.forEach(e => {
-      sums.c1 += e.c1Score || 0;
-      sums.c2 += e.c2Score || 0;
-      sums.c3 += e.c3Score || 0;
-      sums.c4 += e.c4Score || 0;
-      sums.c5 += e.c5Score || 0;
+      sums.c1 += e.scores?.c1 || 0;
+      sums.c2 += e.scores?.c2 || 0;
+      sums.c3 += e.scores?.c3 || 0;
+      sums.c4 += e.scores?.c4 || 0;
+      sums.c5 += e.scores?.c5 || 0;
     });
     const averages = [
       { comp: 'Competência 1 (Norma Culta)', avg: sums.c1 / essays.length, key: 'C1' },

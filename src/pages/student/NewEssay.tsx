@@ -5,10 +5,12 @@ import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
 import { transcribeImage } from '../../services/ai';
 import { ArrowLeft, Send, Loader2, Camera, RefreshCw, CheckSquare, Clock, Play, CheckCircle, BookOpen } from 'lucide-react';
+import { useToast } from '../../components/Toast';
 
 export default function NewEssay() {
   const { userProfile } = useAuth();
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const location = useLocation();
   
   const initialThemeId = location.state?.themeId || '';
@@ -108,7 +110,7 @@ export default function NewEssay() {
       }
     } catch (error) {
       console.error("Transcription failed", error);
-      alert("Erro ao transcrever a imagem. Tente novamente ou digite o texto.");
+      showToast("Erro ao transcrever a imagem. Tente novamente ou digite o texto.", 'error');
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {
@@ -141,7 +143,7 @@ export default function NewEssay() {
       setStep('success');
     } catch (error) {
       console.error("Error submitting essay", error);
-      alert("Erro ao enviar redação.");
+      showToast("Erro ao enviar redação.", 'error');
       setIsTimerRunning(true);
     } finally {
       setLoading(false);
@@ -352,7 +354,7 @@ export default function NewEssay() {
               )}
 
               <div className="flex-1 flex flex-col overflow-hidden">
-                {(activeTab === 'new' || window.innerWidth >= 1024) && (
+                {(activeTab === 'new') && (
                   <div className="flex-1 flex flex-col overflow-hidden">
                     <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
                       <div className="flex items-center space-x-4">

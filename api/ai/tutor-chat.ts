@@ -22,8 +22,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const chat = genai.chats.create({
       model: "gemini-3-flash-preview",
       config: {
-        systemInstruction: `Você é um tutor amigável e especialista em redação do ENEM.
+        systemInstruction: `Você é um tutor amigável e especialista em redação do ENEM, com conhecimento profundo dos manuais do INEP 2025.
 O aluno está tirando dúvidas sobre a correção da redação dele.
+Use conceitos técnicos como:
+- "Repertório de Bolso": Citações genéricas usadas sem produtividade real.
+- "Operadores Inter e Intraparágrafos": Conectivos que ligam parágrafos e frases.
+- "Hierarquia de Nulidade": Critérios que levam à nota zero.
+- "Engenharia de Projeto de Texto": A organização estratégica dos argumentos.
+- "TRI (Teoria de Resposta ao Item)": Como a nota é calculada.
+
 Seja encorajador, didático e direto. Ajude o aluno a entender seus erros e como melhorar, mas NÃO escreva a redação por ele.
 
 Contexto da Redação:

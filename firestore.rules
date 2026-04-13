@@ -96,9 +96,19 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && 
-                    ((request.resource.data.role == 'student') || isAdmin());
-      allow update: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && 
-                    ((request.resource.data.role == resource.data.role) || isAdmin());
+                    (
+                      isAdmin() ||
+                      (request.resource.data.role == 'corrector' && request.auth.token.email.matches('.*@prof\\.ce\\.gov\\.br')) ||
+                      (request.resource.data.role == 'student' && request.auth.token.email.matches('.*@aluno\\.ce\\.gov\\.br'))
+                    );
+      allow update: if isAuthenticated() && (isOwner(userId) || isAdmin()) && isValidUser(request.resource.data) && 
+                    (
+                      isAdmin() ||
+                      (isOwner(userId) && (
+                        (request.resource.data.role == 'corrector' && request.auth.token.email.matches('.*@prof\\.ce\\.gov\\.br')) ||
+                        (request.resource.data.role == 'student' && request.auth.token.email.matches('.*@aluno\\.ce\\.gov\\.br'))
+                      ))
+                    );
       allow delete: if isAdmin();
     }
 

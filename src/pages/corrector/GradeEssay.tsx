@@ -100,9 +100,9 @@ export default function GradeEssay() {
         aiAnalysis: analysis,
         status: 'grading'
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error("AI Analysis failed", error);
-      showToast("Erro ao executar análise da IA.", 'error');
+      showToast(error.message || "Erro ao executar análise da IA.", 'error');
     } finally {
       setAnalyzing(false);
     }
@@ -114,9 +114,9 @@ export default function GradeEssay() {
     try {
       const result = await verifyRepertoire(essay.text);
       setRepertoireCheck(result || "Nenhum resultado retornado.");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Repertoire check failed", error);
-      showToast("Erro ao verificar repertório.", 'error');
+      showToast(error.message || "Erro ao verificar repertório.", 'error');
     } finally {
       setCheckingRepertoire(false);
     }
@@ -128,9 +128,9 @@ export default function GradeEssay() {
     try {
       const comment = await generateQuickComment(snippet, issue);
       setGeneratedComment(comment || "");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Quick comment generation failed", error);
-      showToast("Erro ao gerar comentário.", 'error');
+      showToast(error.message || "Erro ao gerar comentário.", 'error');
     } finally {
       setGeneratingComment(false);
     }

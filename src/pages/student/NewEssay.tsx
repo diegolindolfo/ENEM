@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { collection, addDoc, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
-import { transcribeImage } from '../../services/ai';
+import { transcribeImage, analyzeEssayDraft } from '../../services/ai';
 import { ArrowLeft, Send, Loader2, Camera, RefreshCw, CheckSquare, Clock, Play, CheckCircle, BookOpen } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 
@@ -35,7 +35,19 @@ export default function NewEssay() {
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   
+  // Real-time analysis state
+  const [wordCount, setWordCount] = useState(0);
+  const [paragraphCount, setParagraphCount] = useState(0);
+  const [repeatedWords, setRepeatedWords] = useState<Record<string, number>>({});
+  const [grammarErrors, setGrammarErrors] = useState<any[]>([]);
+  const [aiAnalysis, setAiAnalysis] = useState<any>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [inappropriateLanguage, setInappropriateLanguage] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const ltTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const aiTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const fetchThemes = async () => {
@@ -45,6 +57,86 @@ export default function NewEssay() {
     };
     fetchThemes();
   }, []);
+
+  useEffect(() => {
+    // Basic counters
+    const words = text.trim().split(/\s+/).filter(w => w.length > 0);
+    setWordCount(words.length);
+    
+    const paragraphs = text.split(/\n+/).filter(p => p.trim().length > 0);
+    setParagraphCount(paragraphs.length);
+
+    // Repeated words (ignore common stop words)
+    const stopWords = new Set(['o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas', 'de', 'do', 'da', 'dos', 'das', 'em', 'no', 'na', 'nos', 'nas', 'por', 'para', 'com', 'que', 'e', 'ou', 'mas', 'como', 'se', 'não', 'mais', 'ao', 'aos', 'pelo', 'pela', 'pelos', 'pelas', 'são', 'ser', 'sua', 'seu', 'suas', 'seus']);
+    const wordCounts: Record<string, number> = {};
+    words.forEach(w => {
+      const cleanWord = w.toLowerCase().replace(/[.,!?;:()]/g, '');
+      if (cleanWord.length > 3 && !stopWords.has(cleanWord)) {
+        wordCounts[cleanWord] = (wordCounts[cleanWord] || 0) + 1;
+      }
+    });
+    
+    const repeated = Object.fromEntries(
+      Object.entries(wordCounts).filter(([_, count]) => count > 3) // Threshold for "repeated"
+    );
+    setRepeatedWords(repeated);
+
+    // Debounced LanguageTool API call
+    if (ltTimerRef.current) clearTimeout(ltTimerRef.current);
+    ltTimerRef.current = setTimeout(async () => {
+      if (text.trim().length > 10) {
+        try {
+          const response = await fetch('https://api.languagetoolplus.com/v2/check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              text: text,
+              language: 'pt-BR',
+            }),
+          });
+          const data = await response.json();
+          setGrammarErrors(data.matches || []);
+        } catch (error) {
+          console.error('LanguageTool error:', error);
+        }
+      } else {
+        setGrammarErrors([]);
+      }
+    }, 1500);
+
+    // Debounced Gemini Flash Lite API call
+    if (aiTimerRef.current) clearTimeout(aiTimerRef.current);
+    aiTimerRef.current = setTimeout(async () => {
+      if (text.trim().length > 50) {
+        setIsAnalyzing(true);
+        try {
+          const activeThemeData = themes.find(t => t.id === selectedTheme);
+          const analysis = await analyzeEssayDraft(text, activeThemeData?.prompt || '');
+          if (analysis) {
+            setAiAnalysis(analysis);
+            setInappropriateLanguage(!analysis.isAppropriate);
+            
+            // Auto-complete checklist
+            setChecklist(prev => ({
+              ...prev,
+              theme: prev.theme || analysis.checklist.hasTheme,
+              thesis: prev.thesis || analysis.checklist.hasThesis,
+              arguments: prev.arguments || analysis.checklist.hasArguments,
+              proposal: prev.proposal || analysis.checklist.hasProposal,
+            }));
+          }
+        } catch (error: any) {
+          console.error('AI Analysis error:', error);
+          if (error.message) {
+            showToast(error.message, 'error');
+          }
+        } finally {
+          setIsAnalyzing(false);
+        }
+      }
+    }, 4000);
+
+  }, [text, selectedTheme, themes]);
 
   useEffect(() => {
     const fetchOriginalData = async () => {
@@ -86,6 +178,72 @@ export default function NewEssay() {
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
+  const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
+    if (backdropRef.current) {
+      backdropRef.current.scrollTop = e.currentTarget.scrollTop;
+      backdropRef.current.scrollLeft = e.currentTarget.scrollLeft;
+    }
+  };
+
+  const renderHighlightedText = () => {
+    if (!text) return null;
+    
+    const ranges: { start: number, end: number, type: string, color: string }[] = [];
+    
+    if (aiAnalysis?.highlights) {
+      aiAnalysis.highlights.forEach((h: any) => {
+        const index = text.indexOf(h.text);
+        if (index !== -1) {
+          let color = 'bg-yellow-200';
+          if (h.type === 'tese') color = 'bg-blue-200';
+          if (h.type === 'repertorio') color = 'bg-purple-200';
+          if (h.type === 'argumento') color = 'bg-green-200';
+          if (h.type === 'intervencao') color = 'bg-pink-200';
+          
+          ranges.push({ start: index, end: index + h.text.length, type: h.type, color });
+        }
+      });
+    }
+    
+    if (grammarErrors.length > 0) {
+      grammarErrors.forEach(err => {
+        ranges.push({ start: err.offset, end: err.offset + err.length, type: 'grammar', color: 'bg-red-200 border-b-2 border-red-500' });
+      });
+    }
+    
+    ranges.sort((a, b) => a.start - b.start);
+    
+    const nonOverlappingRanges = [];
+    let lastEnd = 0;
+    for (const r of ranges) {
+      if (r.start >= lastEnd) {
+        nonOverlappingRanges.push(r);
+        lastEnd = r.end;
+      }
+    }
+    
+    const elements = [];
+    let currentIndex = 0;
+    
+    nonOverlappingRanges.forEach((r, i) => {
+      if (r.start > currentIndex) {
+        elements.push(<span key={`text-${i}`}>{text.substring(currentIndex, r.start)}</span>);
+      }
+      elements.push(
+        <span key={`hl-${i}`} className={`${r.color} rounded-sm`} title={r.type}>
+          {text.substring(r.start, r.end)}
+        </span>
+      );
+      currentIndex = r.end;
+    });
+    
+    if (currentIndex < text.length) {
+      elements.push(<span key="text-last">{text.substring(currentIndex)}</span>);
+    }
+    
+    return elements;
+  };
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -108,9 +266,9 @@ export default function NewEssay() {
       if (transcribedText) {
         setText(prev => prev ? prev + '\n\n' + transcribedText : transcribedText);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Transcription failed", error);
-      showToast("Erro ao transcrever a imagem. Tente novamente ou digite o texto.", 'error');
+      showToast(error.message || "Erro ao transcrever a imagem. Tente novamente ou digite o texto.", 'error');
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {
@@ -359,7 +517,10 @@ export default function NewEssay() {
                     <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
                       <div className="flex items-center space-x-4">
                         <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                          {text.split(/\s+/).filter(w => w.length > 0).length} palavras
+                          {paragraphCount} parágrafos
+                        </span>
+                        <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+                          {wordCount} palavras
                         </span>
                         <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
                           {text.length} caracteres
@@ -389,12 +550,93 @@ export default function NewEssay() {
                       </div>
                     </div>
                     
-                    <textarea
-                      value={text}
-                      onChange={(e) => setText(e.target.value)}
-                      className="flex-1 w-full p-8 resize-none focus:outline-none text-gray-800 leading-relaxed text-lg font-serif"
-                      placeholder="Comece a digitar sua redação aqui..."
-                    />
+                    <div className="flex-1 flex overflow-hidden">
+                      {/* Text Area with Highlights */}
+                      <div className="relative flex-1 w-full h-full">
+                        <div 
+                          ref={backdropRef}
+                          className="absolute inset-0 p-8 text-lg font-serif leading-relaxed whitespace-pre-wrap break-words text-transparent pointer-events-none overflow-y-auto"
+                          aria-hidden="true"
+                        >
+                          {renderHighlightedText()}
+                        </div>
+                        <textarea
+                          value={text}
+                          onChange={(e) => setText(e.target.value)}
+                          onScroll={handleScroll}
+                          className="absolute inset-0 w-full h-full p-8 resize-none focus:outline-none text-gray-800 leading-relaxed text-lg font-serif bg-transparent overflow-y-auto"
+                          placeholder="Comece a digitar sua redação aqui..."
+                        />
+                      </div>
+
+                      {/* AI Analysis Panel */}
+                      <div className="hidden md:flex bg-gray-50 p-4 border-l border-gray-200 w-64 flex-col overflow-y-auto">
+                        <h3 className="font-bold text-gray-900 mb-4">Análise em Tempo Real</h3>
+                        
+                        {inappropriateLanguage && (
+                          <div className="bg-red-100 text-red-800 p-3 rounded-xl text-sm mb-4 font-medium">
+                            ⚠️ Linguagem imprópria detectada. Por favor, revise seu texto.
+                          </div>
+                        )}
+                        
+                        <div className="mb-6">
+                          <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Estrutura (Auto-Check)</h4>
+                          <div className="space-y-2">
+                            <div className={`flex items-center text-sm ${checklist.theme ? 'text-green-600' : 'text-gray-400'}`}>
+                              <CheckCircle className="w-4 h-4 mr-2" /> Tema
+                            </div>
+                            <div className={`flex items-center text-sm ${checklist.thesis ? 'text-green-600' : 'text-gray-400'}`}>
+                              <CheckCircle className="w-4 h-4 mr-2" /> Tese
+                            </div>
+                            <div className={`flex items-center text-sm ${checklist.arguments ? 'text-green-600' : 'text-gray-400'}`}>
+                              <CheckCircle className="w-4 h-4 mr-2" /> Argumentos
+                            </div>
+                            <div className={`flex items-center text-sm ${checklist.proposal ? 'text-green-600' : 'text-gray-400'}`}>
+                              <CheckCircle className="w-4 h-4 mr-2" /> Intervenção
+                            </div>
+                          </div>
+                        </div>
+                        
+                        {Object.keys(repeatedWords).length > 0 && (
+                          <div className="mb-6">
+                            <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Palavras Repetidas</h4>
+                            <div className="flex flex-wrap gap-2">
+                              {Object.entries(repeatedWords).map(([word, count]) => (
+                                <span key={word} className="bg-orange-100 text-orange-800 px-2 py-1 rounded-md text-xs font-medium">
+                                  {word} ({count}x)
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {grammarErrors.length > 0 && (
+                          <div>
+                            <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Gramática ({grammarErrors.length})</h4>
+                            <div className="space-y-2">
+                              {grammarErrors.slice(0, 5).map((err, i) => (
+                                <div key={i} className="bg-red-50 p-2 rounded-lg text-xs text-red-800 border border-red-100">
+                                  <span className="font-bold line-through mr-1">{text.substring(err.offset, err.offset + err.length)}</span>
+                                  {err.replacements?.[0]?.value && (
+                                    <span className="font-bold text-green-600 mr-1">→ {err.replacements[0].value}</span>
+                                  )}
+                                  <p className="mt-1 opacity-80">{err.message}</p>
+                                </div>
+                              ))}
+                              {grammarErrors.length > 5 && (
+                                <p className="text-xs text-gray-500 italic">+ {grammarErrors.length - 5} erros</p>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {isAnalyzing && (
+                          <div className="mt-auto flex items-center justify-center text-xs text-gray-400">
+                            <Loader2 className="w-3 h-3 animate-spin mr-2" /> Analisando...
+                          </div>
+                        )}
+                      </div>
+                    </div>
 
                     <div className="p-4 border-t border-gray-100 bg-gray-50">
                       <button

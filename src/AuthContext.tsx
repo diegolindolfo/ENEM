@@ -46,17 +46,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const userDocRef = doc(db, 'users', user.uid);
           
           // Use onSnapshot to listen for role changes in real-time
-          import('firebase/firestore').then(({ onSnapshot }) => {
+          import('firebase/firestore').then(({ onSnapshot, updateDoc }) => {
             profileUnsubscribe = onSnapshot(userDocRef, async (userDoc) => {
+              const email = user.email || '';
+              let expectedRole: UserRole = 'student';
+              
+              if (email === 'diegolindolfo100@gmail.com') {
+                expectedRole = 'admin';
+              } else if (email.endsWith('@prof.ce.gov.br')) {
+                expectedRole = 'corrector';
+              } else if (email.endsWith('@aluno.ce.gov.br')) {
+                expectedRole = 'student';
+              }
+
               if (userDoc.exists()) {
-                setUserProfile(userDoc.data() as UserProfile);
+                const data = userDoc.data() as UserProfile;
+                
+                // Enforce role based on email if it doesn't match
+                // Allow admin to switch roles for testing
+                if (email !== 'diegolindolfo100@gmail.com' && data.role !== expectedRole) {
+                  try {
+                    await updateDoc(userDocRef, { role: expectedRole });
+                    data.role = expectedRole;
+                  } catch (err) {
+                    console.error("Failed to update user role", err);
+                  }
+                }
+                
+                setUserProfile(data);
               } else {
-                // Create new user profile (default to student)
+                // Create new user profile
                 const newProfile: UserProfile = {
                   uid: user.uid,
                   name: user.displayName || 'Usuário',
-                  email: user.email || '',
-                  role: 'student',
+                  email: email,
+                  role: expectedRole,
                   avatarUrl: user.photoURL || '',
                   createdAt: new Date().toISOString(),
                 };

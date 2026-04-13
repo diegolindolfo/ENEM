@@ -7,6 +7,8 @@ const categories = [
   { id: 'competencias', name: 'Competências', icon: BookOpen, color: 'bg-purple-500' },
   { id: 'conectivos', name: 'Conectivos', icon: LinkIcon, color: 'bg-emerald-500' },
   { id: 'repertorio', name: 'Repertório', icon: Lightbulb, color: 'bg-amber-500' },
+  { id: 'tri', name: 'TRI & Estratégia', icon: PlayCircle, color: 'bg-red-500' },
+  { id: 'engenharia', name: 'Engenharia de Projeto', icon: PenTool, color: 'bg-indigo-500' },
 ];
 
 const lessons = [
@@ -22,6 +24,11 @@ const lessons = [
   { id: 10, categoryId: 'conectivos', title: 'Conectivos de cada parágrafo', desc: 'Quais conectivos funcionam melhor na introdução, desenvolvimento e conclusão.', type: 'article' },
   { id: 11, categoryId: 'repertorio', title: 'Citações Filosóficas Universais', desc: 'Repertórios socioculturais que se encaixam em vários eixos temáticos.', type: 'article' },
   { id: 12, categoryId: 'repertorio', title: 'Repertórios por Eixo Temático', desc: 'Meio ambiente, tecnologia, saúde, educação, cidadania e mais.', type: 'article' },
+  { id: 13, categoryId: 'tri', title: 'Entendendo a TRI na Redação', desc: 'Como a Teoria de Resposta ao Item afeta sua nota final e como ser coerente.', type: 'article' },
+  { id: 14, categoryId: 'tri', title: 'Estratégia de Prova: Tempo e Rascunho', desc: 'Como gerenciar os 90 minutos da redação para não se desesperar.', type: 'article' },
+  { id: 15, categoryId: 'engenharia', title: 'Engenharia de Projeto de Texto', desc: 'A técnica avançada de planejar cada frase antes de começar a escrever.', type: 'article' },
+  { id: 16, categoryId: 'engenharia', title: 'Uso Produtivo vs. Repertório de Bolso', desc: 'Como evitar citações genéricas e garantir os 200 pontos na C2.', type: 'article' },
+  { id: 17, categoryId: 'engenharia', title: 'Hierarquia de Nulidade', desc: 'Conheça os critérios que levam à nota zero e proteja seu texto.', type: 'article' },
 ];
 
 // Content for each lesson (simple markdown-like text)
@@ -84,6 +91,48 @@ const lessonContent: Record<number, string[]> = {
     '**Exemplificação:** A título de exemplo, como prova disso, nesse viés',
     '',
     '💡 Use 2-3 conectivos diferentes por parágrafo. Variedade = nota alta na C4.',
+  ],
+  13: [
+    'A TRI (Teoria de Resposta ao Item) na redação funciona através da **Coerência Pedagógica**.',
+    '',
+    'Diferente das questões objetivas, na redação a TRI se manifesta na consistência entre as competências:',
+    '1. **C2 e C3**: Se você tem um repertório legitimado (C2), mas não o usa para defender seu ponto de vista (C3), sua nota cai em ambas.',
+    '2. **C1 e C4**: Erros gramaticais constantes (C1) prejudicam a fluidez da leitura e a coesão (C4).',
+    '3. **Tese e Intervenção**: Se sua proposta de intervenção (C5) não resolve os problemas citados no desenvolvimento (C3), há uma quebra de coerência.',
+    '',
+    '💡 Para uma nota alta, seu texto deve ser um "organismo vivo": tudo deve estar conectado.',
+  ],
+  15: [
+    'Engenharia de Projeto de Texto é o ato de planejar o texto ANTES de escrever a primeira linha.',
+    '',
+    '**Passo a Passo da Engenharia:**',
+    '1. **Brainstorming**: Liste tudo o que sabe sobre o tema.',
+    '2. **Seleção**: Escolha os 2 argumentos mais fortes.',
+    '3. **Roteirização**: Defina qual repertório usará para cada argumento.',
+    '4. **Conexão**: Como a conclusão vai amarrar esses dois argumentos?',
+    '',
+    '⚠️ Um texto sem projeto é um texto "ao acaso". O corretor percebe quando o aluno está "descobrindo" o que escrever enquanto escreve.',
+  ],
+  16: [
+    '**Repertório de Bolso** são citações "coringas" usadas de forma mecânica (ex: "O homem é o lobo do homem" para qualquer tema de violência).',
+    '',
+    '**Como tornar o repertório PRODUTIVO:**',
+    '1. **Apresente**: Cite a fonte e a ideia.',
+    '2. **Conecte**: Use um conectivo (ex: "Analogamente a isso", "Sob essa ótica").',
+    '3. **Aplique**: Explique como essa ideia filosófica/histórica explica o problema real do tema hoje.',
+    '',
+    '✅ Exemplo: Não diga apenas que Bauman fala de liquidez. Diga que a liquidez das relações explica por que o abandono de idosos é um problema crescente.',
+  ],
+  17: [
+    'A **Hierarquia de Nulidade** define o que zera sua redação de imediato:',
+    '',
+    '1. **Fuga ao tema**: Falar de algo totalmente diferente.',
+    '2. **Não atendimento ao tipo textual**: Escrever um poema ou carta em vez de dissertativo-argumentativo.',
+    '3. **Texto insuficiente**: Menos de 7 linhas autorais.',
+    '4. **Parte desconectada**: Desenhos, orações, ou mensagens "por favor me dá 1000".',
+    '5. **Cópia integral**: Apenas copiar os textos motivadores sem produzir nada novo.',
+    '',
+    '💡 Conhecer esses limites é o primeiro passo para a segurança na prova.',
   ],
 };
 

@@ -4,10 +4,18 @@ async function getAuthHeaders() {
   const user = auth.currentUser;
   if (!user) throw new Error("User not authenticated");
   const token = await user.getIdToken();
-  return {
+  const customKey = localStorage.getItem('custom_gemini_api_key');
+  
+  const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'Authorization': `Bearer ${token}`,
   };
+  
+  if (customKey) {
+    headers['x-api-key'] = customKey;
+  }
+  
+  return headers;
 }
 
 export async function preGradeEssay(text: string, themePrompt: string) {
@@ -18,7 +26,10 @@ export async function preGradeEssay(text: string, themePrompt: string) {
     body: JSON.stringify({ text, themePrompt }),
   });
 
-  if (!response.ok) throw new Error("AI analysis failed");
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.error || "AI analysis failed");
+  }
   return response.json();
 }
 
@@ -30,7 +41,10 @@ export async function verifyRepertoire(text: string) {
     body: JSON.stringify({ text }),
   });
 
-  if (!response.ok) throw new Error("Verification failed");
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.error || "Verification failed");
+  }
   const data = await response.json();
   return data.result;
 }
@@ -43,9 +57,27 @@ export async function generateQuickComment(text: string, issue: string) {
     body: JSON.stringify({ text, issue }),
   });
 
-  if (!response.ok) throw new Error("Comment generation failed");
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.error || "Comment generation failed");
+  }
   const data = await response.json();
   return data.comment;
+}
+
+export async function analyzeEssayDraft(text: string, themePrompt: string) {
+  const headers = await getAuthHeaders();
+  const response = await fetch('/api/ai/analyze-essay', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ text, themePrompt }),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.error || "Analysis failed");
+  }
+  return response.json();
 }
 
 export async function transcribeImage(base64Data: string, mimeType: string) {
@@ -56,7 +88,10 @@ export async function transcribeImage(base64Data: string, mimeType: string) {
     body: JSON.stringify({ base64Data, mimeType }),
   });
 
-  if (!response.ok) throw new Error("Transcription failed");
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.error || "Transcription failed");
+  }
   const data = await response.json();
   return data.text;
 }
@@ -69,7 +104,10 @@ export async function generateRewritePlan(text: string, themePrompt: string, fee
     body: JSON.stringify({ text, themePrompt, feedback, scores }),
   });
 
-  if (!response.ok) throw new Error("Plan generation failed");
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.error || "Plan generation failed");
+  }
   const data = await response.json();
   return data.plan;
 }
@@ -88,7 +126,10 @@ export function createTutorChat(text: string, themePrompt: string, feedback: str
         body: JSON.stringify({ message, history, context }),
       });
 
-      if (!response.ok) throw new Error("Tutor chat failed");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.error || "Tutor chat failed");
+      }
       const data = await response.json();
 
       // Track history for multi-turn

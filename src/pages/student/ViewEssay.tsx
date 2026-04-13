@@ -27,51 +27,51 @@ export default function ViewEssay() {
     1: {
       title: "Competência 1",
       subtitle: "Domínio da norma culta",
-      description: "Avalia se você domina as regras de gramática, ortografia, concordância e regência da língua portuguesa escrita.",
+      description: "Avalia se você domina as regras de gramática, ortografia, concordância e regência, além da estrutura sintática (evitar períodos muito longos ou fragmentados).",
       tips: [
-        "Revise pontuação, especialmente o uso da vírgula.",
+        "Revise a estrutura sintática: evite períodos fragmentados ou justapostos.",
         "Cuidado com a concordância verbal e nominal.",
-        "Evite gírias e marcas de oralidade no texto."
+        "Use o registro formal: evite gírias e marcas de oralidade."
       ]
     },
     2: {
       title: "Competência 2",
       subtitle: "Compreender a proposta",
-      description: "Avalia se você entendeu o tema, se não fugiu dele e se usou repertório sociocultural (conhecimentos de outras áreas) de forma produtiva.",
+      description: "Avalia se você entendeu o tema, se não fugiu dele e se usou repertório sociocultural legitimado, pertinente e produtivo.",
       tips: [
-        "Garanta que citou todas as palavras-chave do tema na introdução.",
-        "Use pelo menos um repertório legitimado (filme, livro, fato histórico).",
-        "Mantenha a estrutura dissertativo-argumentativa (Intro, Desenv, Conclusão)."
+        "Evite o 'Repertório de Bolso': use citações que realmente se conectem ao seu argumento.",
+        "Garanta que o repertório seja legitimado (áreas do saber) e pertinente ao tema.",
+        "Não tangencie: aborde todas as palavras-chave do comando da redação."
       ]
     },
     3: {
       title: "Competência 3",
       subtitle: "Organização e Argumentação",
-      description: "Avalia sua capacidade de selecionar, relacionar e organizar fatos e opiniões em defesa de um ponto de vista (projeto de texto).",
+      description: "Avalia seu projeto de texto estratégico: a capacidade de selecionar, relacionar e organizar fatos em defesa de um ponto de vista.",
       tips: [
-        "Faça um roteiro antes de escrever para garantir a ordem lógica.",
-        "Cada parágrafo de desenvolvimento deve ter uma ideia central clara.",
-        "Evite apenas citar fatos; você deve interpretá-los para defender sua tese."
+        "Use a 'Engenharia de Projeto': planeje sua tese e argumentos antes de escrever.",
+        "Evite contradições: seus argumentos devem reforçar sua tese inicial.",
+        "Desenvolva as ideias: não apenas cite fatos, interprete-os criticamente."
       ]
     },
     4: {
       title: "Competência 4",
       subtitle: "Coesão Textual",
-      description: "Avalia o uso de conectivos (conjunções, advérbios, pronomes) para ligar as frases e os parágrafos de forma fluida.",
+      description: "Avalia o uso de operadores argumentativos interparágrafos e intraparágrafos para ligar as ideias de forma fluida.",
       tips: [
-        "Use conectivos no início de todos os parágrafos (exceto a introdução).",
-        "Varie os conectivos para evitar repetições excessivas.",
-        "Garanta que as frases dentro do parágrafo também estejam ligadas."
+        "Use Operadores Interparágrafos no início do D1, D2 e Conclusão.",
+        "Garanta coesão Intraparágrafo: use conectivos entre todas as frases.",
+        "Varie os conectivos: evite repetir 'além disso' ou 'portanto' excessivamente."
       ]
     },
     5: {
       title: "Competência 5",
       subtitle: "Proposta de Intervenção",
-      description: "Avalia sua proposta de solução para o problema, que deve respeitar os direitos humanos e conter 5 elementos obrigatórios.",
+      description: "Avalia sua proposta de solução para o problema, contendo os 5 elementos obrigatórios e respeitando os direitos humanos.",
       tips: [
-        "A proposta deve ter: Agente, Ação, Meio/Modo, Efeito e Detalhamento.",
-        "O detalhamento pode ser uma explicação extra sobre qualquer um dos outros 4 elementos.",
-        "Garanta que sua proposta resolve o problema que você discutiu no texto."
+        "Verifique os 5 elementos: Agente, Ação, Meio/Modo, Efeito e Detalhamento.",
+        "O detalhamento deve ser uma informação extra sobre um dos outros elementos.",
+        "Cuidado com a 'Hierarquia de Nulidade': não desrespeite os direitos humanos."
       ]
     }
   };
@@ -125,9 +125,9 @@ export default function ViewEssay() {
         correction.scores
       );
       setRewritePlan(plan || "Não foi possível gerar o plano.");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to generate rewrite plan", error);
-      showToast("Erro ao gerar plano de reescrita.", 'error');
+      showToast(error.message || "Erro ao gerar plano de reescrita.", 'error');
     } finally {
       setGeneratingPlan(false);
     }
@@ -156,9 +156,9 @@ export default function ViewEssay() {
     try {
       const response = await chatSession.sendMessage({ message: userMsg });
       setChatMessages(prev => [...prev, { role: 'model', text: response.text }]);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Chat error:", error);
-      setChatMessages(prev => [...prev, { role: 'model', text: 'Desculpe, tive um problema ao processar sua mensagem. Pode tentar novamente?' }]);
+      setChatMessages(prev => [...prev, { role: 'model', text: error.message || 'Desculpe, tive um problema ao processar sua mensagem. Pode tentar novamente?' }]);
     } finally {
       setIsChatLoading(false);
     }

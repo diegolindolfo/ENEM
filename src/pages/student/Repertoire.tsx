@@ -102,6 +102,56 @@ const repertoires = [
     application: 'Coringa para qualquer tema que envolva direitos fundamentais, discriminação, xenofobia, racismo ou dignidade humana.',
     icon: BookOpen,
     color: 'bg-teal-50 text-teal-600'
+  },
+  {
+    id: 11,
+    title: 'Milton Santos - Globalização Perversa',
+    type: 'Geografia/Sociologia',
+    axis: 'Sociedade',
+    content: 'A globalização atual é perversa, pois privilegia o mercado em detrimento das necessidades humanas, gerando novas formas de exclusão.',
+    application: 'Temas sobre desigualdade econômica, exclusão digital, precarização do trabalho e impactos da globalização na cultura local.',
+    icon: Quote,
+    color: 'bg-orange-50 text-orange-600'
+  },
+  {
+    id: 12,
+    title: 'Sérgio Buarque de Holanda - O Homem Cordial',
+    type: 'Sociologia/História',
+    axis: 'Cidadania',
+    content: 'O brasileiro tende a agir pelo coração (emoção) em vez da razão, o que dificulta a separação entre o interesse público e o privado.',
+    application: 'Temas sobre corrupção, jeitinho brasileiro, nepotismo, falta de civismo e dificuldades na consolidação da democracia.',
+    icon: BookOpen,
+    color: 'bg-yellow-50 text-yellow-600'
+  },
+  {
+    id: 13,
+    title: 'Pierre Bourdieu - Capital Cultural',
+    type: 'Sociologia',
+    axis: 'Educação',
+    content: 'O sucesso escolar não depende apenas do esforço individual, mas do "capital cultural" (conhecimentos, hábitos e bens) herdado da família.',
+    application: 'Temas sobre desigualdade educacional, democratização do acesso à cultura, meritocracia e evasão escolar.',
+    icon: Quote,
+    color: 'bg-cyan-50 text-cyan-600'
+  },
+  {
+    id: 14,
+    title: 'Immanuel Kant - Imperativo Categórico',
+    type: 'Filosofia',
+    axis: 'Cidadania',
+    content: 'Age apenas segundo uma máxima tal que possas querer ao mesmo tempo que se torne lei universal.',
+    application: 'Temas sobre ética, moralidade pública, responsabilidade individual, combate ao crime e comportamento social.',
+    icon: Quote,
+    color: 'bg-slate-50 text-slate-600'
+  },
+  {
+    id: 15,
+    title: 'Aristóteles - Eudaimonia',
+    type: 'Filosofia',
+    axis: 'Sociedade',
+    content: 'A política deve ter como fim último a felicidade (eudaimonia) dos cidadãos através da prática da virtude e da justiça.',
+    application: 'Temas sobre o papel do Estado, bem-estar social, políticas públicas, justiça social e participação política.',
+    icon: Quote,
+    color: 'bg-rose-50 text-rose-600'
   }
 ];
 

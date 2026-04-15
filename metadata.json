@@ -1,5 +1,5 @@
 {
   "name": "Enem AI - Plataforma de Correção",
   "description": "Plataforma fullstack de correção de redação híbrida humano + IA para o Enem.",
-  "requestFramePermissions": ["camera"]
+  "requestFramePermissions": []
 }

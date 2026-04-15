@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { verifyToken } from "../_lib/firebase-admin";
-import { getAI } from "../_lib/gemini";
+import { getAI, handleAIError } from "../_lib/gemini";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") {
@@ -18,7 +18,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "Missing message" });
     }
 
-    const genai = getAI();
+    const genai = getAI(req);
+    const themePrompt = context?.themePrompt || '';
+    const scores = context?.scores || { c1: 0, c2: 0, c3: 0, c4: 0, c5: 0 };
+    const feedback = context?.feedback || '';
+    const text = context?.text || '';
+
     const chat = genai.chats.create({
       model: "gemini-3-flash-preview",
       config: {
@@ -34,12 +39,12 @@ Use conceitos técnicos como:
 Seja encorajador, didático e direto. Ajude o aluno a entender seus erros e como melhorar, mas NÃO escreva a redação por ele.
 
 Contexto da Redação:
-Tema: ${context.themePrompt}
-Notas: C1: ${context.scores.c1}, C2: ${context.scores.c2}, C3: ${context.scores.c3}, C4: ${context.scores.c4}, C5: ${context.scores.c5}
-Parecer do corretor: ${context.feedback}
+Tema: ${themePrompt}
+Notas: C1: ${scores.c1}, C2: ${scores.c2}, C3: ${scores.c3}, C4: ${scores.c4}, C5: ${scores.c5}
+Parecer do corretor: ${feedback}
 
 Texto do aluno:
-${context.text}`
+${text}`
       },
       history: history || []
     });
@@ -47,7 +52,6 @@ ${context.text}`
     const response = await chat.sendMessage({ message });
     res.status(200).json({ text: response.text });
   } catch (error) {
-    console.error("AI tutor error:", error);
-    res.status(500).json({ error: "Tutor chat failed" });
+    handleAIError(error, res, "Tutor chat");
   }
 }

@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { verifyToken } from "../_lib/firebase-admin";
-import { getAI } from "../_lib/gemini";
+import { getAI, handleAIError } from "../_lib/gemini";
 import { Type, ThinkingLevel } from "@google/genai";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -19,7 +19,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "Missing text or themePrompt" });
     }
 
-    const genai = getAI();
+    const genai = getAI(req);
 
     const prompt = `
 Você é um sistema de IA de elite para correção de redação do ENEM, operando sob uma arquitetura de modelagem semântica profunda.
@@ -90,7 +90,6 @@ Retorne um JSON com a análise técnica detalhada.
     if (!response.text) throw new Error("No response from AI");
     res.status(200).json(JSON.parse(response.text));
   } catch (error) {
-    console.error("AI pre-grade error:", error);
-    res.status(500).json({ error: "AI analysis failed" });
+    handleAIError(error, res, "Pré-correção");
   }
 }

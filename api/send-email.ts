@@ -31,15 +31,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         },
       });
     } else {
-      const testAccount = await nodemailer.createTestAccount();
-      transporter = nodemailer.createTransport({
-        host: "smtp.ethereal.email",
-        port: 587,
-        secure: false,
-        auth: {
-          user: testAccount.user,
-          pass: testAccount.pass,
-        },
+      // No SMTP configured — return a clear message instead of using Ethereal
+      console.warn("SMTP not configured. Email will not be sent.");
+      return res.status(200).json({ 
+        success: false, 
+        messageId: null, 
+        warning: "SMTP não configurado. O e-mail não foi enviado." 
       });
     }
 

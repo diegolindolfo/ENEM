@@ -10,32 +10,20 @@ dotenv.config({ path: '.env.local' });
 dotenv.config();
 
 // ===== Firebase Admin SDK =====
-let firebaseAdmin: typeof admin | null = null;
+let firebaseAdmin: admin.app.App | null = null;
 async function getFirebaseAdmin() {
   if (!firebaseAdmin) {
     const adminModule = await import("firebase-admin");
     if (!adminModule.default.apps.length) {
-      if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-        // Vercel deployment: Parse JSON directly from environment variable
-        try {
-          const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
-          adminModule.default.initializeApp({
-            credential: adminModule.default.credential.cert(serviceAccount)
-          });
-        } catch (error) {
-          console.error("Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON:", error);
-          adminModule.default.initializeApp();
-        }
-      } else {
-        // Local/Cloud Run: Use GOOGLE_APPLICATION_CREDENTIALS or firebase-applet-config.json
-        try {
-          const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
-          const fs = await import("fs");
-          const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-          adminModule.default.initializeApp({ projectId: config.projectId });
-        } catch {
-          adminModule.default.initializeApp();
-        }
+      // If GOOGLE_APPLICATION_CREDENTIALS is set, use it.
+      // Otherwise, try the firebase-applet-config.json for project ID.
+      try {
+        const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
+        const fs = await import("fs");
+        const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+        adminModule.default.initializeApp({ projectId: config.projectId });
+      } catch {
+        adminModule.default.initializeApp();
       }
     }
     firebaseAdmin = adminModule.default;
@@ -90,23 +78,26 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
   }
 }
 
-const app = express();
-app.set('trust proxy', 1);
-app.use(express.json({ limit: '10mb' }));
+async function startServer() {
+  const app = express();
+  const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
 
-// Rate limiting for AI endpoints (20 requests per minute per IP)
-const aiLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Too many requests, please wait a moment.' },
-});
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '10mb' }));
 
-// Rate limiting for email endpoint (5 per minute)
-const emailLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 5,
+  // Rate limiting for AI endpoints (20 requests per minute per IP)
+  const aiLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many requests, please wait a moment.' },
+  });
+
+  // Rate limiting for email endpoint (5 per minute)
+  const emailLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 5,
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: 'Too many email requests, please wait.' },
@@ -264,7 +255,7 @@ Identifique a estrutura do texto, verifique se há linguagem imprópria e extrai
 Retorne os trechos EXATAMENTE como estão no texto original.`;
 
       const response = await genai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.1-flash-lite-preview',
         contents: prompt,
         config: {
           responseMimeType: 'application/json',
@@ -292,7 +283,7 @@ Retorne os trechos EXATAMENTE como estão no texto original.`;
       }
 
       const genai = await getAI(req);
-      const { Type } = await import("@google/genai");
+      const { Type, ThinkingLevel } = await import("@google/genai");
 
       const prompt = `
 Você é um assistente de correção de redação do ENEM altamente qualificado, treinado com os manuais oficiais de correção do INEP.
@@ -307,9 +298,10 @@ Forneça uma pré-análise detalhada. Extraia a tese, avalie as 5 competências,
 `;
 
       const response = await genai.models.generateContent({
-        model: "gemini-2.5-pro",
+        model: "gemini-3.1-pro-preview",
         contents: prompt,
         config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -359,7 +351,7 @@ Forneça uma pré-análise detalhada. Extraia a tese, avalie as 5 competências,
       const prompt = "Transcreva o texto desta redação manuscrita com a maior precisão possível. Mantenha os parágrafos e a pontuação original. Retorne apenas o texto transcrito, sem comentários adicionais.";
 
       const response = await genai.models.generateContent({
-        model: "gemini-2.5-pro",
+        model: "gemini-3.1-pro-preview",
         contents: [{ inlineData: { data: base64Data, mimeType } }, prompt]
       });
 
@@ -381,7 +373,7 @@ Forneça uma pré-análise detalhada. Extraia a tese, avalie as 5 competências,
       const prompt = `Verifique se os dados, fatos históricos ou citações (repertório sociocultural) mencionados neste trecho de redação são verídicos e precisos:\n\n${text}`;
 
       const response = await genai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3-flash-preview",
         contents: prompt,
         config: { tools: [{ googleSearch: {} }] }
       });
@@ -404,7 +396,7 @@ Forneça uma pré-análise detalhada. Extraia a tese, avalie as 5 competências,
       const prompt = `Gere um comentário curto, didático e direto (máx 2 frases) para o aluno sobre este trecho da redação, focando no problema: ${issue}.\nTrecho: "${text}"`;
 
       const response = await genai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.1-flash-lite-preview",
         contents: prompt,
       });
 
@@ -437,7 +429,7 @@ ${text}
 Retorne apenas o plano de reescrita em formato Markdown.`;
 
       const response = await genai.models.generateContent({
-        model: "gemini-2.5-pro",
+        model: "gemini-3.1-pro-preview",
         contents: prompt,
       });
 
@@ -465,7 +457,7 @@ Retorne apenas o plano de reescrita em formato Markdown.`;
 
       const genai = await getAI(req);
       const chat = genai.chats.create({
-        model: "gemini-2.5-flash",
+        model: "gemini-3-flash-preview",
         config: {
           systemInstruction: `Você é um tutor amigável e especialista em redação do ENEM.
 O aluno está tirando dúvidas sobre a correção da redação dele.
@@ -490,28 +482,23 @@ ${text}`
   });
 
   // Vite middleware for development
-  if (!process.env.VERCEL) {
-    async function startDevOrProd() {
-      const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
-      if (process.env.NODE_ENV !== "production") {
-        const vite = await createViteServer({
-          server: { middlewareMode: true },
-          appType: "spa",
-        });
-        app.use(vite.middlewares);
-      } else {
-        const distPath = path.join(process.cwd(), 'dist');
-        app.use(express.static(distPath));
-        app.get('*', (req, res) => {
-          res.sendFile(path.join(distPath, 'index.html'));
-        });
-      }
-
-      app.listen(PORT, "0.0.0.0", () => {
-        console.log(`Server running on http://localhost:${PORT}`);
-      });
-    }
-    startDevOrProd();
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
   }
 
-export default app;
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}
+
+startServer();

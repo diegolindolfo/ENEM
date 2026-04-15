@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Redação ENEM — Simulador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Kalam&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{font-family:'Sora',sans-serif;background:#080e1a;color:#dde3ef;overscroll-behavior:none}
+    #root{height:100%;display:flex;flex-direction:column}
+    input,textarea,button{font-family:'Sora',sans-serif}
+    input:focus,textarea:focus{outline:none}
+    textarea{resize:none}
+    button{cursor:pointer}
+    ::-webkit-scrollbar{width:4px;height:4px}
+    ::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:#1d3352;border-radius:3px}
+    .safe-bottom{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+    .lt-pop{position:fixed;z-index:9999;background:#0d1829;border-radius:11px;
+      box-shadow:0 16px 48px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.06);
+      min-width:230px;max-width:300px;pointer-events:auto;animation:popIn .12s ease}
+    @keyframes popIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes slideUp{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+    @media print{body>*{display:none!important}#print-area{display:block!important}}
+    #print-area{display:none}
+    @media print{#print-area{display:block;position:fixed;inset:0;background:#fff}
+      #print-area img{width:100%;height:100%;object-fit:contain}}
+    .ov-ta-wrap{position:relative;flex:1;display:flex;flex-direction:column;
+      background:#0a1525;border:1px solid #1d3352;border-radius:8px;overflow:hidden;min-height:0}
+    .ov-overlay,.ov-ta{font-family:'Sora',sans-serif;line-height:1.75;padding:10px;
+      white-space:pre-wrap;word-break:break-word;letter-spacing:normal;border:none;
+      position:absolute;inset:0;width:100%;height:100%}
+    .ov-overlay{pointer-events:none;background:transparent;color:transparent;overflow:hidden;z-index:1}
+    .ov-ta{background:transparent;color:#dde3ef;caret-color:#dde3ef;outline:none;resize:none;z-index:2;overflow-y:auto}
+    .ov-para{background:var(--pc)}
+    .ov-con{background:rgba(96,165,250,.22);border-radius:2px;padding:0 1px}
+    .ov-err{border-bottom:2.5px solid var(--ec)}
+    /* letter boxes on sheet */
+    .lbox{width:13px;height:14px;border:1px solid #c88;display:flex;align-items:center;
+      justify-content:center;font-size:8px;font-family:'Courier New',monospace;
+      color:#1a1a1a;background:#fff;flex-shrink:0;font-weight:700}
+    .lbox-sm{width:11px;height:12px;font-size:7px}
+    /* mobile tab transition */
+    .tab-panel{position:absolute;inset:0;transition:transform .28s cubic-bezier(.4,0,.2,1),opacity .28s;will-change:transform}
+    .tab-panel-left{transform:translateX(-100%);opacity:.3;pointer-events:none}
+    .tab-panel-right{transform:translateX(100%);opacity:.3;pointer-events:none}
+    .tab-panel-active{transform:translateX(0);opacity:1;pointer-events:auto}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<div id="print-area"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useMemo,useCallback,useLayoutEffect} = React;
+
+/* ── constants ── */
+const SHEET_W=596,LINE_H=24,N_LINES=30,FONT_SZ=16;
+const NUM_W=34,ML_W=2,ML_GAP=4,MR=16;
+const TEXT_W=SHEET_W-NUM_W-ML_W-ML_GAP-MR;
+const HDR_H=92,TTL_H=26,LINES_H=N_LINES*LINE_H,FTR_H=24;
+const SHEET_H=HDR_H+TTL_H+LINES_H+FTR_H;
+const ENEM_RED='#c8003c',ENEM_BLUE='#0055A5';
+const TA_LH=1.75,TA_P=10;
+const BLANK_CANDIDATE={name:'',num:'',date:'',tema:'',ink:'preto'};
+const TAB_ORDER=['texto','revisar','folha','analise'];
+
+/* ── nota mil examples ── */
+const EXEMPLOS=[
+  {
+    id:'wellington',
+    nome:'Wellington Ribeiro',
+    cidade:'Recife (PE)',
+    titulo:'A invisibilidade dos idosos na sociedade brasileira',
+    corpo:`Na obra "Feliz Aniversário", a escritora Clarice Lispector aborda, dentre outros aspectos, a realidade de exclusão vivenciada por grande parte dos idosos brasileiros, os quais, de acordo com a autora, só são lembrados por seus familiares em datas comemorativas. Ao transpor o viés literário, percebe-se a acentuação dessa problemática, a qual aborda a falta de perspectiva social perante ao envelhecimento existente no Brasil contemporâneo. À vista desse conceito, é ideal analisar o passado nacional e o descaso governamental como desafios para a plena longevidade da sociedade.
+Diante desse cenário, nota-se que a dificultosa promoção de um futuro digno à terceira idade advém de um processo de desenvolvimento nacional pautado na exclusão socioespacial. Isso pode ser constatado, de forma evidente, pois o país, desde o período do Brasil Colônia, foi construído por práticas violentas (como a promulgação da Lei dos Sexagenários), as quais visavam à marginalização de escravizados com mais de 60 anos em detrimento da inserção respeitosa dessa parcela da população no cotidiano brasileiro. Nesse sentido, essa atitude segregacionista mascara, há gerações, a necessidade de reverter esse revés e naturaliza, nos dias atuais, o silenciamento desenfreado dos idosos, produzindo culturalmente a ideia de inferioridade desse grupo. Assim, torna-se inegável o contínuo retrocesso da nação a cerca do reconhecimento da velhice como importante e inevitável, à medida que a manutenção de raízes históricas degradantes existe.
+Ademais, é fundamental ressaltar que a negligência estatal perpetua a aversão social ao inerente envelhecimento populacional. Essa questão se intensifica, na atualidade, ao passo que o Brasil não possui uma campanha nacional concreta e eficaz de estímulo à qualidade de vida da terceira idade. Tal panorama foi estudado pelo pesquisador Ruy Braga, o qual, a partir de uma perspectiva crítica voltada à realidade latino-americana, verbaliza que a ausência de um modelo assistencial inclusivo e socialmente comprometido permite o não reconhecimento dos idosos como integrantes ativos da sociedade. Sob essa ótica, o posicionamento do estudioso é válido, visto que políticas públicas ineficientes possibilitam a precarização do bem-estar da terceira idade, de modo a qualificar essa faixa etária como pouco importante para a edificação da nação — suprimindo o seu futuro salutar. Por isso, essa situação hostil precisa ser revertida.
+É premente, portanto, uma medida que perpetue perspectivas positivas ao envelhecimento populacional. Logo, cabe ao poder Executivo Federal — mais especificamente ao Ministério dos Direitos Humanos e da Cidadania — fomentar o respeito à terceira idade. Tal ação ocorrerá por meio da criação do "Projeto Nacional Vida Feliz", o qual engajará debates públicos — ministrados por idosos —, nos 5570 municípios brasileiros, a fim de desmistificar ideais advindos da colonização do Brasil e de protagonizar a atuação de pessoas idosas no combate direto e frontal à marginalização sofrida por elas, culminando na promoção da dignidade a essa parte da sociedade. Afinal, não é aceitável que, em um país democrático, a população envelhecida seja, como denunciado por Clarice, invisibilizada.`,
+  },
+  {
+    id:'caio',
+    nome:'Caio Silva Braga',
+    cidade:'Recife (PE)',
+    titulo:'Envelhecer no Brasil: entre o privilégio e o direito',
+    corpo:`Em "O Karaíba", o autor indígena Daniel Munduruku traz narrativas dos povos originários no Brasil pré-cabralino. Nessa obra, ele retrata elementos característicos das culturas e dos costumes das comunidades tradicionais, como o respeito aos mais velhos e à sua sabedoria. Nesse contexto, é nítido que a perspectiva dos personagens do livro não reflete a forma como a sociedade brasileira enxergou o envelhecimento ao longo do tempo, tampouco as tendências mais modernas disso.
+Historicamente, no Brasil, envelhecer é um privilégio, não um direito. Isso é evidenciado por estratégias de manutenção da ordem social implementadas pelas elites, como a promulgação da Lei do Sexagenário — uma das leis pré-abolicionistas, que libertava escravizados maiores de sessenta anos. Ao contrário do senso comum, que vê essa medida como uma conquista para eles, a historiografia entende que essa medida não tinha intenções reais de oferecer liberdade a essas pessoas, pois suas expectativas de vida eram baixíssimas. Nesse cenário, portanto, envelhecer não era uma oportunidade para todos os brasileiros, mas um privilégio de alguns.
+Por outro lado, correntes contemporâneas de pensamento colocam os idosos e o envelhecimento em outras posições: de enfrentamento ao etarismo, de atividade física e econômica e de engajamento político e social. Um exemplo disso é o filme estrelado por Fernanda Montenegro, em 2025, "Vitória", em que a atriz interpreta uma senhora em uma comunidade periférica no Rio de Janeiro e expõe suas denúncias contra a violência e o tráfico onde vive. Sob essa óptica, a figura do idoso deixa um espaço de fragilidade e impotência e passa a assumir protagonismo de sua própria vida.
+Dessa forma, tendo em vista as múltiplas perspectivas acerca do envelhecimento na sociedade brasileira, é necessário que o Ministério da Educação, por meio de iniciativas de capacitação e autonomia para idosos — como o "projeto envelhecer" do CIn-UFPE, que os ensina a conviver no ambiente digital — atue na formação dessas pessoas para que resgatem sua independência.`,
+  },
+  {
+    id:'carlos',
+    nome:'Carlos Eduardo Gomes dos Santos',
+    cidade:'Mombaça (CE)',
+    titulo:'A sociologia das ausências e o silêncio sobre a velhice',
+    corpo:`O sociólogo e professor Boaventura de Sousa Santos afirma que a sociedade vive uma "sociologia das ausências", uma vez que os saberes e o modo de vida de determinados grupos tendem a ser invisibilizados por não se encaixarem na lógica da racionalidade ocidental. Nesse sentido, ao analisar o hodierno contexto brasileiro, é perceptível que a população idosa é marcada pela sociologia defendida pelo professor, já que o envelhecimento desses indivíduos testemunha um descaso social de desassistência e preconceito, marcado por perspectivas que dificultam a qualidade de vida e a inclusão social. Por isso, urge uma discussão sobre essa problemática, a qual é sustentada não só pela negligência estatal, mas também pela omissão midiática.
+Diante desse cenário, faz-se mister mencionar a ausência de políticas públicas de saúde para a população idosa como um dos fatores dessa estigmatização. Nessa ideia, verifica-se que esse panorama é facilmente encaixado no conceito de "necropolítica", descrito pelo filósofo Achille Mbembe para explicar o poder do Estado de decidir quem pode viver e quem deve morrer. Partindo dessa lógica, o "deixar morrer" é visível quando se observa a realidade de milhares de idosos na comunidade brasileira, haja vista que a omissão dos órgãos estatais afeta a qualidade de vida, evidenciada pelo não destino de verbas que garantam o desenvolvimento de atividades físicas e interativas nos CREAS. Consequentemente, perpetua-se uma sociedade que marginaliza o envelhecimento. Logo, fica clara a necessidade de reformular essa postura do Estado urgentemente.
+Outrossim, é válido destacar, também, que a inexistência de abordagens midiáticas sobre a importância do envelhecimento configura-se como uma das causas desse imbróglio. Segundo o filósofo estadunidense Noam Chomsky, em sua obra "A fabricação do consentimento", afirma que a maneira mais inteligente de manter as pessoas passivas é limitar o seu espectro de opinião e criticidade. Nessa acepção, conclui-se que esse comportamento intencional é visualizado na agenda dos aparelhos midiáticos que envolve o envelhecimento devido à mentalidade etarista, que se expressa, principalmente, pela não abordagem da importância da inclusão profissional e da representatividade desses indivíduos. Por conseguinte, cria-se uma malha social que distancia a população idosa do convívio social.
+Portanto, cabe ao Poder Executivo, por meio do Ministério da Saúde — órgão responsável pelas diretrizes nacionais do sistema de saúde — em parceria com os CREAS, desenvolver atividades físicas de grupo e movimentos interativos, como dança e pintura, que despertem a população idosa para o cuidado físico, bem como campanhas de prevenção nas UBS às doenças da terceira idade, com a finalidade de garantir uma qualidade de vida saudável. A partir dessas execuções, as perspectivas do envelhecimento no Brasil serão outras, agora não mais a da "sociologia das ausências".`,
+  },
+  {
+    id:'lucas',
+    nome:'Lucas Rodrigues',
+    cidade:'Lauro de Freitas (BA)',
+    titulo:'Necropolítica e o envelhecimento precário no Brasil',
+    corpo:`O livro "A casa dos budas ditosos", escrito pelo baiano João Ubaldo Ribeiro, conta a história de CLB, uma idosa que, enfrentando estereótipos associados à velhice, mantém-se ativa e se recusa a encarar a senescência como fim. Para além da literatura, contudo, são outras as perspectivas acerca do envelhecimento na sociedade brasileira: cada vez mais há idosos doentes, invisibilizados e inativos. Nesse sentido, estabelece-se um cenário hostil, sustentado pelo Estado e pelas empresas, que prejudica a qualidade de vida e acelera a morte. À vista disso, tanto o descaso estatal quanto a má conduta do setor privado impulsionam esse problema.
+Sob essa lógica, convém destacar a negligência do Estado como agravante dessa problemática. Isso ocorre, porque tal instituição não oferece políticas públicas em quantidade e eficiência suficientes para os idosos, comprometendo a sua qualidade de vida. Acerca disso, Achille Mbembe, filósofo camaronês, afirma, a partir de seu conceito de "Necropolítica", que o Estado decide quem vive e quem é destinado a um projeto de morte. Nesse rumo, percebe-se que a ideia do filósofo é autêntica e aplicável ao contexto do envelhecimento na sociedade brasileira, uma vez que, devido à composição hegemônica do corpo político, são escassas as políticas públicas, como a garantia de equipes especializadas em geriatria nas UBS. Em efeito, sem enfermeiros e médicos em quantidade e capacitação adequados, os idosos sobrevivem sem condições dignas de vida.
+Outrossim, cabe analisar a má conduta das empresas como fortalecedora dessa questão. Afirma-se isso, pois grande parte do setor privado não se preocupa com a senescência dos funcionários, acelerando a sua morte. Sob tal contexto, Jim Collins, empresário norte-americano, afirma que a mentalidade empresarial é egoísta e gananciosa. Nesse viés, a afirmação de Collins é verdadeira, já que, pela motivação gananciosa de maximizar seus lucros, muitas empresas não garantem uma vida ativa aos seus colaboradores idosos. Por conseguinte, esses cidadãos acumulam comorbidades, o que pode acelerar a sua morte.
+Portanto, devem ser resolvidas a negligência estatal e a má conduta do setor privado enquanto obstáculos para o envelhecimento de qualidade no Brasil. Com essa finalidade, é preciso que o Estado, por meio de parceria com o setor privado, crie políticas públicas mais assertivas e direcionadas à terceira idade, com foco em saúde e atividade física, a fim de garantir um envelhecimento ativo e, consequentemente, mitigar esse problema. Assim, a perspectiva acerca da resistência na sociedade brasileira se aproximará da perspectiva de CLB.`,
+  },
+];
+
+/* ── structural paragraph colors ── */
+const PARA_ROLES=[
+  {key:'intro', label:'Introdução',        color:'#60a5fa',bg:'rgba(96,165,250,.13)'},
+  {key:'dev1',  label:'Desenvolvimento I', color:'#fb923c',bg:'rgba(251,146,60,.13)'},
+  {key:'dev2',  label:'Desenvolvimento II',color:'#c084fc',bg:'rgba(192,132,252,.13)'},
+  {key:'concl', label:'Conclusão',         color:'#4ade80',bg:'rgba(74,222,128,.13)'},
+];
+const paraRole=idx=>PARA_ROLES[Math.min(idx,PARA_ROLES.length-1)];
+
+/* ── nota mil repertório ── */
+const REPERTORIO=[
+  {obra:'Feliz Aniversário',autor:'Clarice Lispector',tipo:'Literatura',desc:'Exclusão de idosos, invisibilidade familiar'},
+  {obra:'O Karaíba',autor:'Daniel Munduruku',tipo:'Literatura',desc:'Sabedoria dos mais velhos, povos originários'},
+  {obra:'A casa dos budas ditosos',autor:'João Ubaldo Ribeiro',tipo:'Literatura',desc:'Envelhecimento ativo, resistência a estereótipos'},
+  {obra:'Sociologia das Ausências',autor:'Boaventura de Sousa Santos',tipo:'Sociologia',desc:'Saberes invisibilizados, grupos marginalizados'},
+  {obra:'Necropolítica',autor:'Achille Mbembe',tipo:'Filosofia',desc:'Estado decide quem vive e quem deve morrer'},
+  {obra:'A Fabricação do Consentimento',autor:'Noam Chomsky',tipo:'Filosofia',desc:'Mídia limita espectro de opinião e criticidade'},
+  {obra:'Bons para Grandes',autor:'Jim Collins',tipo:'Administração',desc:'Mentalidade empresarial egoísta e gananciosa'},
+  {obra:'Vitória (filme, 2025)',autor:'Fernanda Montenegro',tipo:'Cinema',desc:'Idosa protagonista denunciando violência periférica'},
+  {obra:'Projeto Envelhecer – CIn-UFPE',autor:'UFPE',tipo:'Iniciativa',desc:'Inclusão digital de idosos, autonomia tecnológica'},
+  {obra:'Lei dos Sexagenários (1885)',autor:'História do Brasil',tipo:'História',desc:'Exclusão disfarçada de escravizados idosos'},
+];
+const TIPO_COLOR={Literatura:'#c084fc',Sociologia:'#60a5fa',Filosofia:'#f87171',Administração:'#fbbf24',Cinema:'#34d399',Iniciativa:'#4ade80',História:'#fb923c'};
+
+/* ── conectivos ── */
+const CONECTIVOS=[
+  'ademais','além disso','outrossim','também','ainda','bem como',
+  'entretanto','no entanto','contudo','todavia','porém','por outro lado',
+  'em contrapartida','não obstante','apesar de','embora','ainda que',
+  'portanto','logo','assim sendo','dessa forma','por conseguinte','desse modo',
+  'por isso','em efeito','consequentemente','em vista disso',
+  'visto que','tendo em vista','haja vista','de modo que','à medida que',
+  'nesse sentido','sob essa ótica','sob essa lógica','nesse viés','nesse rumo',
+  'nesse contexto','nesse cenário','diante disso','à vista disso','com efeito',
+  'sob essa perspectiva','dessa maneira','nessa acepção','nessa ideia','com isso',
+];
+const PROPOSTA_RE={
+  acao:/\b(deve|é preciso|é premente|é mister|é necessário|propõe-se|sugere-se|cabe|urge|faz-se mister|implementar|criar|desenvolver|promover|garantir|elaborar|adotar|investir|fomentar|retratar|combater|atenuar|mitigar|reverter)\b/i,
+  agente:/\b(governo|estado|poder executivo|poder legislativo|ministério|poder público|escola|família|sociedade|mídia|empresa|prefeitura|congresso|legislativo|universidade|ong|secretaria|creas|ubs|sus|inep|mec)\b/i,
+  meio:/(por meio d[aoe]|através d[ae]|mediante|por intermédio|com a criação|em parceria|em conjunto com)/i,
+  finalidade:/(a fim de|para que|com o objetivo|visando|com a finalidade|para reduzir|para combater|para promover|para garantir|com vistas a|culminando na|com intuito de)/i,
+  detalhe:/\b(em todo|no brasil|nas escolas|na sociedade|em âmbito|especialmente|principalmente|sobretudo|de forma|em especial|nos municípios|nas unidades|nos centros|na comunidade|entre os idosos|à terceira idade)\b/i,
+};
+const PROP_LABELS={acao:'Ação',agente:'Agente',meio:'Modo/Meio',finalidade:'Finalidade',detalhe:'Detalhamento'};
+
+const CAT_META={
+  TYPOS:      {label:'Ortografia', color:'#f87171',bg:'rgba(248,113,113,.13)'},
+  GRAMMAR:    {label:'Gramática',  color:'#fb923c',bg:'rgba(251,146,60,.13)'},
+  STYLE:      {label:'Estilo',     color:'#c084fc',bg:'rgba(192,132,252,.13)'},
+  PUNCTUATION:{label:'Pontuação',  color:'#60a5fa',bg:'rgba(96,165,250,.13)'},
+  CASING:     {label:'Maiúsculas', color:'#34d399',bg:'rgba(52,211,153,.13)'},
+  REDUNDANCY: {label:'Redundância',color:'#fbbf24',bg:'rgba(251,191,36,.13)'},
+  default:    {label:'Aviso',      color:'#94a3b8',bg:'rgba(148,163,184,.13)'},
+};
+const catMeta=id=>CAT_META[id]||CAT_META.default;
+
+/* ── hooks ── */
+function useIsMobile(){
+  const[m,setM]=useState(()=>window.innerWidth<768);
+  useEffect(()=>{const h=()=>setM(window.innerWidth<768);window.addEventListener('resize',h);return()=>window.removeEventListener('resize',h)},[]);
+  return m;
+}
+function useSheetScale(ref,mobile){
+  const[s,setS]=useState(1);
+  useLayoutEffect(()=>{
+    if(!mobile){setS(1);return}
+    const update=()=>{if(ref.current)setS(Math.min(1,(ref.current.clientWidth-24)/SHEET_W))};
+    update();
+    const ro=new ResizeObserver(update);
+    if(ref.current)ro.observe(ref.current);
+    return()=>ro.disconnect();
+  },[mobile,ref]);
+  return s;
+}
+function useSwipe(onLeft,onRight){
+  const startX=useRef(null),startY=useRef(null);
+  return{
+    onTouchStart:e=>{startX.current=e.touches[0].clientX;startY.current=e.touches[0].clientY},
+    onTouchEnd:e=>{
+      if(startX.current===null)return;
+      const dx=e.changedTouches[0].clientX-startX.current;
+      const dy=Math.abs(e.changedTouches[0].clientY-startY.current);
+      if(Math.abs(dx)>52&&dy<60){dx<0?onLeft():onRight();}
+      startX.current=null;
+    }
+  };
+}
+
+/* ── LT ── */
+function useLT(text,enabled){
+  const[matches,setMatches]=useState([]);
+  const[checking,setChecking]=useState(false);
+  const[err,setErr]=useState(null);
+  const timer=useRef(null),abort=useRef(null);
+  useEffect(()=>{
+    if(!enabled||!text||text.trim().length<20){setMatches([]);setErr(null);return}
+    clearTimeout(timer.current);
+    timer.current=setTimeout(async()=>{
+      if(abort.current)abort.current.abort();
+      abort.current=new AbortController();
+      setChecking(true);setErr(null);
+      try{
+        const res=await fetch('https://api.languagetool.org/v2/check',{
+          method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+          body:new URLSearchParams({text,language:'pt-BR',enabledOnly:'false'}).toString(),
+          signal:abort.current.signal});
+        if(!res.ok)throw new Error();
+        const d=await res.json();setMatches(d.matches||[]);
+      }catch(e){if(e.name!=='AbortError')setErr('Sem resposta do LanguageTool.');}
+      finally{setChecking(false);}
+    },2200);
+    return()=>clearTimeout(timer.current);
+  },[text,enabled]);
+  return{matches,checking,err};
+}
+
+/* ── helpers ── */
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function detectParaGroups(text){
+  const lines=text.split('\n');
+  let paraIdx=-1,lastWasEmpty=true;
+  const lineParaIdx=lines.map(line=>{
+    if(line.trim()===''){lastWasEmpty=true;return -1;}
+    if(lastWasEmpty){paraIdx++;lastWasEmpty=false;}
+    return paraIdx;
+  });
+  let off=0;
+  return{lineParaIdx,lineOffsets:lines.map(l=>{const o=off;off+=l.length+1;return o;}),lines};
+}
+function applyConect(str,show){
+  if(!show||!str)return str;
+  let out=str;
+  CONECTIVOS.forEach(c=>{
+    const re=new RegExp('(^|[\\s,;:—])('+c.replace(/\s+/g,'\\s+')+ ')([\\s,;:—.!?]|$)','gi');
+    out=out.replace(re,(m,p1,p2,p3)=>p1+'<span class="ov-con">'+p2+'</span>'+p3);
+  });
+  return out;
+}
+function buildEditorOverlay(text,ltMatches,showConectivos){
+  if(!text)return '';
+  const{lineParaIdx,lineOffsets,lines}=detectParaGroups(text);
+  const sortedLT=[...ltMatches].sort((a,b)=>a.offset-b.offset);
+  const applyLT=(str,ls,le)=>{
+    const hits=sortedLT.filter(m=>m.offset<le&&m.offset+m.length>ls);
+    if(!hits.length)return str;
+    let out='',pos=0;
+    for(const m of hits){
+      const rs=Math.max(0,m.offset-ls),re2=Math.min(str.length,m.offset+m.length-ls);
+      if(rs>pos)out+=str.slice(pos,rs);
+      const{color}=catMeta(m.rule?.category?.id);
+      out+=`<span class="ov-err" style="--ec:${color}">${str.slice(rs,re2)}</span>`;
+      pos=re2;
+    }
+    if(pos<str.length)out+=str.slice(pos);
+    return out;
+  };
+  let html='';
+  lines.forEach((line,li)=>{
+    const pIdx=lineParaIdx[li],ls=lineOffsets[li],le=ls+line.length;
+    let content=esc(line);
+    content=applyLT(content,ls,le);
+    content=applyConect(content,showConectivos);
+    if(pIdx>=0)html+=`<span class="ov-para" style="--pc:${paraRole(pIdx).bg}">${content}</span>`;
+    else html+=content;
+    if(li<lines.length-1)html+='\n';
+  });
+  return html;
+}
+function buildSheetHtml(text,hl){
+  if(!text)return '';
+  const{lineParaIdx,lines}=detectParaGroups(text);
+  const applyConectSheet=(str)=>{
+    if(!hl||!str)return str;
+    let out=str;
+    CONECTIVOS.forEach(c=>{
+      const re=new RegExp('(^|[\\s,;:—])('+c.replace(/\s+/g,'\\s+')+ ')([\\s,;:—.!?]|$)','gi');
+      out=out.replace(re,'$1<mark style="background:rgba(96,165,250,.18);border-radius:2px;padding:0 1px;color:inherit">$2</mark>$3');
+    });
+    return out;
+  };
+  return lines.map((line,li)=>{
+    const pIdx=lineParaIdx[li];
+    const content=applyConectSheet(esc(line))||'&#8203;';
+    const bc=pIdx>=0?paraRole(pIdx).color+'55':'transparent';
+    return `<p style="text-indent:2em;margin:0;padding:0 0 0 3px;min-height:${LINE_H}px;border-left:2px solid ${bc}">${content}</p>`;
+  }).join('');
+}
+function lineStatus(n){
+  if(n===0) return{c:'#3d5068',msg:''};
+  if(n<8)   return{c:'#f87171',msg:'Menos de 8 linhas — texto será anulado'};
+  if(n<=14) return{c:'#fb923c',msg:'Desenvolva mais seus argumentos'};
+  if(n<=22) return{c:'#facc15',msg:'Aprofunde a proposta de intervenção'};
+  if(n<=29) return{c:'#4ade80',msg:'Ótima extensão!'};
+  if(n===30)return{c:'#22c55e',msg:'Limite atingido!'};
+  return{c:'#f87171',msg:`${n-30} linha(s) além do limite`};
+}
+
+/* ── Letter Boxes (sheet header) ── */
+function LetterBoxes({value,n,small}){
+  const cls=small?'lbox lbox-sm':'lbox';
+  return(
+    <div style={{display:'flex',gap:1,flexWrap:'nowrap'}}>
+      {Array.from({length:n},(_,i)=>(
+        <div key={i} className={cls}>{value?.[i]?.toUpperCase()||''}</div>
+      ))}
+    </div>
+  );
+}
+
+/* ── Sheet (faithful to real ENEM sheet) ── */
+function Sheet({title,body,candidate,showConectivos,font,sheetRef}){
+  const ff=font==='kalam'?'Kalam,cursive':'Caveat,cursive';
+  const ink=candidate.ink==='azul'?'#0a1a6b':'#111';
+  const tEsc=useMemo(()=>esc(title),[title]);
+  const bHtml=useMemo(()=>buildSheetHtml(body,showConectivos),[body,showConectivos]);
+  return(
+    <div ref={sheetRef} style={{width:SHEET_W,height:SHEET_H,background:'#fff',
+      boxShadow:'0 24px 80px rgba(0,0,0,.75)',flexShrink:0,
+      fontFamily:"'Arial',sans-serif",border:'1px solid rgba(0,0,0,.06)'}}>
+
+      {/* ── Real ENEM-style header ── */}
+      <div style={{height:HDR_H,background:'#fff',borderBottom:'2px solid #222',
+        padding:'5px 8px 4px',display:'flex',gap:8}}>
+        {/* Left column */}
+        <div style={{flex:1,minWidth:0,display:'flex',flexDirection:'column',gap:2}}>
+          {/* Title row */}
+          <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:1}}>
+            <div style={{width:13,height:13,background:'#1a1a1a',borderRadius:1,flexShrink:0}}/>
+            <span style={{fontSize:15,fontWeight:900,color:'#1a1a1a',letterSpacing:.3,lineHeight:1}}>FOLHA DE REDAÇÃO</span>
+          </div>
+          <div style={{fontSize:7.5,color:ENEM_RED,fontWeight:700,letterSpacing:.3,marginBottom:3}}>
+            EXAME NACIONAL DO ENSINO MÉDIO — ENEM
+          </div>
+          {/* Name field */}
+          <div style={{fontSize:7.5,color:'#333',marginBottom:2}}>Nome completo do Participante:</div>
+          <div style={{display:'flex',alignItems:'center',gap:3,marginBottom:3}}>
+            <div style={{background:ENEM_RED,color:'#fff',fontSize:7,fontWeight:700,
+              padding:'1px 4px',borderRadius:2,whiteSpace:'nowrap',flexShrink:0}}>NOME →</div>
+            <LetterBoxes value={candidate.name} n={26}/>
+          </div>
+          {/* CPF + Date */}
+          <div style={{display:'flex',gap:10}}>
+            <div>
+              <div style={{fontSize:7,color:'#333',marginBottom:1}}>Nº de Inscrição / CPF:</div>
+              <div style={{display:'flex',alignItems:'center',gap:3}}>
+                <div style={{background:ENEM_RED,color:'#fff',fontSize:7,fontWeight:700,
+                  padding:'1px 4px',borderRadius:2,whiteSpace:'nowrap',flexShrink:0}}>CPF →</div>
+                <LetterBoxes value={candidate.num} n={12} small/>
+              </div>
+            </div>
+            <div>
+              <div style={{fontSize:7,color:'#333',marginBottom:1}}>Data de nascimento:</div>
+              <div style={{display:'flex',alignItems:'center',gap:3}}>
+                <div style={{background:ENEM_RED,color:'#fff',fontSize:7,fontWeight:700,
+                  padding:'1px 4px',borderRadius:2,whiteSpace:'nowrap',flexShrink:0}}>DATA →</div>
+                <LetterBoxes value={candidate.date} n={8} small/>
+              </div>
+            </div>
+          </div>
+        </div>
+        {/* Right column: signature + instructions */}
+        <div style={{width:182,flexShrink:0,border:`1.5px dashed ${ENEM_RED}`,
+          borderRadius:3,padding:'4px 6px',display:'flex',flexDirection:'column'}}>
+          <div style={{fontSize:8,color:ENEM_RED,fontWeight:700,textAlign:'center',
+            borderBottom:`1px solid ${ENEM_RED}44`,paddingBottom:2,marginBottom:3}}>
+            Assinatura do Participante
+          </div>
+          <div style={{fontSize:6.5,color:'#444',lineHeight:1.5}}>
+            1. Verifique seu CPF, nome e data de nascimento e transcreva-os nos locais indicados.<br/>
+            2. Transcreva sua redação com caneta esferográfica de tinta preta, fabricada em material transparente.<br/>
+            3. Não haverá substituição desta FOLHA DE REDAÇÃO por erro de preenchimento.<br/>
+            4. Escreva com letra legível. No caso de erro, risque com um traço simples.<br/>
+            5. Não será avaliado texto escrito em local indevido. Respeite as margens.
+          </div>
+        </div>
+      </div>
+
+      {/* ── Title row ── */}
+      <div style={{height:TTL_H,borderBottom:'1px solid #c0c8d0',display:'flex',
+        alignItems:'center',padding:'0 10px',gap:8,background:'#fafbfc'}}>
+        <span style={{fontSize:7.5,color:'#9aaab8',fontWeight:700,letterSpacing:1.2,flexShrink:0,
+          fontFamily:"'Arial',sans-serif",textTransform:'uppercase'}}>Título</span>
+        <div style={{flex:1,textAlign:'center',fontFamily:ff,fontSize:FONT_SZ+1,color:ink,
+          lineHeight:TTL_H+'px',overflow:'hidden',whiteSpace:'nowrap',textOverflow:'ellipsis'}}
+          dangerouslySetInnerHTML={{__html:tEsc||''}}/>
+      </div>
+
+      {/* ── 30 lines ── */}
+      <div style={{display:'flex',height:LINES_H}}>
+        {/* Numbers */}
+        <div style={{width:NUM_W,flexShrink:0,background:'#fafbfc',
+          borderRight:'1px solid #e0e4ea'}}>
+          {Array.from({length:N_LINES},(_,i)=>(
+            <div key={i} style={{height:LINE_H,display:'flex',alignItems:'flex-end',
+              justifyContent:'flex-end',paddingRight:5,paddingBottom:3}}>
+              <span style={{fontSize:8,color:i%5===4?'#7a8fa8':'#b8c4ce',
+                fontFamily:"'Arial',sans-serif",fontWeight:i%5===4?700:400}}>{i+1}</span>
+            </div>
+          ))}
+        </div>
+        {/* Red margin */}
+        <div style={{width:ML_W,background:'#d44',flexShrink:0}}/>
+        <div style={{width:ML_GAP,flexShrink:0}}/>
+        {/* Text */}
+        <div style={{flex:1,marginRight:MR,position:'relative',overflow:'hidden'}}>
+          <div style={{position:'absolute',inset:0,
+            backgroundImage:`repeating-linear-gradient(to bottom,transparent 0,transparent ${LINE_H-1}px,#dde2ea ${LINE_H-1}px,#dde2ea ${LINE_H}px)`,
+            backgroundSize:`100% ${LINE_H}px`}}/>
+          <div lang="pt" style={{position:'relative',zIndex:1,fontFamily:ff,
+            fontSize:FONT_SZ,lineHeight:LINE_H+'px',color:ink,
+            textAlign:'justify',hyphens:'auto',WebkitHyphens:'auto',
+            overflowWrap:'break-word',wordBreak:'normal',
+            height:LINES_H,overflow:'hidden'}}
+            dangerouslySetInnerHTML={{__html:bHtml}}/>
+        </div>
+      </div>
+
+      {/* ── Footer ── */}
+      <div style={{height:FTR_H,borderTop:'2px solid #222',display:'flex',
+        alignItems:'center',justifyContent:'space-between',padding:'0 10px',
+        background:'#fafbfc'}}>
+        <div style={{display:'flex',alignItems:'center',gap:8}}>
+          <div style={{display:'flex',alignItems:'center',gap:4}}>
+            <div style={{width:16,height:16,background:'#1a1a1a',borderRadius:2,
+              display:'flex',alignItems:'center',justifyContent:'center'}}>
+              <span style={{color:'#fff',fontSize:8,fontWeight:900,letterSpacing:-.5}}>e</span>
+            </div>
+            <span style={{fontSize:9,fontWeight:700,color:'#1a1a1a',letterSpacing:.5}}>enem</span>
+          </div>
+          <div style={{width:1,height:12,background:'#ccc'}}/>
+          <div style={{display:'flex',alignItems:'center',gap:3}}>
+            <div style={{width:12,height:12,background:ENEM_RED,borderRadius:1,
+              display:'flex',alignItems:'center',justifyContent:'center'}}>
+              <span style={{color:'#fff',fontSize:6.5,fontWeight:700}}>i</span>
+            </div>
+            <span style={{fontSize:7,color:'#444',fontWeight:600}}>INEP</span>
+          </div>
+          <span style={{fontSize:6.5,color:'#888'}}>MINISTÉRIO DA EDUCAÇÃO</span>
+        </div>
+        <span style={{fontSize:9,fontWeight:700,color:'#1a1a1a'}}>029</span>
+      </div>
+    </div>
+  );
+}
+
+/* ── shared UI ── */
+const Toggle=({on,onChange,small})=>(
+  <div onClick={onChange} style={{width:small?32:38,height:small?18:21,borderRadius:11,
+    background:on?ENEM_BLUE:'#152033',border:'1px solid '+(on?ENEM_BLUE:'#1d3352'),
+    position:'relative',cursor:'pointer',transition:'background .2s',flexShrink:0}}>
+    <div style={{width:small?14:17,height:small?14:17,background:'#fff',borderRadius:'50%',
+      position:'absolute',top:1,left:on?(small?16:19):2,transition:'left .2s',
+      boxShadow:'0 1px 3px rgba(0,0,0,.3)'}}/>
+  </div>
+);
+const PillGroup=({options,value,onChange,small})=>(
+  <div style={{display:'flex',gap:4}}>
+    {options.map(o=>(
+      <button key={o.v} onClick={()=>onChange(o.v)} style={{
+        padding:small?'4px 9px':'5px 12px',borderRadius:6,fontSize:small?10:11,
+        border:`1px solid ${value===o.v?ENEM_BLUE:'#1d3352'}`,
+        background:value===o.v?'rgba(0,85,165,.2)':'transparent',
+        color:value===o.v?'#7cb4f0':'#4a6280'}}>
+        {o.l}
+      </button>
+    ))}
+  </div>
+);
+
+/* ── Para Legend ── */
+function ParaLegend({body}){
+  const{lineParaIdx}=useMemo(()=>detectParaGroups(body),[body]);
+  const maxPara=Math.max(-1,...lineParaIdx)+1;
+  if(maxPara===0)return null;
+  return(
+    <div style={{display:'flex',flexWrap:'wrap',gap:3,marginTop:6,paddingTop:6,
+      borderTop:'1px solid #0f1e2e'}}>
+      {Array.from({length:Math.min(maxPara,4)},(_,i)=>{
+        const r=paraRole(i);
+        return(
+          <div key={i} style={{display:'flex',alignItems:'center',gap:3,
+            padding:'2px 7px',borderRadius:4,background:r.bg,border:`1px solid ${r.color}44`}}>
+            <span style={{width:5,height:5,borderRadius:'50%',background:r.color,flexShrink:0}}/>
+            <span style={{fontSize:9.5,color:r.color,fontWeight:500}}>{r.label}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Settings Drawer ── */
+function SettingsDrawer({candidate,setCandidate,onClose}){
+  const[f,setF]=useState({...BLANK_CANDIDATE,...candidate});
+  const set=(k,v)=>setF(p=>({...p,[k]:v}));
+  const Inp=({k,ph,label})=>(
+    <div>
+      <div style={{fontSize:10,color:'#3d5068',marginBottom:3,letterSpacing:.4}}>{label}</div>
+      <input value={f[k]} onChange={e=>set(k,e.target.value)} placeholder={ph}
+        style={{width:'100%',background:'#060f1b',border:'1px solid #1a2d42',borderRadius:7,
+          padding:'9px 10px',color:'#dde3ef',fontSize:13,outline:'none'}}/>
+    </div>
+  );
+  return(
+    <div style={{position:'fixed',inset:0,zIndex:500,display:'flex',alignItems:'flex-start',justifyContent:'flex-end'}}>
+      <div onClick={onClose} style={{position:'absolute',inset:0,background:'rgba(0,0,0,.55)'}}/>
+      <div style={{position:'relative',width:340,maxWidth:'95vw',height:'100%',background:'#0d1829',
+        boxShadow:'-12px 0 40px rgba(0,0,0,.6)',display:'flex',flexDirection:'column',
+        borderLeft:'1px solid rgba(255,255,255,.05)',overflowY:'auto',animation:'slideIn .2s ease'}}>
+        <style>{`@keyframes slideIn{from{transform:translateX(100%)}to{transform:none}}`}</style>
+        <div style={{padding:'18px 18px 12px',borderBottom:'1px solid #0c1828',
+          display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          <span style={{fontWeight:600,fontSize:14,color:'#e8f0fa'}}>Dados do candidato</span>
+          <button onClick={onClose} style={{background:'none',border:'none',color:'#3d5068',fontSize:20,lineHeight:1}}>×</button>
+        </div>
+        <div style={{flex:1,padding:'16px 18px',display:'flex',flexDirection:'column',gap:11}}>
+          <Inp k="name" ph="Seu nome completo" label="NOME COMPLETO"/>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+            <Inp k="num" ph="000.000.000-00" label="CPF / Nº INSCRIÇÃO"/>
+            <Inp k="date" ph="DD/MM/AAAA" label="DATA DE NASCIMENTO"/>
+          </div>
+          <Inp k="tema" ph="Ex: Desafios para a saúde mental no Brasil" label="TEMA DA REDAÇÃO"/>
+          <div>
+            <div style={{fontSize:10,color:'#3d5068',marginBottom:6,letterSpacing:.4}}>COR DA TINTA</div>
+            <div style={{display:'flex',gap:8}}>
+              {['preto','azul'].map(c=>(
+                <button key={c} onClick={()=>set('ink',c)} style={{flex:1,padding:'9px',borderRadius:8,
+                  fontFamily:'Sora,sans-serif',border:`1.5px solid ${f.ink===c?ENEM_BLUE:'#1a2d42'}`,
+                  background:f.ink===c?'rgba(0,85,165,.18)':'transparent',
+                  color:f.ink===c?'#7cb4f0':'#3d5068',fontSize:12}}>
+                  {c==='preto'?'⚫  Preta':'🔵  Azul'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div style={{padding:'14px 18px',borderTop:'1px solid #0c1828'}}>
+          <button onClick={()=>{setCandidate(f);onClose();}} style={{width:'100%',padding:'11px',
+            background:ENEM_BLUE,color:'#fff',border:'none',borderRadius:9,fontSize:13,fontWeight:600,
+            boxShadow:'0 3px 14px rgba(0,85,165,.35)'}}>Salvar →</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Examples Bottom Sheet ── */
+function ExamplesSheet({onSelect,onClose}){
+  return(
+    <div style={{position:'fixed',inset:0,zIndex:600,display:'flex',flexDirection:'column',
+      justifyContent:'flex-end'}}>
+      <div onClick={onClose} style={{position:'absolute',inset:0,background:'rgba(0,0,0,.65)'}}/>
+      <div style={{position:'relative',background:'#0d1829',borderRadius:'18px 18px 0 0',
+        maxHeight:'82vh',display:'flex',flexDirection:'column',
+        boxShadow:'0 -16px 48px rgba(0,0,0,.7)',animation:'slideUp .3s ease'}}>
+        {/* Handle */}
+        <div style={{display:'flex',justifyContent:'center',padding:'12px 0 4px'}}>
+          <div style={{width:36,height:4,borderRadius:2,background:'#263347'}}/>
+        </div>
+        <div style={{padding:'4px 18px 10px',borderBottom:'1px solid #0c1828',
+          display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          <div>
+            <div style={{fontWeight:600,fontSize:15,color:'#e8f0fa'}}>Exemplos — Nota Mil 2025</div>
+            <div style={{fontSize:11,color:'#3d5068',marginTop:2}}>Tema: Perspectivas acerca do envelhecimento na sociedade brasileira</div>
+          </div>
+          <button onClick={onClose} style={{background:'none',border:'none',color:'#3d5068',fontSize:20,lineHeight:1,padding:'4px'}}>×</button>
+        </div>
+        <div style={{flex:1,overflowY:'auto',padding:'12px 16px',display:'flex',flexDirection:'column',gap:10}}>
+          {EXEMPLOS.map((ex,i)=>{
+            const role=PARA_ROLES[i%4];
+            return(
+              <button key={ex.id} onClick={()=>{onSelect(ex);onClose();}}
+                style={{background:'#060f1b',border:`1px solid ${role.color}33`,
+                  borderLeft:`3px solid ${role.color}`,borderRadius:9,
+                  padding:'12px 14px',textAlign:'left',display:'flex',gap:10,
+                  alignItems:'flex-start',transition:'background .15s'}}>
+                <div style={{width:28,height:28,borderRadius:'50%',background:role.bg,
+                  border:`1.5px solid ${role.color}55`,flexShrink:0,
+                  display:'flex',alignItems:'center',justifyContent:'center'}}>
+                  <span style={{fontSize:12,color:role.color,fontWeight:700}}>{i+1}</span>
+                </div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontSize:12.5,color:'#c8d4e0',fontWeight:600,lineHeight:1.3,marginBottom:3}}>
+                    {ex.titulo}
+                  </div>
+                  <div style={{fontSize:11,color:'#3d5068'}}>{ex.nome} · {ex.cidade}</div>
+                  <div style={{fontSize:10,color:'#263347',marginTop:4,lineHeight:1.5,
+                    overflow:'hidden',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical'}}>
+                    {ex.corpo.slice(0,120)}…
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+        <div style={{padding:'12px 16px',borderTop:'1px solid #0c1828'}} className="safe-bottom">
+          <div style={{fontSize:10.5,color:'#263347',textAlign:'center',lineHeight:1.5}}>
+            Carregue uma redação para ver as marcações estruturais e o corretor em ação
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── LT Popover ── */
+function LTPopover({match,text,onApply,onDismiss,pos}){
+  const ref=useRef(null);
+  const meta=catMeta(match.rule?.category?.id);
+  const reps=(match.replacements||[]).slice(0,5);
+  const snip=useMemo(()=>{
+    const s=Math.max(0,match.offset-20),e=Math.min(text.length,match.offset+match.length+20);
+    return{before:(s>0?'…':'')+text.slice(s,match.offset),
+      word:text.slice(match.offset,match.offset+match.length),
+      after:text.slice(match.offset+match.length,e)+(e<text.length?'…':'')};
+  },[match,text]);
+  useEffect(()=>{
+    const h=e=>{if(ref.current&&!ref.current.contains(e.target))onDismiss()};
+    setTimeout(()=>document.addEventListener('mousedown',h),0);
+    return()=>document.removeEventListener('mousedown',h);
+  },[onDismiss]);
+  const[st,setSt]=useState({top:pos.y+14,left:pos.x});
+  useLayoutEffect(()=>{
+    if(!ref.current)return;
+    const r=ref.current.getBoundingClientRect();
+    let left=pos.x,top=pos.y+14;
+    if(left+r.width>window.innerWidth-12)left=window.innerWidth-r.width-12;
+    if(top+r.height>window.innerHeight-12)top=pos.y-r.height-6;
+    setSt({top,left});
+  },[pos]);
+  return(
+    <div ref={ref} className="lt-pop" style={st}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:8}}>
+        <span style={{fontSize:9,fontWeight:700,background:meta.bg,color:meta.color,
+          padding:'2px 7px',borderRadius:4,letterSpacing:.5}}>{meta.label.toUpperCase()}</span>
+        <button onClick={onDismiss} style={{background:'none',border:'none',color:'#3d5068',fontSize:18,lineHeight:1,padding:'0 2px',marginTop:-2}}>×</button>
+      </div>
+      <div style={{fontSize:11.5,color:'#c8d4e0',lineHeight:1.5,marginBottom:8}}>{match.message}</div>
+      <div style={{fontFamily:'monospace',fontSize:10.5,padding:'5px 8px',background:'#060f1b',
+        borderRadius:6,marginBottom:reps.length?10:0,lineHeight:1.6,color:'#4a6280'}}>
+        {snip.before}<span style={{color:meta.color,fontWeight:700}}>{snip.word}</span>{snip.after}
+      </div>
+      {reps.length>0&&<>
+        <div style={{fontSize:9.5,color:'#3d5068',marginBottom:5,letterSpacing:.3}}>SUGESTÕES</div>
+        <div style={{display:'flex',flexWrap:'wrap',gap:5}}>
+          {reps.map((r,i)=>(
+            <button key={i} onClick={()=>{onApply(match,r.value);onDismiss();}}
+              style={{padding:'5px 10px',borderRadius:7,background:meta.bg,
+                border:`1px solid ${meta.color}55`,color:meta.color,fontSize:12,fontWeight:500}}>
+              {r.value}
+            </button>
+          ))}
+        </div>
+      </>}
+    </div>
+  );
+}
+
+/* ── Overlay Textarea ── */
+function OverlayTextarea({value,onChange,ltMatches,showConectivos,mobile,minHeight}){
+  const taRef=useRef(null),ovRef=useRef(null);
+  const[pop,setPop]=useState(null);
+  const fontSize=mobile?15:13;
+  const syncScroll=useCallback(()=>{if(ovRef.current&&taRef.current)ovRef.current.scrollTop=taRef.current.scrollTop;},[]);
+  const ovHtml=useMemo(()=>buildEditorOverlay(value,ltMatches,showConectivos),[value,ltMatches,showConectivos]);
+  const handleClick=useCallback(e=>{
+    const cursor=e.target.selectionStart;
+    const hit=ltMatches.find(m=>cursor>=m.offset&&cursor<=m.offset+m.length);
+    if(hit)setPop({match:hit,x:e.clientX,y:e.clientY});
+    else setPop(null);
+  },[ltMatches]);
+  const handleApply=useCallback((match,rep)=>{
+    onChange(value.slice(0,match.offset)+rep+value.slice(match.offset+match.length));
+  },[value,onChange]);
+  return(
+    <div className="ov-ta-wrap" style={{flex:1}}>
+      <div ref={ovRef} className="ov-overlay"
+        style={{fontSize:fontSize+'px',lineHeight:TA_LH,padding:TA_P+'px',minHeight}}
+        dangerouslySetInnerHTML={{__html:ovHtml}}/>
+      <textarea ref={taRef} value={value} onChange={e=>onChange(e.target.value)}
+        onScroll={syncScroll} onClick={handleClick}
+        placeholder={'Escreva sua redação aqui.\nUse Enter ao final de cada parágrafo.'}
+        className="ov-ta" style={{fontSize:fontSize+'px',lineHeight:TA_LH,padding:TA_P+'px',minHeight}}/>
+      {pop&&<LTPopover match={pop.match} text={value} onApply={handleApply}
+        onDismiss={()=>setPop(null)} pos={{x:pop.x,y:pop.y}}/>}
+    </div>
+  );
+}
+
+/* ── Line Counter ── */
+function LineCounter({lineCount,compact}){
+  const st=lineStatus(lineCount);
+  const pct=Math.min((lineCount/N_LINES)*100,100);
+  if(compact)return(
+    <div style={{display:'flex',alignItems:'center',gap:10,padding:'0 14px',height:'100%'}}>
+      <div style={{flex:1,height:3,background:'#0c1828',borderRadius:2,overflow:'hidden'}}>
+        <div style={{height:'100%',width:pct+'%',background:st.c,borderRadius:2,transition:'width .3s'}}/>
+      </div>
+      <span style={{fontSize:12,fontWeight:600,color:st.c,whiteSpace:'nowrap',minWidth:50,textAlign:'right'}}>
+        {Math.min(lineCount,99)} / {N_LINES}
+      </span>
+    </div>
+  );
+  return(
+    <div style={{background:'#0a1525',border:'1px solid #1d3352',borderRadius:10,padding:'10px 13px'}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginBottom:6}}>
+        <span style={{fontSize:10,color:'#3d5068',fontWeight:600,letterSpacing:.6}}>LINHAS UTILIZADAS</span>
+        <span style={{fontSize:22,fontWeight:600,color:st.c,fontVariantNumeric:'tabular-nums'}}>
+          {Math.min(lineCount,99)}<span style={{fontSize:12,color:'#263347',fontWeight:400}}> / {N_LINES}</span>
+        </span>
+      </div>
+      <div style={{height:4,background:'#060f1b',borderRadius:2,overflow:'hidden'}}>
+        <div style={{height:'100%',width:pct+'%',background:st.c,borderRadius:2,transition:'width .35s,background .3s'}}/>
+      </div>
+      {st.msg&&<div style={{fontSize:10.5,color:st.c,marginTop:6,lineHeight:1.5}}>{st.msg}</div>}
+    </div>
+  );
+}
+
+/* ── Text Panel ── */
+function TextPanel({title,setTitle,body,setBody,lineCount,tema,font,setFont,ink,setInk,
+  showConectivos,setShowConectivos,ltMatches,mobile,onShowExamples}){
+  const titleWarn=tema&&title.trim()&&title.trim().toLowerCase()===tema.trim().toLowerCase();
+  const Lbl=({t})=><div style={{fontSize:10,color:'#3d5068',fontWeight:600,letterSpacing:.6,marginBottom:4}}>{t}</div>;
+  return(
+    <div style={{display:'flex',flexDirection:'column',height:'100%',overflowY:'auto',
+      padding:'12px 14px',gap:10}}>
+      {/* Title row */}
+      <div>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:4}}>
+          <Lbl t="TÍTULO"/>
+          <button onClick={onShowExamples} style={{display:'flex',alignItems:'center',gap:4,
+            padding:'3px 10px',background:'rgba(0,85,165,.15)',border:`1px solid ${ENEM_BLUE}44`,
+            borderRadius:6,color:'#7cb4f0',fontSize:10.5,fontWeight:500}}>
+            <span style={{fontSize:12}}>★</span> Exemplos nota mil
+          </button>
+        </div>
+        <input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Título da redação..."
+          style={{width:'100%',background:'#0a1525',border:'1px solid #1d3352',
+            borderRadius:8,padding:'9px 11px',color:'#dde3ef',fontSize:13,outline:'none'}}/>
+        {titleWarn&&<div style={{fontSize:10,color:'#f87171',marginTop:3}}>⚠ Título idêntico ao tema</div>}
+      </div>
+      {/* Body */}
+      <div style={{flex:1,display:'flex',flexDirection:'column',minHeight:mobile?220:280}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:4}}>
+          <Lbl t="REDAÇÃO"/>
+          <div style={{display:'flex',alignItems:'center',gap:6}}>
+            <span style={{fontSize:10,color:'#3d5068'}}>conectivos</span>
+            <Toggle on={showConectivos} onChange={()=>setShowConectivos(v=>!v)} small/>
+          </div>
+        </div>
+        <OverlayTextarea value={body} onChange={setBody} ltMatches={ltMatches}
+          showConectivos={showConectivos} mobile={mobile} minHeight={mobile?220:280}/>
+        <ParaLegend body={body}/>
+      </div>
+      <LineCounter lineCount={lineCount}/>
+      <div style={{background:'#0a1525',border:'1px solid #1d3352',borderRadius:10,padding:'10px 13px',display:'flex',flexDirection:'column',gap:8}}>
+        <Lbl t="OPÇÕES"/>
+        {[
+          {l:'Fonte cursiva',el:<PillGroup options={[{v:'caveat',l:'Caveat'},{v:'kalam',l:'Kalam'}]} value={font} onChange={setFont} small/>},
+          {l:'Cor da tinta',el:<PillGroup options={[{v:'preto',l:'⚫ Preta'},{v:'azul',l:'🔵 Azul'}]} value={ink} onChange={setInk} small/>},
+        ].map(({l,el})=>(
+          <div key={l} style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+            <span style={{fontSize:11,color:'#5a7590'}}>{l}</span>{el}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── Spell Panel ── */
+function SpellPanel({ltMatches,ltChecking,ltErr,ltEnabled,setLtEnabled,body,onApply,onExport,onPrint,onClear,exporting}){
+  const[expand,setExpand]=useState(false);
+  const total=ltMatches.length;
+  const byType=useMemo(()=>{const g={};for(const m of ltMatches){const id=m.rule?.category?.id||'default';(g[id]=g[id]||[]).push(m);}return g;},[ltMatches]);
+  return(
+    <div style={{display:'flex',flexDirection:'column',height:'100%',overflowY:'auto',padding:'12px 14px',gap:10}}>
+      <div style={{background:'#0a1525',border:'1px solid #1d3352',borderRadius:10,padding:'12px 13px'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:ltEnabled?12:6}}>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <span style={{fontSize:10,color:'#3d5068',fontWeight:600,letterSpacing:.6}}>CORRETOR ORTOGRÁFICO</span>
+            {ltEnabled&&total>0&&!ltChecking&&(
+              <span style={{fontSize:9.5,background:'rgba(248,113,113,.15)',color:'#f87171',
+                padding:'1px 7px',borderRadius:4,fontWeight:700}}>{total}</span>
+            )}
+          </div>
+          <Toggle on={ltEnabled} onChange={()=>setLtEnabled(v=>!v)}/>
+        </div>
+        {!ltEnabled&&<div style={{fontSize:10.5,color:'#2d4560',lineHeight:1.6}}>
+          Verificação ortográfica e gramatical em tempo real (pt-BR) via LanguageTool.<br/>
+          Ative e clique em palavras sublinhadas no editor para corrigir.
+        </div>}
+        {ltEnabled&&ltChecking&&(
+          <div style={{display:'flex',alignItems:'center',gap:7,fontSize:11,color:'#3d5068'}}>
+            <span style={{display:'inline-block',width:11,height:11,borderRadius:'50%',
+              border:'2px solid #1d3352',borderTopColor:ENEM_BLUE,animation:'spin .8s linear infinite'}}/>
+            Verificando…
+          </div>
+        )}
+        {ltEnabled&&ltErr&&<div style={{fontSize:10.5,color:'#f87171',lineHeight:1.5}}>{ltErr}</div>}
+        {ltEnabled&&!ltChecking&&!ltErr&&total===0&&body.trim().length>=20&&(
+          <div style={{display:'flex',alignItems:'center',gap:7,padding:'7px 10px',
+            background:'rgba(74,222,128,.07)',border:'1px solid rgba(74,222,128,.2)',borderRadius:7}}>
+            <span style={{color:'#4ade80',fontSize:15}}>✓</span>
+            <span style={{fontSize:11.5,color:'#4ade80'}}>Nenhum erro encontrado!</span>
+          </div>
+        )}
+        {ltEnabled&&!ltChecking&&total>0&&<>
+          <div style={{display:'flex',flexWrap:'wrap',gap:5,marginBottom:8}}>
+            {Object.entries(byType).map(([id,items])=>{const m=catMeta(id);return(
+              <div key={id} style={{display:'flex',alignItems:'center',gap:4,padding:'3px 8px',
+                background:m.bg,borderRadius:5,border:`1px solid ${m.color}33`}}>
+                <span style={{width:5,height:5,borderRadius:'50%',background:m.color,flexShrink:0}}/>
+                <span style={{fontSize:10,color:m.color,fontWeight:500}}>{m.label}</span>
+                <span style={{fontSize:10,color:m.color,opacity:.7}}>{items.length}</span>
+              </div>
+            );})}
+          </div>
+          <div style={{fontSize:10,color:'#3d5068',marginBottom:8}}>
+            Clique em palavras sublinhadas no editor para corrigir.
+          </div>
+          <button onClick={()=>setExpand(v=>!v)} style={{fontSize:10.5,color:'#3d5068',
+            background:'#060f1b',border:'1px solid #1a2d42',borderRadius:6,
+            padding:'5px 10px',width:'100%',display:'flex',justifyContent:'space-between',marginBottom:expand?8:0}}>
+            <span>Ver lista de erros ({total})</span><span>{expand?'▲':'▼'}</span>
+          </button>
+          {expand&&(
+            <div style={{display:'flex',flexDirection:'column',gap:4,maxHeight:260,overflowY:'auto'}}>
+              {ltMatches.map((m,i)=>{
+                const meta=catMeta(m.rule?.category?.id);
+                const word=body.slice(m.offset,m.offset+m.length);
+                const reps=(m.replacements||[]).slice(0,3);
+                return(
+                  <div key={i} style={{background:'#060f1b',borderRadius:7,
+                    borderLeft:`3px solid ${meta.color}`,padding:'7px 10px'}}>
+                    <div style={{fontSize:10.5,color:'#8aa0b8',lineHeight:1.4,marginBottom:4}}>{m.message}</div>
+                    <div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+                      <span style={{fontSize:11,color:meta.color,fontWeight:600,fontFamily:'monospace'}}>{word}</span>
+                      {reps.length>0&&<span style={{fontSize:10,color:'#3d5068'}}>→</span>}
+                      {reps.map((r,ri)=>(
+                        <button key={ri} onClick={()=>onApply(m,r.value)} style={{padding:'3px 8px',
+                          borderRadius:5,background:meta.bg,border:`1px solid ${meta.color}44`,
+                          color:meta.color,fontSize:11}}>{r.value}</button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>}
+      </div>
+      <div style={{display:'flex',flexDirection:'column',gap:7}}>
+        <button onClick={onExport} disabled={exporting} style={{padding:'12px',background:ENEM_BLUE,
+          color:'#fff',border:'none',borderRadius:9,fontSize:13,fontWeight:600,
+          boxShadow:exporting?'none':'0 3px 14px rgba(0,85,165,.35)',opacity:exporting?.7:1}}>
+          {exporting?'Gerando PDF…':'📄  Exportar PDF'}
+        </button>
+        <div style={{display:'flex',gap:7}}>
+          <button onClick={onPrint} style={{flex:1,padding:'10px',background:'transparent',
+            color:'#5a7590',border:'1px solid #1d3352',borderRadius:8,fontSize:12}}>🖨 Imprimir</button>
+          <button onClick={onClear} style={{flex:1,padding:'10px',background:'transparent',
+            color:'#3d5068',border:'1px solid #1d3352',borderRadius:8,fontSize:12}}>🗑 Limpar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Análise Panel ── */
+function AnalisePanel({body}){
+  const[open,setOpen]=useState({1:true,2:false,3:true,4:false,5:true});
+  const[rep,setRep]=useState('');
+  const[repTab,setRepTab]=useState(0);
+  const tog=n=>setOpen(p=>({...p,[n]:!p[n]}));
+  const paras=useMemo(()=>body.split('\n').map(p=>p.trim()).filter(Boolean),[body]);
+  const lastP=paras[paras.length-1]||'';
+  const conectFound=useMemo(()=>CONECTIVOS.filter(c=>{
+    const re=new RegExp('(^|[\\s,;])('+c.replace(/\s+/g,'\\s+')+')', 'i');
+    return re.test(body);
+  }),[body]);
+  const propCheck=useMemo(()=>{const r={};for(const[k,re]of Object.entries(PROPOSTA_RE))r[k]=re.test(lastP);return r;},[lastP]);
+  const propCount=Object.values(propCheck).filter(Boolean).length;
+  const Check=({v,color})=>(
+    <div style={{width:18,height:18,borderRadius:'50%',flexShrink:0,
+      background:v?(color||'#16a34a'):'#1a2d42',
+      border:`1px solid ${v?(color||'#16a34a'):'#263347'}`,
+      display:'flex',alignItems:'center',justifyContent:'center',transition:'all .2s'}}>
+      {v&&<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5l2.5 2.5L8 2.5" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>}
+    </div>
+  );
+  const Section=({n,head,badge,children})=>{
+    const role=PARA_ROLES[n-1]||PARA_ROLES[3];
+    return(
+      <div style={{borderBottom:'1px solid #0c1828'}}>
+        <button onClick={()=>tog(n)} style={{width:'100%',padding:'10px 12px',
+          display:'flex',alignItems:'center',justifyContent:'space-between',
+          background:'transparent',border:'none',textAlign:'left'}}>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <span style={{fontSize:9,fontWeight:700,color:'#fff',background:role.color,
+              padding:'2px 7px',borderRadius:5,letterSpacing:.4,
+              boxShadow:`0 2px 8px ${role.color}44`}}>C{n}</span>
+            <span style={{fontSize:12,color:'#9ab0c8',fontWeight:500}}>{head}</span>
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            {badge}
+            <span style={{fontSize:10,color:'#263347'}}>{open[n]?'▲':'▼'}</span>
+          </div>
+        </button>
+        {open[n]&&<div style={{padding:'0 12px 13px'}}>{children}</div>}
+      </div>
+    );
+  };
+  const Tip=({t})=><div style={{display:'flex',gap:5,fontSize:10.5,color:'#5a7590',lineHeight:1.5,marginBottom:3}}><span style={{color:'#263347',flexShrink:0}}>›</span>{t}</div>;
+  const Alert=({t,ok})=>(
+    <div style={{background:ok?'rgba(74,222,128,.07)':'rgba(248,113,113,.07)',
+      border:`1px solid ${ok?'rgba(74,222,128,.2)':'rgba(248,113,113,.2)'}`,
+      borderRadius:6,padding:'6px 9px',fontSize:10.5,color:ok?'#4ade80':'#f87171',marginTop:7,lineHeight:1.5}}>
+      {ok?'✓ ':' ⚠ '}{t}
+    </div>
+  );
+  const Badge=({l,ok})=><span style={{fontSize:10,color:ok?'#4ade80':'#3d5068'}}>{l}</span>;
+  const curRep=REPERTORIO[repTab];
+  return(
+    <div style={{display:'flex',flexDirection:'column',height:'100%',overflow:'hidden'}}>
+      {/* Structure header */}
+      <div style={{padding:'10px 12px',borderBottom:'1px solid #0c1828',flexShrink:0,background:'#060f1b'}}>
+        <div style={{fontSize:10,color:'#3d5068',fontWeight:600,letterSpacing:.6,marginBottom:7}}>ESTRUTURA DA REDAÇÃO</div>
+        <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>
+          {PARA_ROLES.map((r,i)=>{
+            const detected=paras.length>i;
+            return(
+              <div key={r.key} style={{display:'flex',alignItems:'center',gap:4,padding:'3px 8px',
+                borderRadius:5,background:detected?r.bg:'rgba(255,255,255,.02)',
+                border:`1px solid ${detected?r.color+'44':'#1a2d42'}`,
+                opacity:detected?1:.4,transition:'all .3s'}}>
+                <span style={{width:6,height:6,borderRadius:'50%',background:detected?r.color:'#263347',flexShrink:0}}/>
+                <span style={{fontSize:9.5,color:detected?r.color:'#3d5068',fontWeight:500}}>{r.label}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div style={{flex:1,overflowY:'auto'}}>
+        <Section n={1} head="Norma Culta">
+          <Tip t="Evite gírias, contrações e linguagem coloquial"/>
+          <Tip t="Concordância verbal e nominal rigorosa"/>
+          <Tip t="Pontuação correta — vírgulas, ponto-e-vírgula"/>
+          <Tip t="Use o corretor ortográfico (aba Revisar)"/>
+        </Section>
+        <Section n={2} head="Compreensão e Repertório">
+          <div style={{marginBottom:10}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:6}}>
+              <span style={{fontSize:9.5,color:'#3d5068',letterSpacing:.3,fontWeight:600}}>REPERTÓRIO — NOTA MIL 2025</span>
+              <div style={{display:'flex',gap:4}}>
+                <button onClick={()=>setRepTab(v=>(v-1+REPERTORIO.length)%REPERTORIO.length)}
+                  style={{background:'#0c1828',border:'none',color:'#3d5068',width:22,height:22,borderRadius:5,fontSize:13,display:'flex',alignItems:'center',justifyContent:'center'}}>‹</button>
+                <button onClick={()=>setRepTab(v=>(v+1)%REPERTORIO.length)}
+                  style={{background:'#0c1828',border:'none',color:'#3d5068',width:22,height:22,borderRadius:5,fontSize:13,display:'flex',alignItems:'center',justifyContent:'center'}}>›</button>
+              </div>
+            </div>
+            <div style={{background:'#060f1b',borderRadius:8,padding:'9px 11px',border:'1px solid #1a2d42',borderLeft:`3px solid ${TIPO_COLOR[curRep.tipo]||'#4a6280'}`}}>
+              <div style={{display:'flex',justifyContent:'space-between',gap:6,marginBottom:3}}>
+                <span style={{fontSize:11.5,color:'#c8d4e0',fontWeight:500,lineHeight:1.3}}>{curRep.obra}</span>
+                <span style={{fontSize:9,color:TIPO_COLOR[curRep.tipo]||'#4a6280',padding:'1px 5px',borderRadius:3,whiteSpace:'nowrap',flexShrink:0}}>{curRep.tipo}</span>
+              </div>
+              <div style={{fontSize:10,color:'#3d5068',marginBottom:3}}>{curRep.autor}</div>
+              <div style={{fontSize:10.5,color:'#5a7590',lineHeight:1.5}}>{curRep.desc}</div>
+            </div>
+            <div style={{display:'flex',justifyContent:'center',gap:3,marginTop:5}}>
+              {REPERTORIO.map((_,i)=>(
+                <div key={i} onClick={()=>setRepTab(i)} style={{width:i===repTab?14:5,height:4,
+                  borderRadius:2,background:i===repTab?ENEM_BLUE:'#1a2d42',cursor:'pointer',transition:'all .2s'}}/>
+              ))}
+            </div>
+          </div>
+          <div style={{fontSize:9.5,color:'#3d5068',marginBottom:4,letterSpacing:.3}}>MEU REPERTÓRIO</div>
+          <textarea value={rep} onChange={e=>setRep(e.target.value)}
+            placeholder="Anote o repertório que vai usar…"
+            style={{width:'100%',height:52,background:'#060f1b',border:'1px solid #1a2d42',
+              borderRadius:7,padding:'7px 9px',color:'#8aa0b8',fontSize:10.5,lineHeight:1.5,outline:'none',resize:'none'}}/>
+        </Section>
+        <Section n={3} head="Seleção e Organização"
+          badge={<Badge l={Math.min(paras.length,4)+'/4 §'} ok={paras.length>=4}/>}>
+          <div style={{display:'flex',flexDirection:'column',gap:6,marginTop:2}}>
+            {PARA_ROLES.map((role,i)=>{
+              const ok=paras.length>i;
+              return(
+                <div key={role.key} style={{display:'flex',alignItems:'flex-start',gap:8,
+                  padding:'6px 8px',borderRadius:7,
+                  background:ok?role.bg:'rgba(255,255,255,.015)',
+                  border:`1px solid ${ok?role.color+'33':'#1a2d42'}`,transition:'all .3s'}}>
+                  <Check v={ok} color={role.color}/>
+                  <div>
+                    <div style={{fontSize:11,color:ok?role.color:'#3d5068',fontWeight:500}}>{role.label}</div>
+                    <div style={{fontSize:9.5,color:ok?'#5a7590':'#263347',marginTop:1}}>
+                      {i===0?'Apresentação do tema e tese':i===1?'1º argumento desenvolvido':i===2?'2º argumento desenvolvido':'Proposta de intervenção'}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {paras.length<4&&paras.length>0&&<Alert t={`${4-Math.min(paras.length,4)} parágrafo(s) ainda não detectado(s)`}/>}
+        </Section>
+        <Section n={4} head="Coesão Textual"
+          badge={<Badge l={conectFound.length+' con.'} ok={conectFound.length>=4}/>}>
+          {conectFound.length>0?(
+            <div style={{display:'flex',flexWrap:'wrap',gap:4,marginBottom:8}}>
+              {conectFound.map(c=>(
+                <span key={c} style={{fontSize:9.5,background:'rgba(96,165,250,.1)',color:'#60a5fa',
+                  padding:'2px 7px',borderRadius:4,border:'1px solid rgba(96,165,250,.15)'}}>{c}</span>
+              ))}
+            </div>
+          ):<div style={{fontSize:10.5,color:'#263347',marginBottom:7}}>Nenhum conectivo detectado ainda.</div>}
+          <Tip t="Redações nota mil: ademais, outrossim, sob essa lógica, nesse viés"/>
+          <Tip t="Conclusão: portanto, dessa forma, por conseguinte"/>
+          {paras.length>=2&&conectFound.length<3&&<Alert t="Poucos conectivos — coesão pode ser prejudicada"/>}
+        </Section>
+        <Section n={5} head="Proposta de Intervenção"
+          badge={<Badge l={propCount+'/5 el.'} ok={propCount>=4}/>}>
+          <div style={{display:'flex',flexDirection:'column',gap:6,marginBottom:4}}>
+            {Object.entries(PROP_LABELS).map(([k,l])=>(
+              <div key={k} style={{display:'flex',alignItems:'center',gap:8,
+                padding:'5px 8px',borderRadius:6,
+                background:propCheck[k]?'rgba(74,222,128,.06)':'rgba(255,255,255,.015)',
+                border:`1px solid ${propCheck[k]?'rgba(74,222,128,.2)':'#1a2d42'}`,transition:'all .3s'}}>
+                <Check v={propCheck[k]} color="#4ade80"/>
+                <span style={{fontSize:11,color:propCheck[k]?'#4ade80':'#3d5068'}}>{l}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{background:'#060f1b',borderRadius:7,padding:'8px 10px',border:'1px solid #1a2d42',marginTop:6}}>
+            <div style={{fontSize:9,color:'#3d5068',marginBottom:5,letterSpacing:.3}}>MODELO — NOTA MIL 2025</div>
+            <div style={{fontSize:10,color:'#4a6280',lineHeight:1.7}}>
+              <span style={{color:'#fb923c'}}>Ação:</span> "cabe ao Poder Executivo Federal… fomentar"<br/>
+              <span style={{color:'#60a5fa'}}>Agente:</span> "Ministério dos Direitos Humanos, em parceria com os CREAS"<br/>
+              <span style={{color:'#c084fc'}}>Meio:</span> "por meio da criação do Projeto Nacional…"<br/>
+              <span style={{color:'#4ade80'}}>Finalidade:</span> "a fim de desmistificar e protagonizar"<br/>
+              <span style={{color:'#fbbf24'}}>Detalhe:</span> "nos 5570 municípios brasileiros"
+            </div>
+          </div>
+          {paras.length>=3&&propCount<3&&<Alert t="Proposta pode estar incompleta — verifique os 5 elementos"/>}
+          {propCount>=5&&<Alert t="Todos os elementos detectados!" ok/>}
+        </Section>
+      </div>
+    </div>
+  );
+}
+
+/* ── Bottom Nav ── */
+function BottomNav({tab,setTab,lineCount,errCount,ltEnabled}){
+  const st=lineStatus(lineCount);
+  const tabs=[
+    {id:'texto',  icon:'✏️',label:'Texto'},
+    {id:'revisar',icon:'🔍',label:'Revisar'},
+    {id:'folha',  icon:'📄',label:'Folha'},
+    {id:'analise',icon:'📋',label:'Análise'},
+  ];
+  return(
+    <div style={{background:'#060c18',borderTop:'1px solid #0b1828',display:'flex',flexShrink:0}} className="safe-bottom">
+      {tabs.map(t=>(
+        <button key={t.id} onClick={()=>setTab(t.id)} style={{flex:1,padding:'9px 2px 7px',
+          background:'transparent',border:'none',display:'flex',flexDirection:'column',alignItems:'center',gap:2}}>
+          <div style={{position:'relative'}}>
+            <span style={{fontSize:17,lineHeight:1}}>{t.icon}</span>
+            {t.id==='revisar'&&ltEnabled&&errCount>0&&(
+              <span style={{position:'absolute',top:-4,right:-9,fontSize:8,fontWeight:700,
+                background:'#f87171',color:'#fff',borderRadius:6,padding:'0 3px',
+                lineHeight:'14px',minWidth:14,textAlign:'center'}}>{errCount}</span>
+            )}
+          </div>
+          <span style={{fontSize:9.5,color:tab===t.id?'#7cb4f0':'#3d5068',
+            fontWeight:tab===t.id?600:400}}>{t.label}</span>
+          {t.id==='texto'&&lineCount>0&&(
+            <div style={{width:18,height:2,borderRadius:1,background:st.c,marginTop:1}}/>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ── Tab panel helper ── */
+function tabClass(id,current){
+  if(id===current)return 'tab-panel tab-panel-active';
+  const ci=TAB_ORDER.indexOf(current),mi=TAB_ORDER.indexOf(id);
+  return mi<ci?'tab-panel tab-panel-left':'tab-panel tab-panel-right';
+}
+
+/* ── App ── */
+function App(){
+  const init=key=>{try{const s=localStorage.getItem('redacao-enem-v5');if(s)return JSON.parse(s)[key];}catch(e){}return null;};
+  const[candidate,setCandidate]=useState(()=>init('candidate')||BLANK_CANDIDATE);
+  const[title,setTitle]=useState(()=>init('title')||'');
+  const[body,setBody]=useState(()=>init('body')||'');
+  const[font,setFont]=useState(()=>init('font')||'caveat');
+  const[ink,setInk]=useState(()=>init('ink')||'preto');
+  const[lineCount,setLineCount]=useState(0);
+  const[ltEnabled,setLtEnabled]=useState(false);
+  const[exporting,setExporting]=useState(false);
+  const[tab,setTab]=useState('texto');
+  const[showSettings,setShowSettings]=useState(false);
+  const[showExamples,setShowExamples]=useState(false);
+  const[showConectivos,setShowConectivos]=useState(false);
+
+  const measureRef=useRef(null),sheetRef=useRef(null),sheetContRef=useRef(null);
+  const isMobile=useIsMobile();
+  const sheetScale=useSheetScale(sheetContRef,isMobile);
+
+  /* persist */
+  useEffect(()=>{
+    try{localStorage.setItem('redacao-enem-v5',JSON.stringify({candidate,title,body,font,ink}));}catch(e){}
+  },[candidate,title,body,font,ink]);
+
+  /* LT */
+  const ltText=useMemo(()=>[title,body].filter(Boolean).join('\n\n'),[title,body]);
+  const{matches:ltAll,checking:ltChecking,err:ltErr}=useLT(ltText,ltEnabled);
+  const bodyOffset=title?title.length+2:0;
+  const bodyMatches=useMemo(()=>ltAll
+    .filter(m=>m.offset>=bodyOffset)
+    .map(m=>({...m,offset:m.offset-bodyOffset}))
+  ,[ltAll,bodyOffset]);
+
+  const handleApply=useCallback((match,rep)=>{
+    setBody(prev=>prev.slice(0,match.offset)+rep+prev.slice(match.offset+match.length));
+  },[]);
+
+  /* line count */
+  useEffect(()=>{
+    const m=()=>{if(measureRef.current)setLineCount(body?Math.round(measureRef.current.scrollHeight/LINE_H):0);};
+    document.fonts.ready.then(m);m();
+  },[body,font]);
+
+  const handleExport=useCallback(async()=>{
+    if(!sheetRef.current||exporting)return;
+    setExporting(true);
+    try{
+      const canvas=await html2canvas(sheetRef.current,{scale:2,useCORS:true,backgroundColor:'#fff',logging:false});
+      const img=canvas.toDataURL('image/png');
+      const{jsPDF}=window.jspdf;
+      const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+      pdf.addImage(img,'PNG',0,0,210,297);
+      pdf.save('redacao_enem'+(candidate?.name?'_'+candidate.name.split(' ')[0].toLowerCase():'')+'.pdf');
+    }catch(e){alert('Erro ao gerar PDF. Use Imprimir → Salvar como PDF.');}
+    finally{setExporting(false);}
+  },[exporting,candidate]);
+
+  const handlePrint=useCallback(async()=>{
+    if(!sheetRef.current)return;
+    try{
+      const canvas=await html2canvas(sheetRef.current,{scale:2,backgroundColor:'#fff',logging:false});
+      const img=document.createElement('img');img.src=canvas.toDataURL('image/png');
+      img.style.cssText='width:100%;height:auto;';
+      const area=document.getElementById('print-area');area.innerHTML='';area.appendChild(img);window.print();
+    }catch(e){window.print();}
+  },[]);
+
+  const handleClear=useCallback(()=>{
+    if(confirm('Limpar toda a redação?')){setTitle('');setBody('');}
+  },[]);
+
+  const handleLoadExample=useCallback(ex=>{
+    setTitle(ex.titulo);setBody(ex.corpo);
+    if(isMobile)setTimeout(()=>setTab('folha'),300);
+  },[isMobile]);
+
+  const setInkBoth=useCallback(v=>{setInk(v);setCandidate(p=>({...p,ink:v}));},[]);
+  const ff=font==='kalam'?'Kalam,cursive':'Caveat,cursive';
+
+  /* swipe navigation */
+  const goNext=useCallback(()=>{const i=TAB_ORDER.indexOf(tab);if(i<TAB_ORDER.length-1)setTab(TAB_ORDER[i+1]);},[tab]);
+  const goPrev=useCallback(()=>{const i=TAB_ORDER.indexOf(tab);if(i>0)setTab(TAB_ORDER[i-1]);},[tab]);
+  const swipeHandlers=useSwipe(goNext,goPrev);
+
+  const sharedText={title,setTitle,body,setBody,lineCount,tema:candidate.tema,
+    font,setFont,ink,setInk:setInkBoth,showConectivos,setShowConectivos,
+    ltMatches:bodyMatches,onShowExamples:()=>setShowExamples(true)};
+  const sharedSpell={ltMatches:bodyMatches,ltChecking,ltErr,ltEnabled,setLtEnabled,body,
+    onApply:handleApply,onExport:handleExport,onPrint:handlePrint,onClear:handleClear,exporting};
+
+  const topBar=(
+    <div style={{height:isMobile?50:47,background:'#060c18',borderBottom:'1px solid #0b1828',
+      display:'flex',alignItems:'center',padding:'0 14px',gap:12,flexShrink:0}}>
+      <div style={{width:30,height:30,background:ENEM_BLUE,borderRadius:7,flexShrink:0,
+        display:'flex',alignItems:'center',justifyContent:'center',
+        boxShadow:'0 3px 10px rgba(0,85,165,.4)'}}>
+        <span style={{color:'#fff',fontWeight:700,fontSize:9,letterSpacing:.5}}>ENEM</span>
+      </div>
+      <div style={{flex:1,minWidth:0}}>
+        <div style={{fontWeight:600,fontSize:13,color:'#e8f0fa',lineHeight:1.2}}>Simulador de Redação</div>
+        {candidate.tema&&<div style={{fontSize:10,color:'#2d4560',overflow:'hidden',whiteSpace:'nowrap',textOverflow:'ellipsis'}}>{candidate.tema}</div>}
+      </div>
+      <button onClick={()=>setShowSettings(true)} style={{padding:'5px 11px',background:'transparent',
+        border:'1px solid #1d3352',borderRadius:6,color:'#3d5068',fontSize:11,whiteSpace:'nowrap'}}>
+        ⚙{candidate.name?' '+candidate.name.split(' ')[0]:''}
+      </button>
+    </div>
+  );
+
+  const sheetEl=(
+    <Sheet title={title} body={body} candidate={{...candidate,ink}}
+      showConectivos={showConectivos} font={font} sheetRef={sheetRef}/>
+  );
+
+  /* ── MOBILE ── */
+  if(isMobile)return(
+    <div style={{height:'100dvh',display:'flex',flexDirection:'column',background:'#080e1a'}}>
+      {topBar}
+      <div style={{height:34,background:'#060c18',borderBottom:'1px solid #0b1828',flexShrink:0}}>
+        <LineCounter lineCount={lineCount} compact/>
+      </div>
+      {/* Tab indicator strip */}
+      <div style={{height:3,background:'#0a1422',display:'flex',flexShrink:0}}>
+        {TAB_ORDER.map(t=>(
+          <div key={t} onClick={()=>setTab(t)} style={{flex:1,height:'100%',cursor:'pointer',
+            background:t===tab?ENEM_BLUE:'transparent',transition:'background .2s'}}/>
+        ))}
+      </div>
+      {/* Panels with slide animation */}
+      <div style={{flex:1,overflow:'hidden',position:'relative'}} {...swipeHandlers}>
+        {/* Texto */}
+        <div className={tabClass('texto',tab)} style={{background:'#080e1a',overflowY:'auto'}}>
+          <TextPanel {...sharedText} mobile={true}/>
+        </div>
+        {/* Revisar */}
+        <div className={tabClass('revisar',tab)} style={{background:'#080e1a',overflowY:'auto'}}>
+          <SpellPanel {...sharedSpell}/>
+        </div>
+        {/* Folha */}
+        <div ref={sheetContRef} className={tabClass('folha',tab)}
+          style={{background:'#0a1422',overflowY:'auto',overflowX:'hidden'}}>
+          <div style={{display:'flex',justifyContent:'center',padding:'16px 0',minHeight:'100%'}}>
+            <div style={{width:SHEET_W*sheetScale,height:SHEET_H*sheetScale,position:'relative',flexShrink:0}}>
+              <div style={{position:'absolute',top:0,left:0,
+                transform:`scale(${sheetScale})`,transformOrigin:'top left',
+                width:SHEET_W,height:SHEET_H}}>
+                {tab==='folha'&&sheetEl}
+              </div>
+            </div>
+          </div>
+        </div>
+        {/* Análise */}
+        <div className={tabClass('analise',tab)} style={{background:'#080e1a'}}>
+          <AnalisePanel body={body}/>
+        </div>
+      </div>
+      <BottomNav tab={tab} setTab={setTab} lineCount={lineCount}
+        errCount={bodyMatches.length} ltEnabled={ltEnabled}/>
+      {showSettings&&<SettingsDrawer candidate={candidate}
+        setCandidate={c=>{setCandidate(c);setInk(c.ink);}} onClose={()=>setShowSettings(false)}/>}
+      {showExamples&&<ExamplesSheet onSelect={handleLoadExample} onClose={()=>setShowExamples(false)}/>}
+      <div ref={measureRef} style={{position:'fixed',top:0,left:'-9999px',visibility:'hidden',
+        width:TEXT_W,fontSize:FONT_SZ+'px',lineHeight:LINE_H+'px',fontFamily:ff,
+        whiteSpace:'pre-wrap',wordBreak:'break-word'}}>{body}</div>
+    </div>
+  );
+
+  /* ── DESKTOP ── */
+  return(
+    <div style={{height:'100vh',display:'flex',flexDirection:'column',background:'#080e1a'}}>
+      {topBar}
+      <div style={{flex:1,display:'flex',overflow:'hidden'}}>
+        <div style={{width:324,flexShrink:0,borderRight:'1px solid #0b1828',
+          background:'#080e1a',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+          <div style={{flex:1,overflow:'hidden',display:'flex',flexDirection:'column'}}>
+            <TextPanel {...sharedText} mobile={false}/>
+          </div>
+          <div style={{padding:'10px 14px',borderTop:'1px solid #0f1e2e',
+            display:'flex',flexDirection:'column',gap:7,flexShrink:0}}>
+            <button onClick={handleExport} disabled={exporting} style={{padding:'10px',background:ENEM_BLUE,
+              color:'#fff',border:'none',borderRadius:9,fontSize:13,fontWeight:600,
+              boxShadow:exporting?'none':'0 3px 14px rgba(0,85,165,.35)',opacity:exporting?.7:1}}>
+              {exporting?'Gerando PDF…':'📄  Exportar PDF'}
+            </button>
+            <div style={{display:'flex',gap:7}}>
+              <button onClick={handlePrint} style={{flex:1,padding:'7px',background:'transparent',
+                color:'#5a7590',border:'1px solid #1d3352',borderRadius:8,fontSize:12}}>🖨 Imprimir</button>
+              <button onClick={handleClear} style={{flex:1,padding:'7px',background:'transparent',
+                color:'#3d5068',border:'1px solid #1d3352',borderRadius:8,fontSize:12}}>🗑 Limpar</button>
+            </div>
+          </div>
+        </div>
+        <div style={{flex:1,overflowY:'auto',display:'flex',justifyContent:'center',
+          alignItems:'flex-start',padding:'32px 28px',background:'#0a1422'}}>
+          {sheetEl}
+        </div>
+        <div style={{width:290,flexShrink:0,borderLeft:'1px solid #0b1828',
+          background:'#080e1a',display:'flex',flexDirection:'column'}}>
+          <div style={{flexShrink:0,borderBottom:'1px solid #0b1828',maxHeight:'44%',
+            overflow:'hidden',display:'flex',flexDirection:'column'}}>
+            <SpellPanel {...sharedSpell}/>
+          </div>
+          <div style={{flex:1,overflow:'hidden',display:'flex',flexDirection:'column'}}>
+            <AnalisePanel body={body}/>
+          </div>
+        </div>
+      </div>
+      {showSettings&&<SettingsDrawer candidate={candidate}
+        setCandidate={c=>{setCandidate(c);setInk(c.ink);}} onClose={()=>setShowSettings(false)}/>}
+      {showExamples&&<ExamplesSheet onSelect={handleLoadExample} onClose={()=>setShowExamples(false)}/>}
+      <div ref={measureRef} style={{position:'fixed',top:0,left:'-9999px',visibility:'hidden',
+        width:TEXT_W,fontSize:FONT_SZ+'px',lineHeight:LINE_H+'px',fontFamily:ff,
+        whiteSpace:'pre-wrap',wordBreak:'break-word'}}>{body}</div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

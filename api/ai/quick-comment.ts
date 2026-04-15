@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { verifyToken } from "../_lib/firebase-admin";
-import { getAI } from "../_lib/gemini";
+import { getAI, handleAIError } from "../_lib/gemini";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") {
@@ -18,7 +18,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "Missing text or issue" });
     }
 
-    const genai = getAI();
+    const genai = getAI(req);
     const prompt = `Gere um comentário curto, didático e direto (máx 2 frases) para o aluno sobre este trecho da redação, focando no problema: ${issue}.\nTrecho: "${text}"`;
 
     const response = await genai.models.generateContent({
@@ -28,7 +28,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     res.status(200).json({ comment: response.text });
   } catch (error) {
-    console.error("AI comment error:", error);
-    res.status(500).json({ error: "Comment generation failed" });
+    handleAIError(error, res, "Geração de comentário");
   }
 }

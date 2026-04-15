@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { verifyToken } from "../_lib/firebase-admin";
-import { getAI } from "../_lib/gemini";
+import { getAI, handleAIError } from "../_lib/gemini";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") {
@@ -18,7 +18,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "Missing image data" });
     }
 
-    const genai = getAI();
+    const genai = getAI(req);
     const prompt = "Transcreva o texto desta redação manuscrita com a maior precisão possível. Mantenha os parágrafos e a pontuação original. Retorne apenas o texto transcrito, sem comentários adicionais.";
 
     const response = await genai.models.generateContent({
@@ -28,7 +28,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     res.status(200).json({ text: response.text });
   } catch (error) {
-    console.error("AI transcribe error:", error);
-    res.status(500).json({ error: "Transcription failed" });
+    handleAIError(error, res, "Transcrição");
   }
 }

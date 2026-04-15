@@ -4,18 +4,23 @@ let initialized = false;
 
 export function getFirebaseAdmin() {
   if (!initialized) {
-    // In Vercel, use FIREBASE_SERVICE_ACCOUNT env var (JSON string)
-    // or GOOGLE_APPLICATION_CREDENTIALS file path
     if (!admin.apps.length) {
-      const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
+      // Support both naming conventions for the env var
+      const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_SERVICE_ACCOUNT;
       if (serviceAccount) {
-        const parsed = JSON.parse(serviceAccount);
-        admin.initializeApp({
-          credential: admin.credential.cert(parsed),
-          projectId: parsed.project_id,
-        });
+        try {
+          const parsed = JSON.parse(serviceAccount);
+          admin.initializeApp({
+            credential: admin.credential.cert(parsed),
+            projectId: parsed.project_id,
+          });
+        } catch (parseError) {
+          console.error("Failed to parse FIREBASE_SERVICE_ACCOUNT JSON:", parseError);
+          // Fall back to ADC
+          admin.initializeApp();
+        }
       } else {
-        // Falls back to GOOGLE_APPLICATION_CREDENTIALS or ADC
+        console.warn("No FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_SERVICE_ACCOUNT env var found. Falling back to ADC.");
         admin.initializeApp();
       }
     }
@@ -34,7 +39,8 @@ export async function verifyToken(authHeader: string | undefined): Promise<{ uid
     const adminSdk = getFirebaseAdmin();
     const decoded = await adminSdk.auth().verifyIdToken(token);
     return { uid: decoded.uid, email: decoded.email };
-  } catch {
+  } catch (error) {
+    console.error("Token verification failed:", error);
     return null;
   }
 }

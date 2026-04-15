@@ -6,6 +6,7 @@ import { useAuth } from '../../AuthContext';
 import { transcribeImage, analyzeEssayDraft } from '../../services/ai';
 import { ArrowLeft, Send, Loader2, Camera, RefreshCw, CheckSquare, Clock, Play, CheckCircle, BookOpen } from 'lucide-react';
 import { useToast } from '../../components/Toast';
+import { Simulador } from '../../components/Simulador';
 
 export default function NewEssay() {
   const { userProfile } = useAuth();
@@ -18,6 +19,7 @@ export default function NewEssay() {
 
   const [themes, setThemes] = useState<any[]>([]);
   const [selectedTheme, setSelectedTheme] = useState(initialThemeId);
+  const [essayTitle, setEssayTitle] = useState('');
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -39,14 +41,12 @@ export default function NewEssay() {
   const [wordCount, setWordCount] = useState(0);
   const [paragraphCount, setParagraphCount] = useState(0);
   const [repeatedWords, setRepeatedWords] = useState<Record<string, number>>({});
-  const [grammarErrors, setGrammarErrors] = useState<any[]>([]);
   const [aiAnalysis, setAiAnalysis] = useState<any>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [inappropriateLanguage, setInappropriateLanguage] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
-  const ltTimerRef = useRef<NodeJS.Timeout | null>(null);
   const aiTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -80,29 +80,6 @@ export default function NewEssay() {
       Object.entries(wordCounts).filter(([_, count]) => count > 3) // Threshold for "repeated"
     );
     setRepeatedWords(repeated);
-
-    // Debounced LanguageTool API call
-    if (ltTimerRef.current) clearTimeout(ltTimerRef.current);
-    ltTimerRef.current = setTimeout(async () => {
-      if (text.trim().length > 10) {
-        try {
-          const response = await fetch('https://api.languagetoolplus.com/v2/check', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({
-              text: text,
-              language: 'pt-BR',
-            }),
-          });
-          const data = await response.json();
-          setGrammarErrors(data.matches || []);
-        } catch (error) {
-          console.error('LanguageTool error:', error);
-        }
-      } else {
-        setGrammarErrors([]);
-      }
-    }, 1500);
 
     // Debounced Gemini Flash Lite API call
     if (aiTimerRef.current) clearTimeout(aiTimerRef.current);
@@ -290,6 +267,7 @@ export default function NewEssay() {
         studentName: userProfile.name,
         themeId: theme.id,
         themeTitle: theme.title,
+        title: essayTitle,
         text: text,
         status: 'pending',
         submittedAt: new Date().toISOString(),

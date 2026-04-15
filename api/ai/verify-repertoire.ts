@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { verifyToken } from "../_lib/firebase-admin";
-import { getAI } from "../_lib/gemini";
+import { getAI, handleAIError } from "../_lib/gemini";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") {
@@ -18,7 +18,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "Missing text" });
     }
 
-    const genai = getAI();
+    const genai = getAI(req);
     const prompt = `Verifique se os dados, fatos históricos ou citações (repertório sociocultural) mencionados neste trecho de redação são verídicos e precisos:\n\n${text}`;
 
     const response = await genai.models.generateContent({
@@ -29,7 +29,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     res.status(200).json({ result: response.text });
   } catch (error) {
-    console.error("AI verify error:", error);
-    res.status(500).json({ error: "Verification failed" });
+    handleAIError(error, res, "Verificação de repertório");
   }
 }

@@ -1,18 +1,26 @@
-import { GoogleGenAI, Type, Schema } from '@google/genai';
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { verifyToken } from "../_lib/firebase-admin";
+import { getAI, handleAIError } from "../_lib/gemini";
+import { Type } from "@google/genai";
+import type { Schema } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
 
-export default async function handler(req: any, res: any) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+  const user = await verifyToken(req.headers.authorization as string);
+  if (!user) {
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
   try {
     const { text, themePrompt } = req.body;
-
     if (!text) {
-      return res.status(400).json({ error: 'Text is required' });
+      return res.status(400).json({ error: "Text is required" });
     }
+
+    const genai = getAI(req);
 
     const responseSchema: Schema = {
       type: Type.OBJECT,
@@ -36,13 +44,13 @@ export default async function handler(req: any, res: any) {
           items: {
             type: Type.OBJECT,
             properties: {
-              type: { 
-                type: Type.STRING, 
-                description: "Tipo do elemento: 'tese', 'repertorio', 'argumento', 'intervencao'" 
+              type: {
+                type: Type.STRING,
+                description: "Tipo do elemento: 'tese', 'repertorio', 'argumento', 'intervencao'"
               },
-              text: { 
-                type: Type.STRING, 
-                description: "O trecho exato do texto que corresponde ao elemento." 
+              text: {
+                type: Type.STRING,
+                description: "O trecho exato do texto que corresponde ao elemento."
               }
             },
             required: ["type", "text"]
@@ -62,7 +70,7 @@ ${text}
 Identifique a estrutura do texto, verifique se há linguagem imprópria e extraia os trechos exatos que representam a tese, repertório sociocultural, argumentos principais e proposta de intervenção.
 Retorne os trechos EXATAMENTE como estão no texto original.`;
 
-    const response = await ai.models.generateContent({
+    const response = await genai.models.generateContent({
       model: 'gemini-3.1-flash-lite-preview',
       contents: prompt,
       config: {
@@ -75,7 +83,6 @@ Retorne os trechos EXATAMENTE como estão no texto original.`;
     const result = JSON.parse(response.text || '{}');
     res.status(200).json(result);
   } catch (error) {
-    console.error('Error analyzing essay:', error);
-    res.status(500).json({ error: 'Failed to analyze essay' });
+    handleAIError(error, res, "Análise de redação");
   }
 }

@@ -264,7 +264,7 @@ Identifique a estrutura do texto, verifique se há linguagem imprópria e extrai
 Retorne os trechos EXATAMENTE como estão no texto original.`;
 
       const response = await genai.models.generateContent({
-        model: 'gemini-3.1-flash-lite-preview',
+        model: 'gemini-2.5-flash',
         contents: prompt,
         config: {
           responseMimeType: 'application/json',
@@ -292,7 +292,7 @@ Retorne os trechos EXATAMENTE como estão no texto original.`;
       }
 
       const genai = await getAI(req);
-      const { Type, ThinkingLevel } = await import("@google/genai");
+      const { Type } = await import("@google/genai");
 
       const prompt = `
 Você é um assistente de correção de redação do ENEM altamente qualificado, treinado com os manuais oficiais de correção do INEP.
@@ -307,10 +307,9 @@ Forneça uma pré-análise detalhada. Extraia a tese, avalie as 5 competências,
 `;
 
       const response = await genai.models.generateContent({
-        model: "gemini-3.1-pro-preview",
+        model: "gemini-2.5-pro",
         contents: prompt,
         config: {
-          thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -360,7 +359,7 @@ Forneça uma pré-análise detalhada. Extraia a tese, avalie as 5 competências,
       const prompt = "Transcreva o texto desta redação manuscrita com a maior precisão possível. Mantenha os parágrafos e a pontuação original. Retorne apenas o texto transcrito, sem comentários adicionais.";
 
       const response = await genai.models.generateContent({
-        model: "gemini-3.1-pro-preview",
+        model: "gemini-2.5-pro",
         contents: [{ inlineData: { data: base64Data, mimeType } }, prompt]
       });
 
@@ -382,7 +381,7 @@ Forneça uma pré-análise detalhada. Extraia a tese, avalie as 5 competências,
       const prompt = `Verifique se os dados, fatos históricos ou citações (repertório sociocultural) mencionados neste trecho de redação são verídicos e precisos:\n\n${text}`;
 
       const response = await genai.models.generateContent({
-        model: "gemini-3-flash-preview",
+        model: "gemini-2.5-flash",
         contents: prompt,
         config: { tools: [{ googleSearch: {} }] }
       });
@@ -405,7 +404,7 @@ Forneça uma pré-análise detalhada. Extraia a tese, avalie as 5 competências,
       const prompt = `Gere um comentário curto, didático e direto (máx 2 frases) para o aluno sobre este trecho da redação, focando no problema: ${issue}.\nTrecho: "${text}"`;
 
       const response = await genai.models.generateContent({
-        model: "gemini-3.1-flash-lite-preview",
+        model: "gemini-2.5-flash",
         contents: prompt,
       });
 
@@ -438,7 +437,7 @@ ${text}
 Retorne apenas o plano de reescrita em formato Markdown.`;
 
       const response = await genai.models.generateContent({
-        model: "gemini-3.1-pro-preview",
+        model: "gemini-2.5-pro",
         contents: prompt,
       });
 
@@ -466,7 +465,7 @@ Retorne apenas o plano de reescrita em formato Markdown.`;
 
       const genai = await getAI(req);
       const chat = genai.chats.create({
-        model: "gemini-3-flash-preview",
+        model: "gemini-2.5-flash",
         config: {
           systemInstruction: `Você é um tutor amigável e especialista em redação do ENEM.
 O aluno está tirando dúvidas sobre a correção da redação dele.

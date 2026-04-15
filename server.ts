@@ -10,20 +10,32 @@ dotenv.config({ path: '.env.local' });
 dotenv.config();
 
 // ===== Firebase Admin SDK =====
-let firebaseAdmin: admin.app.App | null = null;
+let firebaseAdmin: typeof admin | null = null;
 async function getFirebaseAdmin() {
   if (!firebaseAdmin) {
     const adminModule = await import("firebase-admin");
     if (!adminModule.default.apps.length) {
-      // If GOOGLE_APPLICATION_CREDENTIALS is set, use it.
-      // Otherwise, try the firebase-applet-config.json for project ID.
-      try {
-        const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
-        const fs = await import("fs");
-        const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-        adminModule.default.initializeApp({ projectId: config.projectId });
-      } catch {
-        adminModule.default.initializeApp();
+      if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+        // Vercel deployment: Parse JSON directly from environment variable
+        try {
+          const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+          adminModule.default.initializeApp({
+            credential: adminModule.default.credential.cert(serviceAccount)
+          });
+        } catch (error) {
+          console.error("Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON:", error);
+          adminModule.default.initializeApp();
+        }
+      } else {
+        // Local/Cloud Run: Use GOOGLE_APPLICATION_CREDENTIALS or firebase-applet-config.json
+        try {
+          const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
+          const fs = await import("fs");
+          const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+          adminModule.default.initializeApp({ projectId: config.projectId });
+        } catch {
+          adminModule.default.initializeApp();
+        }
       }
     }
     firebaseAdmin = adminModule.default;
@@ -78,26 +90,23 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
   }
 }
 
-async function startServer() {
-  const app = express();
-  const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
+const app = express();
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '10mb' }));
 
-  app.set('trust proxy', 1);
-  app.use(express.json({ limit: '10mb' }));
+// Rate limiting for AI endpoints (20 requests per minute per IP)
+const aiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please wait a moment.' },
+});
 
-  // Rate limiting for AI endpoints (20 requests per minute per IP)
-  const aiLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 20,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: 'Too many requests, please wait a moment.' },
-  });
-
-  // Rate limiting for email endpoint (5 per minute)
-  const emailLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 5,
+// Rate limiting for email endpoint (5 per minute)
+const emailLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 5,
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: 'Too many email requests, please wait.' },
@@ -482,23 +491,28 @@ ${text}`
   });
 
   // Vite middleware for development
-  if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
+  if (!process.env.VERCEL) {
+    async function startDevOrProd() {
+      const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
+      if (process.env.NODE_ENV !== "production") {
+        const vite = await createViteServer({
+          server: { middlewareMode: true },
+          appType: "spa",
+        });
+        app.use(vite.middlewares);
+      } else {
+        const distPath = path.join(process.cwd(), 'dist');
+        app.use(express.static(distPath));
+        app.get('*', (req, res) => {
+          res.sendFile(path.join(distPath, 'index.html'));
+        });
+      }
+
+      app.listen(PORT, "0.0.0.0", () => {
+        console.log(`Server running on http://localhost:${PORT}`);
+      });
+    }
+    startDevOrProd();
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-  });
-}
-
-startServer();
+export default app;

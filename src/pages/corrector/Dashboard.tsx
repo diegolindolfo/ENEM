@@ -1,14 +1,41 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { collection, query, where, onSnapshot, orderBy, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
-import type { Essay } from '../../types';
+import type { Essay, EssayStatus } from '../../types';
 import { Link } from 'react-router-dom';
-import { FileText, Clock, ClipboardList, CheckCircle, AlertCircle, ChevronRight, User } from 'lucide-react';
+import {
+  FileText,
+  Clock,
+  ClipboardList,
+  CheckCircle2,
+  AlertCircle,
+  ChevronRight,
+  User,
+} from 'lucide-react';
+import { ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
+import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { StatCard } from '../../components/ui/StatCard';
+import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { SearchInput } from '../../components/ui/FormField';
+import { EmptyState, LoadingState } from '../../components/ui/States';
+
+type QueueFilter = 'all' | 'pending' | 'grading' | 'review_requested';
+
+const QUEUE_FILTERS: Array<{ value: QueueFilter; label: string }> = [
+  { value: 'all', label: 'Todas na fila' },
+  { value: 'pending', label: ESSAY_STATUS_META.pending.label },
+  { value: 'grading', label: ESSAY_STATUS_META.grading.label },
+  { value: 'review_requested', label: ESSAY_STATUS_META.review_requested.label },
+];
 
 export default function CorrectorDashboard() {
   const { userProfile } = useAuth();
   const [pendingEssays, setPendingEssays] = useState<Essay[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<QueueFilter>('all');
   const [stats, setStats] = useState({
     pending: 0,
     review: 0,
@@ -46,154 +73,177 @@ export default function CorrectorDashboard() {
 
     fetchTodayCount();
 
-    const unsubPending = onSnapshot(qPending, (snapshot) => {
-      const essaysData = snapshot.docs
-        .map((d) => ({ id: d.id, ...(d.data() as Omit<Essay, 'id'>) }))
-        // Exclui redações de treino instantâneo da IA da fila humana
-        .filter((e) => e.gradingMode !== 'ai_instant');
+    const unsubPending = onSnapshot(
+      qPending,
+      (snapshot) => {
+        const essaysData = snapshot.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<Essay, 'id'>) }))
+          .filter((e) => e.gradingMode !== 'ai_instant');
 
-      setPendingEssays(essaysData);
-
-      setStats((prev) => ({
-        ...prev,
-        pending: essaysData.filter((e) => e.status === 'pending' || e.status === 'grading').length,
-        review: essaysData.filter((e) => e.status === 'review_requested').length,
-      }));
-    });
+        setPendingEssays(essaysData);
+        setStats((prev) => ({
+          ...prev,
+          pending: essaysData.filter((e) => e.status === 'pending' || e.status === 'grading').length,
+          review: essaysData.filter((e) => e.status === 'review_requested').length,
+        }));
+        setLoading(false);
+      },
+      () => setLoading(false)
+    );
 
     return () => unsubPending();
   }, [userProfile]);
 
+  const filteredQueue = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return pendingEssays.filter((essay) => {
+      const matchesStatus = statusFilter === 'all' || essay.status === statusFilter;
+      const matchesSearch =
+        !q ||
+        (essay.themeTitle || '').toLowerCase().includes(q) ||
+        (essay.studentName || '').toLowerCase().includes(q);
+      return matchesStatus && matchesSearch;
+    });
+  }, [pendingEssays, searchTerm, statusFilter]);
+
+  const firstName = userProfile?.name?.split(' ')[0] || 'Corretor';
+
   return (
-    <div className="pb-12">
-      <div className="relative bg-indigo-900 pt-12 pb-24 px-6 overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none opacity-20">
-          <div className="absolute -top-24 -left-24 w-96 h-96 bg-indigo-500 rounded-full blur-3xl" />
-          <div className="absolute top-1/2 -right-24 w-64 h-64 bg-purple-500 rounded-full blur-3xl" />
-        </div>
+    <div>
+      <PageHeader
+        title="Painel do Corretor"
+        subtitle={`Olá, ${firstName}. Confira a fila de correção humana e mantenha os feedbacks em dia.`}
+        sticky={false}
+      />
 
-        <div className="relative z-10">
-          <h1 className="text-3xl md:text-4xl font-black text-white mb-2 tracking-tight">
-            Painel do Corretor
-          </h1>
-          <p className="text-indigo-100 font-medium max-w-md">
-            Bem-vindo de volta, {userProfile?.name?.split(' ')[0]}. Vamos garantir feedbacks
-            pedagógicos de excelência hoje?
-          </p>
-        </div>
-      </div>
-
-      <div className="px-6 -mt-12 relative z-20">
+      <PageContainer className="space-y-8">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white rounded-3xl p-6 shadow-xl shadow-indigo-900/5 border border-indigo-50 flex items-center space-x-4">
-            <div className="bg-yellow-100 p-3 rounded-2xl">
-              <ClipboardList className="w-6 h-6 text-yellow-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-black text-gray-900">{stats.pending}</p>
-              <p className="text-xs font-black text-gray-400 uppercase tracking-wider">
-                Aguardando
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-3xl p-6 shadow-xl shadow-indigo-900/5 border border-indigo-50 flex items-center space-x-4">
-            <div className="bg-red-100 p-3 rounded-2xl">
-              <AlertCircle className="w-6 h-6 text-red-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-black text-gray-900">{stats.review}</p>
-              <p className="text-xs font-black text-gray-400 uppercase tracking-wider">
-                Em Revisão
-              </p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-3xl p-6 shadow-xl shadow-indigo-900/5 border border-indigo-50 flex items-center space-x-4">
-            <div className="bg-green-100 p-3 rounded-2xl">
-              <CheckCircle className="w-6 h-6 text-green-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-black text-gray-900">{stats.totalToday}</p>
-              <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Hoje</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="px-6 mt-12">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-black text-gray-900 tracking-tight flex items-center">
-            <ClipboardList className="w-6 h-6 mr-2 text-indigo-600" />
-            Fila de Correção Humana
-          </h2>
-          <span className="bg-indigo-100 text-indigo-600 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest">
-            {pendingEssays.length} Redações
-          </span>
+          <StatCard
+            label="Aguardando"
+            value={stats.pending}
+            tone="amber"
+            icon={<ClipboardList className="w-5 h-5" />}
+          />
+          <StatCard
+            label="Em Revisão"
+            value={stats.review}
+            tone="rose"
+            icon={<AlertCircle className="w-5 h-5" />}
+          />
+          <StatCard
+            label="Corrigidas Hoje"
+            value={stats.totalToday}
+            tone="emerald"
+            icon={<CheckCircle2 className="w-5 h-5" />}
+          />
         </div>
 
-        <div className="space-y-4">
-          {pendingEssays.length === 0 ? (
-            <div className="bg-white rounded-3xl p-12 text-center border-2 border-dashed border-gray-100">
-              <div className="bg-gray-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="w-8 h-8 text-gray-300" />
-              </div>
-              <h3 className="text-lg font-black text-gray-900 mb-1">Tudo em dia!</h3>
-              <p className="text-gray-500 text-sm">
-                Não há redações aguardando correção humana no momento.
-              </p>
+        <section aria-labelledby="queue-heading" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="queue-heading" className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
+              <ClipboardList className="w-5 h-5 text-indigo-600" aria-hidden="true" />
+              Fila de Correção Humana
+            </h2>
+            <Badge tone="indigo" size="md" className="tabular-nums">
+              {pendingEssays.length} na fila
+            </Badge>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <SearchInput
+              value={searchTerm}
+              onChange={setSearchTerm}
+              placeholder="Buscar por aluno ou tema..."
+              ariaLabel="Buscar redações na fila"
+              className="sm:max-w-xs flex-1"
+            />
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
+              {QUEUE_FILTERS.map((opt) => {
+                const active = statusFilter === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setStatusFilter(opt.value)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                      active
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-slate-900'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
+          </div>
+
+          {loading ? (
+            <LoadingState label="Carregando fila de correção..." />
+          ) : filteredQueue.length === 0 ? (
+            <EmptyState
+              icon={<CheckCircle2 className="w-6 h-6 text-emerald-600" />}
+              title={pendingEssays.length === 0 ? 'Tudo em dia!' : 'Nenhum item encontrado'}
+              description={
+                pendingEssays.length === 0
+                  ? 'Não há redações aguardando correção humana no momento.'
+                  : 'Nenhuma redação na fila corresponde aos filtros selecionados.'
+              }
+            />
           ) : (
-            pendingEssays.map((essay) => (
-              <Link
-                key={essay.id}
-                to={`/corrector/grade/${essay.id}`}
-                className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 hover:border-indigo-200 hover:shadow-md transition-all active:scale-[0.99] flex items-center group"
-              >
-                <div className="bg-indigo-50 w-14 h-14 rounded-2xl flex items-center justify-center mr-4 shrink-0 group-hover:scale-110 transition-transform">
-                  <FileText className="w-7 h-7 text-indigo-600" />
-                </div>
+            <div className="space-y-3">
+              {filteredQueue.map((essay) => {
+                const statusMeta =
+                  ESSAY_STATUS_META[essay.status as EssayStatus] || ESSAY_STATUS_META.pending;
+                return (
+                  <Link
+                    key={essay.id}
+                    to={`/corrector/grade/${essay.id}`}
+                    className="block group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  >
+                    <Card interactive padding="sm" className="flex items-center gap-4">
+                      <div
+                        className="bg-indigo-50 text-indigo-600 w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                        aria-hidden="true"
+                      >
+                        <FileText className="w-6 h-6" />
+                      </div>
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <h3 className="font-black text-gray-900 text-sm truncate pr-2">
-                      {essay.themeTitle}
-                    </h3>
-                    {essay.status === 'review_requested' ? (
-                      <span className="bg-red-100 text-red-700 text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest shrink-0">
-                        Revisão
-                      </span>
-                    ) : essay.status === 'grading' ? (
-                      <span className="bg-blue-100 text-blue-700 text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest shrink-0">
-                        Rascunho
-                      </span>
-                    ) : (
-                      <span className="bg-yellow-100 text-yellow-700 text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-widest shrink-0">
-                        Pendente
-                      </span>
-                    )}
-                  </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                          <h3 className="text-sm sm:text-base font-semibold text-slate-900 truncate group-hover:text-indigo-700 transition-colors">
+                            {essay.themeTitle || 'Redação sem tema'}
+                          </h3>
+                          <Badge tone={statusMeta.badgeTone} dot>
+                            {statusMeta.label}
+                          </Badge>
+                        </div>
 
-                  <div className="flex items-center text-[11px] text-gray-400 font-bold space-x-3">
-                    <span className="flex items-center">
-                      <User className="w-3 h-3 mr-1" />
-                      {essay.studentName}
-                    </span>
-                    <span className="flex items-center">
-                      <Clock className="w-3 h-3 mr-1" />
-                      {new Date(essay.submittedAt).toLocaleDateString('pt-BR')}
-                    </span>
-                  </div>
-                </div>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                          <span className="inline-flex items-center gap-1.5">
+                            <User className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                            {essay.studentName || 'Aluno'}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 tabular-nums">
+                            <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                            {formatDatePtBr(essay.submittedAt)}
+                          </span>
+                        </div>
+                      </div>
 
-                <div className="ml-4 text-gray-300 group-hover:text-indigo-600 transition-colors">
-                  <ChevronRight className="w-6 h-6" />
-                </div>
-              </Link>
-            ))
+                      <ChevronRight
+                        className="w-5 h-5 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all shrink-0"
+                        aria-hidden="true"
+                      />
+                    </Card>
+                  </Link>
+                );
+              })}
+            </div>
           )}
-        </div>
-      </div>
+        </section>
+      </PageContainer>
     </div>
   );
 }

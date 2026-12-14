@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useId } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   collection,
@@ -21,7 +21,6 @@ import {
 import { estimateEnemLines, prepareMediaForUpload } from '../../lib/enem/mediaUtils';
 import type { Correction, Essay, GrammarMatch, Theme } from '../../types';
 import {
-  ArrowLeft,
   Send,
   Loader2,
   Camera,
@@ -29,15 +28,24 @@ import {
   CheckSquare,
   Clock,
   Play,
-  CheckCircle,
+  CheckCircle2,
   BookOpen,
   Sparkles,
   ChevronDown,
   FileText,
   Trash2,
+  Check,
+  PanelRightOpen,
 } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 import { PdfPreview } from '../../components/PdfPreview';
+import { buttonStyles, selectClassName } from '../../lib/design/styles';
+import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { Alert, EmptyState, LoadingState } from '../../components/ui/States';
+import { Field } from '../../components/ui/FormField';
 
 const MAX_ESSAY_CHARS = 15000;
 
@@ -46,6 +54,7 @@ export default function NewEssay() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const location = useLocation();
+  const themeSelectId = useId();
 
   const state = (location.state || {}) as { themeId?: string; rewriteOf?: string };
   const initialThemeId = state.themeId || '';
@@ -58,10 +67,13 @@ export default function NewEssay() {
   const [submittingMode, setSubmittingMode] = useState<'human' | 'ai_instant' | null>(null);
   const [isTranscribing, setIsTranscribing] = useState(false);
 
-  const [mediaPreview, setMediaPreview] = useState<{ dataUrl: string; mimeType: string; name: string } | null>(
-    null
-  );
+  const [mediaPreview, setMediaPreview] = useState<{
+    dataUrl: string;
+    mimeType: string;
+    name: string;
+  } | null>(null);
   const [showMotivatorsDrawer, setShowMotivatorsDrawer] = useState(false);
+  const [showInspector, setShowInspector] = useState(true);
 
   const [step, setStep] = useState<'select' | 'prep' | 'write' | 'success'>(
     initialThemeId ? 'prep' : 'select'
@@ -226,7 +238,7 @@ export default function NewEssay() {
     };
   }, [text, selectedTheme, themes, step]);
 
-  // Busca da redação original em modo Reescrita (usando getDoc direto para respeitar Firestore Rules)
+  // Busca da redação original em modo Reescrita
   useEffect(() => {
     const fetchOriginalData = async () => {
       if (!rewriteOf || !userProfile?.uid) return;
@@ -314,11 +326,11 @@ export default function NewEssay() {
         if (!h?.text) return;
         const index = text.indexOf(h.text);
         if (index !== -1) {
-          let color = 'bg-yellow-200/70';
-          if (h.type === 'tese') color = 'bg-blue-200/70';
-          if (h.type === 'repertorio') color = 'bg-purple-200/70';
-          if (h.type === 'argumento') color = 'bg-green-200/70';
-          if (h.type === 'intervencao') color = 'bg-pink-200/70';
+          let color = 'bg-amber-200/70';
+          if (h.type === 'tese') color = 'bg-indigo-200/70';
+          if (h.type === 'repertorio') color = 'bg-sky-200/70';
+          if (h.type === 'argumento') color = 'bg-emerald-200/70';
+          if (h.type === 'intervencao') color = 'bg-amber-200/70';
           ranges.push({ start: index, end: index + h.text.length, type: h.type, color });
         }
       });
@@ -331,7 +343,7 @@ export default function NewEssay() {
             start: err.offset,
             end: err.offset + err.length,
             type: 'grammar',
-            color: 'bg-red-200/70 border-b-2 border-red-500',
+            color: 'bg-rose-200/70 border-b-2 border-rose-500',
           });
         }
       });
@@ -449,7 +461,6 @@ export default function NewEssay() {
         return;
       }
 
-      // Modo Treino Instantâneo IA (Motor Neuro-Simbólico ENEM 2025)
       const evalRes = await evaluateEssay({
         essayId: docRef.id,
         modalidade: 'text',
@@ -496,292 +507,354 @@ export default function NewEssay() {
 
   if (step === 'success') {
     return (
-      <div className="bg-gray-50 min-h-screen flex flex-col items-center justify-center p-6 text-center">
-        <div className="bg-green-100 w-24 h-24 rounded-full flex items-center justify-center mb-6">
-          <CheckCircle className="w-12 h-12 text-green-600" />
-        </div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Redação Enviada!</h1>
-        <p className="text-gray-600 mb-8 max-w-xs">
-          Sua redação entrou na fila de correção humana. Você será notificado assim que a nota sair.
-        </p>
-        <div className="space-y-3 w-full max-w-xs">
-          <Link
-            to="/student/essays"
-            className="w-full flex justify-center items-center px-4 py-3 text-sm font-bold rounded-xl shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 transition"
+      <PageContainer className="flex items-center justify-center py-16">
+        <Card padding="lg" className="max-w-md w-full text-center">
+          <div
+            className="bg-emerald-50 text-emerald-600 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5"
+            aria-hidden="true"
           >
-            Ver Histórico
-          </Link>
-          <Link
-            to="/student/study"
-            className="w-full flex justify-center items-center px-4 py-3 border border-indigo-200 text-sm font-bold rounded-xl text-indigo-700 bg-white hover:bg-indigo-50 transition"
-          >
-            Continuar Estudando
-          </Link>
-        </div>
-      </div>
+            <CheckCircle2 className="w-8 h-8" />
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 mb-2">
+            Redação Enviada!
+          </h1>
+          <p className="text-sm text-slate-600 mb-7 leading-relaxed">
+            Sua redação entrou na fila de correção humana. Você será notificado assim que a nota
+            sair.
+          </p>
+          <div className="space-y-3">
+            <Link
+              to="/student/essays"
+              className={buttonStyles({ variant: 'primary', fullWidth: true })}
+            >
+              Ver Histórico
+            </Link>
+            <Link
+              to="/student/study"
+              className={buttonStyles({ variant: 'secondary', fullWidth: true })}
+            >
+              Continuar Estudando
+            </Link>
+          </div>
+        </Card>
+      </PageContainer>
     );
   }
 
-  return (
-    <div className="bg-gray-50 min-h-screen flex flex-col">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between sticky top-0 z-10">
-        <div className="flex items-center">
-          <button
-            type="button"
-            onClick={() => {
-              if (step === 'write') setStep('prep');
-              else if (step === 'prep' && !initialThemeId) setStep('select');
-              else navigate('/student');
-            }}
-            aria-label="Voltar"
-            className="mr-4 text-gray-500 hover:text-gray-900"
-          >
-            <ArrowLeft className="h-6 w-6" />
-          </button>
-          <h1 className="text-lg font-bold text-gray-900">
-            {step === 'select' ? 'Escolher Tema' : step === 'prep' ? 'Preparação' : 'Escrevendo'}
-          </h1>
-        </div>
+  const inspectorAlertsCount =
+    grammarErrors.length + Object.keys(repeatedWords).length + (inappropriateLanguage ? 1 : 0);
 
-        {step === 'write' && (
-          <div className="flex items-center gap-2">
-            {activeTheme?.motivatingTexts && (
-              <button
-                type="button"
-                onClick={() => setShowMotivatorsDrawer((v) => !v)}
-                className="inline-flex items-center px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700 transition"
+  return (
+    <div className="flex flex-col min-h-[calc(100vh-5rem)] md:min-h-screen">
+      <PageHeader
+        wide={step === 'write'}
+        title={
+          step === 'select'
+            ? 'Escolher Tema'
+            : step === 'prep'
+            ? 'Preparação'
+            : activeTheme?.title || 'Escrevendo Redação'
+        }
+        subtitle={
+          step === 'select'
+            ? 'Etapa 1 de 3 · Selecione a proposta temática'
+            : step === 'prep'
+            ? 'Etapa 2 de 3 · Leia os motivadores e revise seu projeto de texto'
+            : 'Etapa 3 de 3 · Redação dissertativo-argumentativa'
+        }
+        onBack={() => {
+          if (step === 'write') setStep('prep');
+          else if (step === 'prep' && !initialThemeId) setStep('select');
+          else navigate('/student');
+        }}
+        actions={
+          step === 'write' ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {activeTheme?.motivatingTexts && (
+                <Button
+                  variant={showMotivatorsDrawer ? 'subtle' : 'secondary'}
+                  size="sm"
+                  onClick={() => setShowMotivatorsDrawer((v) => !v)}
+                  iconLeft={<BookOpen className="w-3.5 h-3.5" />}
+                  iconRight={
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${
+                        showMotivatorsDrawer ? 'rotate-180' : ''
+                      }`}
+                    />
+                  }
+                >
+                  Motivadores
+                </Button>
+              )}
+              <Button
+                variant={showInspector ? 'subtle' : 'secondary'}
+                size="sm"
+                onClick={() => setShowInspector((v) => !v)}
+                iconLeft={<PanelRightOpen className="w-3.5 h-3.5" />}
               >
-                <BookOpen className="w-3.5 h-3.5 mr-1.5" />
-                Motivadores
-                <ChevronDown
-                  className={`w-3.5 h-3.5 ml-1 transition-transform ${
-                    showMotivatorsDrawer ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-            )}
-            <div className="flex items-center bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg font-mono font-bold text-sm">
-              <Clock className="w-4 h-4 mr-2" />
-              {formatTime(timeElapsed)}
+                Análise IA
+                {inspectorAlertsCount > 0 && (
+                  <Badge tone="amber" className="ml-0.5 tabular-nums">
+                    {inspectorAlertsCount}
+                  </Badge>
+                )}
+              </Button>
+              <div
+                aria-label="Tempo decorrido"
+                className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-3 py-1.5 rounded-lg font-mono font-semibold text-xs tabular-nums"
+              >
+                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                {formatTime(timeElapsed)}
+              </div>
             </div>
-          </div>
-        )}
-      </div>
+          ) : (
+            <div className="hidden sm:flex items-center gap-1.5 text-xs font-semibold">
+              {[
+                { key: 'select', label: '1. Tema' },
+                { key: 'prep', label: '2. Preparação' },
+                { key: 'write', label: '3. Redação' },
+              ].map((item) => (
+                <Badge key={item.key} tone={step === item.key ? 'indigo' : 'slate'}>
+                  {item.label}
+                </Badge>
+              ))}
+            </div>
+          )
+        }
+      />
 
       {/* Collapsible Motivators Drawer during writing */}
       {step === 'write' && showMotivatorsDrawer && activeTheme && (
-        <div className="bg-indigo-50 border-b border-indigo-100 px-4 py-4">
-          <div className="max-w-5xl mx-auto">
-            <p className="text-xs font-black uppercase tracking-wider text-indigo-700 mb-2">
+        <div className="bg-indigo-50/70 border-b border-indigo-200/80 px-4 sm:px-6 lg:px-8 py-4">
+          <div className="max-w-7xl mx-auto">
+            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700 mb-2">
               Textos Motivadores — {activeTheme.title}
             </p>
-            <p className="text-sm text-indigo-950 whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto bg-white p-4 rounded-2xl border border-indigo-100">
+            <div className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto bg-white p-4 rounded-xl border border-indigo-200/80">
               {activeTheme.motivatingTexts}
-            </p>
+            </div>
           </div>
         </div>
       )}
 
-      <div className="flex-1 p-4 flex flex-col max-w-6xl mx-auto w-full">
+      <PageContainer wide={step === 'write'} className="flex-1 flex flex-col">
         {/* STEP 1: SELECT THEME */}
         {step === 'select' && (
-          <div className="space-y-6 max-w-xl mx-auto w-full py-8">
-            <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100">
-              <label htmlFor="theme" className="block text-sm font-bold text-gray-700 mb-4">
-                Qual tema você quer treinar hoje?
-              </label>
-              {themesLoading ? (
-                <div className="flex items-center text-sm text-gray-500 py-3">
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  Carregando temas disponíveis...
-                </div>
-              ) : (
-                <select
-                  id="theme"
-                  value={selectedTheme}
-                  onChange={(e) => setSelectedTheme(e.target.value)}
-                  className="block w-full pl-4 pr-10 py-4 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-2xl border bg-gray-50 transition-all"
-                >
-                  <option value="">Selecione um tema...</option>
-                  {themes.map((theme) => (
-                    <option key={theme.id} value={theme.id}>
-                      {theme.title}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
+          <div className="max-w-2xl mx-auto w-full space-y-6">
+            <Card padding="lg" className="space-y-4">
+              <Field
+                label="Qual tema você quer treinar hoje?"
+                htmlFor={themeSelectId}
+                hint="Escolha uma proposta oficial ativa com textos motivadores para detecção de cópia."
+              >
+                {themesLoading ? (
+                  <LoadingState label="Carregando temas disponíveis..." className="py-6" />
+                ) : (
+                  <select
+                    id={themeSelectId}
+                    value={selectedTheme}
+                    onChange={(e) => setSelectedTheme(e.target.value)}
+                    className={`${selectClassName} py-3`}
+                  >
+                    <option value="">Selecione um tema...</option>
+                    {themes.map((theme) => (
+                      <option key={theme.id} value={theme.id}>
+                        {theme.title}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
 
-            <button
-              type="button"
-              onClick={() => setStep('prep')}
-              disabled={!selectedTheme || themesLoading}
-              className="w-full flex justify-center items-center px-4 py-5 text-lg font-bold rounded-2xl shadow-lg text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-all active:scale-[0.98]"
-            >
-              Avançar para Preparação
-            </button>
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                disabled={!selectedTheme || themesLoading}
+                onClick={() => setStep('prep')}
+              >
+                Avançar para Preparação
+              </Button>
+            </Card>
           </div>
         )}
 
         {/* STEP 2: PREPARATION */}
-        {step === 'prep' && themesLoading && (
-          <div className="flex-1 flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
-          </div>
-        )}
+        {step === 'prep' && themesLoading && <LoadingState label="Carregando tema selecionado..." />}
 
         {step === 'prep' && !themesLoading && !activeTheme && (
-          <div className="max-w-md mx-auto bg-white rounded-3xl p-8 text-center shadow-sm border border-gray-100 my-12">
-            <p className="text-gray-700 font-bold mb-4">Tema indisponível ou inativo.</p>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedTheme('');
-                setStep('select');
-              }}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold"
-            >
-              Escolher outro tema
-            </button>
+          <div className="max-w-md mx-auto w-full py-8">
+            <EmptyState
+              icon={<BookOpen className="w-6 h-6" />}
+              title="Tema indisponível ou inativo"
+              description="Selecione outro tema ativo para continuar escrevendo."
+              action={
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setSelectedTheme('');
+                    setStep('select');
+                  }}
+                >
+                  Escolher outro tema
+                </Button>
+              }
+            />
           </div>
         )}
 
         {step === 'prep' && activeTheme && (
-          <div className="space-y-6 flex-1 flex flex-col max-w-4xl mx-auto w-full py-4">
+          <div className="max-w-4xl mx-auto w-full space-y-6">
             {rewriteOf && (
-              <div className="bg-blue-50 border-l-4 border-blue-500 p-5 rounded-r-2xl shadow-sm">
-                <div className="flex">
-                  <RefreshCw className="h-6 w-6 text-blue-500 shrink-0" />
-                  <div className="ml-4">
-                    <p className="text-base text-blue-800 font-bold">Reescrita de Redação</p>
-                    <p className="text-sm text-blue-600 mt-1">
-                      Aplique o feedback recebido na versão anterior para elevar sua nota.
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <Alert variant="info" title="Modo Reescrita de Redação">
+                Aplique o feedback recebido na versão anterior para elevar sua nota.
+              </Alert>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
               <div className="space-y-6">
-                <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
-                  <h2 className="font-bold text-gray-900 mb-4 leading-tight text-xl">
+                <Card padding="md" className="space-y-4">
+                  <h2 className="text-lg font-bold text-slate-900 leading-snug">
                     {activeTheme.title}
                   </h2>
-                  <div className="bg-indigo-50 rounded-2xl p-5 border border-indigo-100">
-                    <p className="text-sm text-indigo-900 leading-relaxed whitespace-pre-wrap">
-                      <strong className="block mb-2 text-indigo-700 text-base">Proposta:</strong>
+                  <div className="bg-indigo-50 rounded-xl p-4 border border-indigo-200/80">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700 mb-1.5">
+                      Proposta Temática
+                    </p>
+                    <p className="text-sm text-indigo-950 leading-relaxed whitespace-pre-wrap">
                       {activeTheme.prompt}
                     </p>
                   </div>
-                </div>
+                </Card>
 
-                <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
-                  <h3 className="font-bold text-gray-900 mb-3 flex items-center">
-                    <BookOpen className="w-5 h-5 text-indigo-500 mr-2" />
+                <Card padding="md">
+                  <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-indigo-600" aria-hidden="true" />
                     Textos Motivadores
                   </h3>
                   {activeTheme.motivatingTexts ? (
-                    <div className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed max-h-72 overflow-y-auto pr-2">
+                    <div className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed max-h-72 overflow-y-auto pr-2">
                       {activeTheme.motivatingTexts}
                     </div>
                   ) : (
-                    <p className="text-sm text-gray-500 italic">
-                      Este tema não possui textos motivadores extras cadastrados. Use a proposta acima
-                      para construir seu projeto de texto.
+                    <p className="text-sm text-slate-500 italic">
+                      Este tema não possui textos motivadores extras cadastrados. Use a proposta
+                      acima para construir seu projeto de texto.
                     </p>
                   )}
-                </div>
+                </Card>
               </div>
 
-              <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col">
-                <h3 className="font-bold text-gray-900 mb-4 flex items-center">
-                  <CheckSquare className="w-5 h-5 text-indigo-500 mr-2" />
-                  Checklist de Planejamento
-                </h3>
-                <p className="text-xs text-gray-500 mb-6">
-                  Antes de começar a escrever, confirme os pontos essenciais para evitar tangenciamento.
-                </p>
+              <Card padding="md" className="flex flex-col space-y-5">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <CheckSquare className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                    Checklist de Planejamento
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                    Antes de começar a escrever, confirme os pontos essenciais para evitar
+                    tangenciamento.
+                  </p>
+                </div>
 
-                <div className="space-y-4 flex-1">
+                <div className="space-y-2.5">
                   {[
                     {
                       key: 'theme' as const,
                       title: 'Compreensão do Tema',
-                      desc: 'Li o recorte temático e os motivadores.',
+                      desc: 'Li o recorte temático completo e os motivadores.',
                     },
                     {
                       key: 'thesis' as const,
                       title: 'Tese Clara',
-                      desc: 'Defini qual será meu posicionamento principal.',
+                      desc: 'Defini meu posicionamento principal e dois eixos causais.',
                     },
                     {
                       key: 'arguments' as const,
                       title: 'Argumentos e Repertório',
-                      desc: 'Planejei meus 2 argumentos e repertório legitimado.',
+                      desc: 'Planejei os dois desenvolvimentos com repertório legitimado.',
                     },
                     {
                       key: 'proposal' as const,
                       title: 'Proposta de Intervenção',
                       desc: 'Defini agente, ação, meio/modo, efeito e detalhamento.',
                     },
-                  ].map((item) => (
-                    <label
-                      key={item.key}
-                      className="flex items-start space-x-4 p-4 rounded-2xl hover:bg-gray-50 border border-transparent hover:border-gray-100 cursor-pointer transition-all group"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={manualChecklist[item.key]}
-                        onChange={(e) =>
-                          setManualChecklist((prev) => ({ ...prev, [item.key]: e.target.checked }))
-                        }
-                        className="mt-1 w-6 h-6 text-indigo-600 rounded-lg border-gray-300 focus:ring-indigo-500"
-                      />
-                      <div>
-                        <span className="block text-base font-bold text-gray-900 group-hover:text-indigo-600">
-                          {item.title}
+                  ].map((item) => {
+                    const checked = manualChecklist[item.key];
+                    return (
+                      <label
+                        key={item.key}
+                        className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${
+                          checked
+                            ? 'bg-indigo-50/70 border-indigo-200'
+                            : 'bg-slate-50/60 border-slate-200/80 hover:border-slate-300'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            setManualChecklist((prev) => ({ ...prev, [item.key]: e.target.checked }))
+                          }
+                          className="sr-only peer"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 ${
+                            checked
+                              ? 'bg-indigo-600 border-indigo-600 text-white'
+                              : 'bg-white border-slate-300 text-transparent'
+                          }`}
+                        >
+                          <Check className="w-3.5 h-3.5" strokeWidth={3} />
                         </span>
-                        <span className="block text-sm text-gray-500">{item.desc}</span>
-                      </div>
-                    </label>
-                  ))}
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-slate-900">
+                            {item.title}
+                          </span>
+                          <span className="block text-xs text-slate-600 mt-0.5">{item.desc}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
                 </div>
 
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  iconLeft={<Play className="w-4 h-4" />}
                   onClick={() => {
                     setStep('write');
                     setIsTimerRunning(true);
                   }}
-                  className="w-full flex justify-center items-center px-4 py-5 text-lg font-bold rounded-2xl shadow-lg text-white bg-indigo-600 hover:bg-indigo-700 transition-all active:scale-[0.98] mt-8"
                 >
-                  <Play className="w-5 h-5 mr-2" />
                   Começar a Escrever
-                </button>
-              </div>
+                </Button>
+              </Card>
             </div>
           </div>
         )}
 
         {/* STEP 3: WRITING */}
         {step === 'write' && (
-          <div className="flex-1 flex flex-col lg:flex-row gap-6 h-full min-h-0">
-            <div
-              className={`flex-1 flex flex-col bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden ${
-                rewriteOf ? 'lg:w-2/3' : 'w-full'
+          <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <Card
+              padding="none"
+              className={`overflow-hidden flex flex-col ${
+                rewriteOf ? 'xl:col-span-8' : 'xl:col-span-12'
               }`}
             >
               {rewriteOf && (
-                <div className="flex lg:hidden border-b border-gray-100 bg-gray-50">
+                <div className="flex xl:hidden border-b border-slate-200 bg-slate-50">
                   <button
                     type="button"
                     onClick={() => setActiveTab('new')}
-                    className={`flex-1 py-3 text-xs font-bold uppercase tracking-wider ${
+                    className={`flex-1 py-3 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
                       activeTab === 'new'
-                        ? 'bg-white text-indigo-600 border-b-2 border-indigo-600'
-                        : 'text-gray-400'
+                        ? 'bg-white text-indigo-700 border-b-2 border-indigo-600'
+                        : 'text-slate-600'
                     }`}
                   >
                     Nova Versão
@@ -789,10 +862,10 @@ export default function NewEssay() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('old')}
-                    className={`flex-1 py-3 text-xs font-bold uppercase tracking-wider ${
+                    className={`flex-1 py-3 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
                       activeTab === 'old'
-                        ? 'bg-white text-indigo-600 border-b-2 border-indigo-600'
-                        : 'text-gray-400'
+                        ? 'bg-white text-indigo-700 border-b-2 border-indigo-600'
+                        : 'text-slate-600'
                     }`}
                   >
                     Versão Anterior
@@ -801,46 +874,44 @@ export default function NewEssay() {
               )}
 
               {activeTab === 'new' && (
-                <div className="flex-1 flex flex-col overflow-hidden">
+                <div className="flex-1 flex flex-col">
                   {/* Toolbar */}
-                  <div className="p-4 border-b border-gray-100 flex flex-wrap justify-between items-center gap-3 bg-gray-50">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                        {paragraphCount} parágrafos
-                      </span>
-                      <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                        {wordCount} palavras
-                      </span>
+                  <div className="px-4 py-3 border-b border-slate-200/80 flex flex-wrap justify-between items-center gap-3 bg-slate-50/90">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold tabular-nums">
+                      <span className="text-slate-600">{paragraphCount} parágrafos</span>
+                      <span className="text-slate-600">{wordCount} palavras</span>
                       <span
-                        className={`text-xs font-bold uppercase tracking-wider ${
+                        className={
                           estimatedLines > 0 && estimatedLines < 8
-                            ? 'text-amber-600'
+                            ? 'text-amber-700'
                             : estimatedLines > 30
-                            ? 'text-rose-600'
-                            : 'text-gray-500'
-                        }`}
+                            ? 'text-rose-700'
+                            : 'text-slate-600'
+                        }
                       >
                         ~{estimatedLines} linhas (ENEM: 8–30)
                       </span>
-                      <span className="text-xs font-bold text-gray-400">
+                      <span className="text-slate-500">
                         {text.length}/{MAX_ESSAY_CHARS}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
                       {text.length > 0 && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label="Limpar rascunho"
+                          title="Limpar rascunho"
+                          className="text-slate-600 hover:text-rose-600 hover:bg-rose-50"
                           onClick={() => {
                             setText('');
                             clearDraftStorage();
                             setMediaPreview(null);
                           }}
-                          title="Limpar rascunho"
-                          className="inline-flex items-center px-3 py-2 rounded-xl text-xs font-bold text-gray-500 hover:text-red-600 hover:bg-red-50 transition"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </Button>
                       )}
                       <input
                         type="file"
@@ -849,61 +920,54 @@ export default function NewEssay() {
                         ref={fileInputRef}
                         onChange={handleMediaUpload}
                       />
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        loading={isTranscribing}
+                        disabled={submittingMode !== null}
+                        iconLeft={<Camera className="w-4 h-4 text-indigo-600" />}
                         onClick={() => fileInputRef.current?.click()}
-                        disabled={isTranscribing || submittingMode !== null}
-                        className="inline-flex items-center px-4 py-2 border border-indigo-200 shadow-xs text-xs font-bold rounded-xl text-indigo-700 bg-white hover:bg-indigo-50 disabled:opacity-50 transition-all"
                       >
-                        {isTranscribing ? (
-                          <>
-                            <Loader2 className="animate-spin mr-2 h-4 w-4" /> Lendo folha...
-                          </>
-                        ) : (
-                          <>
-                            <Camera className="mr-2 h-4 w-4" /> Foto ou PDF (OCR)
-                          </>
-                        )}
-                      </button>
+                        {isTranscribing ? 'Lendo folha...' : 'Foto ou PDF (OCR)'}
+                      </Button>
                     </div>
                   </div>
 
                   {mediaPreview && (
-                    <div className="px-4 py-2.5 bg-indigo-50/70 border-b border-indigo-100 flex items-center justify-between gap-3">
-                      <span className="text-xs font-semibold text-indigo-800 flex items-center truncate">
-                        <FileText className="w-3.5 h-3.5 mr-1.5 shrink-0" />
-                        Arquivo anexado para OCR: {mediaPreview.name}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setMediaPreview(null)}
-                        className="text-xs font-bold text-indigo-600 hover:underline shrink-0"
-                      >
-                        Ocultar prévia
-                      </button>
+                    <div className="border-b border-slate-200 bg-indigo-50/60">
+                      <div className="px-4 py-2.5 flex items-center justify-between gap-3">
+                        <span className="text-xs font-semibold text-indigo-800 flex items-center gap-1.5 truncate">
+                          <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          Arquivo anexado para OCR: {mediaPreview.name}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setMediaPreview(null)}
+                          className="text-xs font-semibold text-indigo-700 hover:underline shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-md px-1"
+                        >
+                          Ocultar prévia
+                        </button>
+                      </div>
+                      <div className="p-4 bg-slate-100 border-t border-slate-200 max-h-64 overflow-y-auto">
+                        {mediaPreview.mimeType === 'application/pdf' ? (
+                          <PdfPreview src={mediaPreview.dataUrl} />
+                        ) : (
+                          <img
+                            src={mediaPreview.dataUrl}
+                            alt="Folha manuscrita enviada para leitura"
+                            className="max-h-56 mx-auto rounded-xl border border-slate-200 bg-white"
+                          />
+                        )}
+                      </div>
                     </div>
                   )}
 
-                  {mediaPreview && (
-                    <div className="p-4 bg-gray-100 border-b border-gray-200 max-h-64 overflow-y-auto">
-                      {mediaPreview.mimeType === 'application/pdf' ? (
-                        <PdfPreview src={mediaPreview.dataUrl} />
-                      ) : (
-                        <img
-                          src={mediaPreview.dataUrl}
-                          alt="Folha manuscrita"
-                          className="max-h-56 mx-auto rounded-lg shadow-xs"
-                        />
-                      )}
-                    </div>
-                  )}
-
-                  <div className="flex-1 flex overflow-hidden min-h-[380px]">
-                    {/* Editor */}
-                    <div className="relative flex-1 w-full min-h-[380px]">
+                  {/* Editor + Toggleable Real-time Inspector */}
+                  <div className="flex-1 flex flex-col md:flex-row min-h-[420px]">
+                    <div className="relative flex-1 min-h-[380px]">
                       <div
                         ref={backdropRef}
-                        className="absolute inset-0 p-6 sm:p-8 text-lg font-serif leading-relaxed whitespace-pre-wrap break-words text-transparent pointer-events-none overflow-y-auto"
+                        className="absolute inset-0 p-5 sm:p-7 text-[16px] sm:text-[17px] font-serif leading-[1.8] whitespace-pre-wrap break-words text-transparent pointer-events-none overflow-y-auto"
                         aria-hidden="true"
                       >
                         {renderHighlightedText()}
@@ -913,207 +977,207 @@ export default function NewEssay() {
                         maxLength={MAX_ESSAY_CHARS}
                         onChange={(e) => setText(e.target.value)}
                         onScroll={handleScroll}
-                        className="absolute inset-0 w-full h-full min-h-[380px] p-6 sm:p-8 resize-none focus:outline-none text-gray-800 leading-relaxed text-lg font-serif bg-transparent overflow-y-auto"
+                        aria-label="Texto da redação"
+                        className="absolute inset-0 w-full h-full min-h-[380px] p-5 sm:p-7 resize-none focus:outline-none text-slate-800 leading-[1.8] text-[16px] sm:text-[17px] font-serif bg-transparent overflow-y-auto"
                         placeholder="Comece a digitar sua redação aqui (ou envie uma foto/PDF da folha manuscrita)..."
                       />
                     </div>
 
-                    {/* Side Real-time Analysis */}
-                    <div className="hidden md:flex bg-gray-50 p-4 border-l border-gray-200 w-64 flex-col overflow-y-auto">
-                      <h3 className="font-bold text-gray-900 mb-4 text-sm">
-                        Análise em Tempo Real
-                      </h3>
-
-                      {inappropriateLanguage && (
-                        <div className="bg-red-100 text-red-800 p-3 rounded-xl text-xs mb-4 font-medium">
-                          Linguagem inadequada detectada. Revise seu texto antes de enviar.
+                    {showInspector && (
+                      <aside
+                        aria-label="Análise em tempo real"
+                        className="border-t md:border-t-0 md:border-l border-slate-200 bg-slate-50/80 p-4 md:w-72 shrink-0 space-y-5 overflow-y-auto"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <h2 className="font-bold text-slate-900 text-sm">
+                            Análise em Tempo Real
+                          </h2>
+                          {isAnalyzing && (
+                            <Loader2
+                              className="w-3.5 h-3.5 animate-spin text-indigo-600"
+                              aria-label="Analisando estrutura"
+                            />
+                          )}
                         </div>
-                      )}
 
-                      <div className="mb-6">
-                        <h4 className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">
-                          Estrutura Detectada
-                        </h4>
-                        <div className="space-y-2">
-                          {[
-                            { label: 'Tema', ok: Boolean(aiChecklist?.hasTheme) },
-                            { label: 'Tese', ok: Boolean(aiChecklist?.hasThesis) },
-                            { label: 'Argumentos', ok: Boolean(aiChecklist?.hasArguments) },
-                            { label: 'Intervenção', ok: Boolean(aiChecklist?.hasProposal) },
-                          ].map((row) => (
-                            <div
-                              key={row.label}
-                              className={`flex items-center text-sm ${
-                                row.ok ? 'text-green-600 font-semibold' : 'text-gray-400'
-                              }`}
-                            >
-                              <CheckCircle className="w-4 h-4 mr-2" /> {row.label}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                        {inappropriateLanguage && (
+                          <Alert variant="error">
+                            Linguagem inadequada detectada. Revise seu texto antes de enviar.
+                          </Alert>
+                        )}
 
-                      {Object.keys(repeatedWords).length > 0 && (
-                        <div className="mb-6">
-                          <h4 className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">
-                            Palavras Repetidas
-                          </h4>
-                          <div className="flex flex-wrap gap-1.5">
-                            {Object.entries(repeatedWords).map(([word, count]) => (
-                              <span
-                                key={word}
-                                className="bg-orange-100 text-orange-800 px-2 py-1 rounded-md text-xs font-medium"
-                              >
-                                {word} ({count}x)
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {grammarErrors.length > 0 && (
                         <div>
-                          <h4 className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">
-                            Gramática ({grammarErrors.length})
-                          </h4>
+                          <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">
+                            Estrutura Detectada
+                          </h3>
                           <div className="space-y-2">
-                            {grammarErrors.slice(0, 5).map((err, i) => (
+                            {[
+                              { label: 'Tema', ok: Boolean(aiChecklist?.hasTheme) },
+                              { label: 'Tese', ok: Boolean(aiChecklist?.hasThesis) },
+                              { label: 'Argumentos', ok: Boolean(aiChecklist?.hasArguments) },
+                              { label: 'Intervenção', ok: Boolean(aiChecklist?.hasProposal) },
+                            ].map((row) => (
                               <div
-                                key={i}
-                                className="bg-red-50 p-2 rounded-lg text-xs text-red-800 border border-red-100"
+                                key={row.label}
+                                className={`flex items-center gap-2 text-sm ${
+                                  row.ok ? 'text-emerald-700 font-semibold' : 'text-slate-500'
+                                }`}
                               >
-                                <span className="font-bold line-through mr-1">
-                                  {text.slice(err.offset, err.offset + err.length)}
-                                </span>
-                                {err.replacements?.[0]?.value && (
-                                  <span className="font-bold text-green-700 mr-1">
-                                    → {err.replacements[0].value}
-                                  </span>
-                                )}
-                                <p className="mt-1 opacity-80">{err.message}</p>
+                                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                <span>{row.label}</span>
                               </div>
                             ))}
-                            {grammarErrors.length > 5 && (
-                              <p className="text-xs text-gray-500 italic">
-                                + {grammarErrors.length - 5} alertas
-                              </p>
-                            )}
                           </div>
                         </div>
-                      )}
 
-                      {isAnalyzing && (
-                        <div className="mt-auto flex items-center justify-center text-xs text-gray-400 pt-4">
-                          <Loader2 className="w-3 h-3 animate-spin mr-2" /> Analisando estrutura...
-                        </div>
-                      )}
-                    </div>
+                        {Object.keys(repeatedWords).length > 0 && (
+                          <div>
+                            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+                              Palavras Repetidas
+                            </h3>
+                            <div className="flex flex-wrap gap-1.5">
+                              {Object.entries(repeatedWords).map(([word, count]) => (
+                                <Badge key={word} tone="amber" className="tabular-nums">
+                                  {word} ({count}x)
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {grammarErrors.length > 0 && (
+                          <div>
+                            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 tabular-nums">
+                              Gramática ({grammarErrors.length})
+                            </h3>
+                            <div className="space-y-2">
+                              {grammarErrors.slice(0, 5).map((err, i) => (
+                                <div
+                                  key={i}
+                                  className="bg-rose-50 p-2.5 rounded-xl text-xs text-rose-900 border border-rose-200/80"
+                                >
+                                  <span className="font-semibold line-through mr-1">
+                                    {text.slice(err.offset, err.offset + err.length)}
+                                  </span>
+                                  {err.replacements?.[0]?.value && (
+                                    <span className="font-semibold text-emerald-700 mr-1">
+                                      → {err.replacements[0].value}
+                                    </span>
+                                  )}
+                                  <p className="mt-1 text-rose-800">{err.message}</p>
+                                </div>
+                              ))}
+                              {grammarErrors.length > 5 && (
+                                <p className="text-xs text-slate-500 italic">
+                                  + {grammarErrors.length - 5} alerta(s)
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </aside>
+                    )}
                   </div>
 
                   {/* Dual Submit Bar */}
-                  <div className="p-4 border-t border-gray-100 bg-gray-50 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button
-                      type="button"
+                  <div className="p-4 border-t border-slate-200/80 bg-slate-50/90 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Button
+                      variant="subtle"
+                      size="lg"
+                      fullWidth
+                      loading={submittingMode === 'ai_instant'}
+                      disabled={submittingMode !== null || !text.trim() || isTranscribing}
+                      iconLeft={<Sparkles className="w-4 h-4" />}
                       onClick={() => handleSubmitEssay('ai_instant')}
-                      disabled={submittingMode !== null || !text.trim() || isTranscribing}
-                      className="w-full flex justify-center items-center px-4 py-3.5 text-sm sm:text-base font-bold rounded-2xl shadow-md text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 disabled:opacity-50 transition-all active:scale-[0.99]"
                     >
-                      {submittingMode === 'ai_instant' ? (
-                        <>
-                          <Loader2 className="animate-spin mr-2 h-5 w-5" /> Avaliando (ENEM 2025)...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="mr-2 h-5 w-5" /> Corrigir Agora com IA
-                        </>
-                      )}
-                    </button>
+                      {submittingMode === 'ai_instant'
+                        ? 'Avaliando (ENEM 2025)...'
+                        : 'Corrigir Agora com IA'}
+                    </Button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleSubmitEssay('human')}
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      loading={submittingMode === 'human'}
                       disabled={submittingMode !== null || !text.trim() || isTranscribing}
-                      className="w-full flex justify-center items-center px-4 py-3.5 text-sm sm:text-base font-bold rounded-2xl shadow-lg text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-all active:scale-[0.99]"
+                      iconLeft={<Send className="w-4 h-4" />}
+                      onClick={() => handleSubmitEssay('human')}
                     >
-                      {submittingMode === 'human' ? (
-                        <>
-                          <Loader2 className="animate-spin mr-2 h-5 w-5" /> Enviando...
-                        </>
-                      ) : (
-                        <>
-                          <Send className="mr-2 h-5 w-5" /> Enviar para Corretor
-                        </>
-                      )}
-                    </button>
+                      {submittingMode === 'human' ? 'Enviando...' : 'Enviar para Corretor'}
+                    </Button>
                   </div>
                 </div>
               )}
 
               {rewriteOf && activeTab === 'old' && (
-                <div className="lg:hidden flex-1 overflow-y-auto p-4 space-y-6 bg-gray-50">
+                <div className="xl:hidden p-5 space-y-5 bg-slate-50">
                   <div>
-                    <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
                       Texto Original
-                    </h4>
-                    <div className="bg-white p-4 rounded-2xl border border-gray-100 text-sm text-gray-600 leading-relaxed whitespace-pre-wrap italic">
-                      {originalEssay?.text}
+                    </p>
+                    <div className="bg-white p-4 rounded-xl border border-slate-200 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap italic font-serif">
+                      {originalEssay?.text || 'Carregando redação original...'}
                     </div>
                   </div>
-                  {originalCorrection && (
+                  {originalCorrection?.feedback && (
                     <div>
-                      <h4 className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-2">
+                      <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wider mb-2">
                         Feedback do Corretor
-                      </h4>
-                      <div className="bg-indigo-50 p-4 rounded-2xl border border-indigo-100 text-sm text-indigo-900 leading-relaxed whitespace-pre-wrap">
+                      </p>
+                      <div className="bg-indigo-50 p-4 rounded-xl border border-indigo-200/80 text-sm text-indigo-950 leading-relaxed whitespace-pre-wrap">
                         {originalCorrection.feedback}
                       </div>
                     </div>
                   )}
                 </div>
               )}
-            </div>
+            </Card>
 
             {rewriteOf && (
-              <div className="hidden lg:flex lg:w-1/3 flex-col bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden h-full">
-                <div className="bg-indigo-600 px-4 py-4 text-white">
-                  <h3 className="font-bold text-sm flex items-center">
-                    <RefreshCw className="w-4 h-4 mr-2" />
-                    Guia de Reescrita
-                  </h3>
+              <Card
+                padding="none"
+                className="hidden xl:flex xl:col-span-4 flex-col overflow-hidden"
+              >
+                <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+                  <RefreshCw className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                  <h2 className="font-bold text-sm text-slate-900">Guia de Reescrita</h2>
                 </div>
-                <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-gray-50">
+                <div className="p-5 space-y-5 bg-slate-50/60 max-h-[680px] overflow-y-auto">
                   <div>
-                    <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
                       Texto Original
-                    </h4>
-                    <div className="bg-white p-4 rounded-2xl border border-gray-100 text-sm text-gray-600 leading-relaxed whitespace-pre-wrap italic font-serif">
+                    </p>
+                    <div className="bg-white p-4 rounded-xl border border-slate-200/80 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap italic font-serif">
                       {originalEssay?.text || 'Carregando redação original...'}
                     </div>
                   </div>
 
                   {originalCorrection && (
                     <div className="space-y-4">
-                      <div>
-                        <h4 className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-2">
-                          Feedback Recebido
-                        </h4>
-                        <div className="bg-indigo-50 p-4 rounded-2xl border border-indigo-100 text-sm text-indigo-900 leading-relaxed whitespace-pre-wrap">
-                          {originalCorrection.feedback}
+                      {originalCorrection.feedback && (
+                        <div>
+                          <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wider mb-2">
+                            Feedback Recebido
+                          </p>
+                          <div className="bg-indigo-50 p-4 rounded-xl border border-indigo-200/80 text-sm text-indigo-950 leading-relaxed whitespace-pre-wrap">
+                            {originalCorrection.feedback}
+                          </div>
                         </div>
-                      </div>
+                      )}
 
                       {originalCorrection.annotations && originalCorrection.annotations.length > 0 && (
                         <div className="space-y-2">
-                          <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                             Comentários Específicos
-                          </h4>
+                          </p>
                           {originalCorrection.annotations.map((ann, idx) => (
                             <div
                               key={idx}
-                              className="bg-white p-3 rounded-2xl border border-gray-100 shadow-xs"
+                              className="bg-white p-3 rounded-xl border border-slate-200/80"
                             >
-                              <p className="text-[11px] text-gray-400 italic mb-1">“{ann.text}”</p>
-                              <p className="text-xs text-gray-700 font-medium">{ann.comment}</p>
+                              <p className="text-xs text-slate-500 italic mb-1">“{ann.text}”</p>
+                              <p className="text-xs text-slate-800 font-medium">{ann.comment}</p>
                             </div>
                           ))}
                         </div>
@@ -1121,11 +1185,11 @@ export default function NewEssay() {
                     </div>
                   )}
                 </div>
-              </div>
+              </Card>
             )}
           </div>
         )}
-      </div>
+      </PageContainer>
     </div>
   );
 }

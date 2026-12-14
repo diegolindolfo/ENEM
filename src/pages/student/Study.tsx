@@ -1,15 +1,29 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, PenTool, Lightbulb, Link as LinkIcon, PlayCircle, FileText, ChevronRight } from 'lucide-react';
+import {
+  BookOpen,
+  Layers,
+  Lightbulb,
+  Link as LinkIcon,
+  ClipboardCheck,
+  FileText,
+  ChevronRight,
+  ChevronDown,
+  Award,
+  Compass,
+} from 'lucide-react';
 import { useLocation, Link } from 'react-router-dom';
 import Markdown from 'react-markdown';
+import { buttonStyles } from '../../lib/design/styles';
+import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { Card } from '../../components/ui/Card';
 
 const categories = [
-  { id: 'estrutura', name: 'Estrutura', icon: PenTool },
-  { id: 'competencias', name: 'Competências', icon: BookOpen },
+  { id: 'estrutura', name: 'Estrutura', icon: Layers },
+  { id: 'competencias', name: 'Competências', icon: Award },
   { id: 'conectivos', name: 'Conectivos', icon: LinkIcon },
   { id: 'repertorio', name: 'Repertório', icon: Lightbulb },
-  { id: 'criterios', name: 'Critérios INEP', icon: PlayCircle },
-  { id: 'engenharia', name: 'Engenharia de Projeto', icon: PenTool },
+  { id: 'criterios', name: 'Critérios INEP', icon: ClipboardCheck },
+  { id: 'engenharia', name: 'Projeto de Texto', icon: Compass },
 ];
 
 const lessons = [
@@ -177,92 +191,100 @@ export default function Study() {
   const filteredLessons = lessons.filter((l) => l.categoryId === activeCategory);
 
   return (
-    <div className="bg-gray-50 min-h-screen pb-20">
-      <div className="bg-white border-b border-gray-200 px-6 py-4 sticky top-0 z-10">
-        <h1 className="text-xl font-bold text-gray-900">Módulo de Estudos</h1>
-      </div>
-
-      <div className="p-4 space-y-6">
-        <div>
-          <div className="flex justify-between items-center mb-3 px-1">
-            <h3 className="text-sm font-bold text-gray-900">Categorias</h3>
-            <Link
-              to="/student/repertoire"
-              className="text-xs font-bold text-indigo-600 hover:underline flex items-center"
-            >
-              Banco de Repertórios
-              <ChevronRight className="w-3 h-3 ml-1" />
-            </Link>
-          </div>
-          <div className="flex space-x-3 overflow-x-auto hide-scrollbar pb-2 px-1">
-            {categories.map((cat) => {
-              const Icon = cat.icon;
-              const isActive = activeCategory === cat.id;
-              return (
-                <button
-                  type="button"
-                  key={cat.id}
-                  onClick={() => {
-                    setActiveCategory(cat.id);
-                    setOpenLessonId(null);
-                  }}
-                  className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
-                    isActive
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-indigo-100' : 'text-gray-400'}`} />
-                  <span>{cat.name}</span>
-                </button>
-              );
-            })}
-          </div>
+    <div>
+      <PageHeader
+        title="Módulo de Estudos"
+        subtitle="Domine a matriz oficial do ENEM 2025 por competência e estrutura textual."
+        actions={
+          <Link to="/student/repertoire" className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+            <BookOpen className="w-4 h-4" aria-hidden="true" />
+            Banco de Repertórios
+            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
+        }
+      >
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          {categories.map((cat) => {
+            const Icon = cat.icon;
+            const isActive = activeCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => {
+                  setActiveCategory(cat.id);
+                  setOpenLessonId(null);
+                }}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  isActive
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-slate-900'
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-100' : 'text-slate-500'}`}
+                  aria-hidden="true"
+                />
+                <span>{cat.name}</span>
+              </button>
+            );
+          })}
         </div>
+      </PageHeader>
 
-        <div className="space-y-3">
+      <PageContainer>
+        <section aria-label="Lições da categoria selecionada" className="max-w-4xl space-y-3">
           {filteredLessons.map((lesson) => {
             const isOpen = openLessonId === lesson.id;
             const content = lessonContent[lesson.id];
+            const panelId = `study-lesson-panel-${lesson.id}`;
 
             return (
-              <div
-                key={lesson.id}
-                className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
-              >
+              <Card key={lesson.id} padding="none" className="overflow-hidden">
                 <button
                   type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
                   onClick={() => setOpenLessonId(isOpen ? null : lesson.id)}
-                  className="w-full p-4 flex items-start space-x-4 hover:bg-gray-50 transition text-left"
+                  className="w-full p-4 sm:p-5 flex items-start gap-4 hover:bg-slate-50/90 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
                 >
-                  <div className="p-3 rounded-xl shrink-0 bg-blue-50 text-blue-500">
+                  <div
+                    className="p-2.5 rounded-xl shrink-0 bg-indigo-50 text-indigo-600"
+                    aria-hidden="true"
+                  >
                     <FileText className="w-5 h-5" />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-bold text-gray-900 mb-1">{lesson.title}</h4>
-                    <p className="text-xs text-gray-500 line-clamp-2">{lesson.desc}</p>
+                    <h2 className="text-sm sm:text-base font-semibold text-slate-900 mb-0.5">
+                      {lesson.title}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-600 line-clamp-2">{lesson.desc}</p>
                   </div>
 
-                  <div className="shrink-0 self-center text-gray-300">
-                    <ChevronRight
-                      className={`w-5 h-5 transition-transform ${isOpen ? 'rotate-90' : ''}`}
+                  <div className="shrink-0 self-center text-slate-400">
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`w-5 h-5 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
                     />
                   </div>
                 </button>
 
                 {isOpen && (
-                  <div className="px-4 pb-5 border-t border-gray-100 pt-4">
-                    <div className="prose prose-sm prose-indigo max-w-none text-gray-700">
+                  <div id={panelId} className="px-5 pb-6 border-t border-slate-100 pt-4">
+                    <div className="prose prose-sm prose-slate max-w-[68ch] text-slate-700">
                       <Markdown>{content}</Markdown>
                     </div>
                   </div>
                 )}
-              </div>
+              </Card>
             );
           })}
-        </div>
-      </div>
+        </section>
+      </PageContainer>
     </div>
   );
 }

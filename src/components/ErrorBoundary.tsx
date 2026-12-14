@@ -1,5 +1,8 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw, Home } from 'lucide-react';
+import { Card } from './ui/Card';
+import { Button } from './ui/Button';
+import { buttonStyles } from '../lib/design/styles';
 
 interface State {
   hasError: boolean;
@@ -26,34 +29,40 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
-          <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-8 max-w-md w-full text-center">
-            <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="w-8 h-8 text-red-600" />
+        <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+          <Card padding="lg" className="max-w-md w-full text-center shadow-sm">
+            <div
+              className="w-14 h-14 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4"
+              aria-hidden="true"
+            >
+              <AlertTriangle className="w-7 h-7" />
             </div>
-            <h1 className="text-xl font-black text-gray-900 mb-2">Algo deu errado</h1>
-            <p className="text-sm text-gray-600 mb-6">
-              Ocorreu uma falha inesperada ao exibir esta tela. Você pode recarregar ou voltar ao início.
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 mb-2">
+              Algo deu errado
+            </h1>
+            <p className="text-sm text-slate-600 mb-6 leading-relaxed">
+              Ocorreu uma falha inesperada ao exibir esta tela. Você pode recarregar a página ou
+              voltar ao início.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                fullWidth
+                iconLeft={<RotateCcw className="w-4 h-4" />}
                 onClick={() => window.location.reload()}
-                className="flex-1 inline-flex items-center justify-center px-4 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition"
               >
-                <RotateCcw className="w-4 h-4 mr-2" />
                 Recarregar
-              </button>
+              </Button>
               <a
                 href="/"
-                className="flex-1 inline-flex items-center justify-center px-4 py-3 rounded-xl bg-gray-100 text-gray-700 font-bold text-sm hover:bg-gray-200 transition"
+                className={buttonStyles({ variant: 'secondary', fullWidth: true })}
               >
-                <Home className="w-4 h-4 mr-2" />
+                <Home className="w-4 h-4" aria-hidden="true" />
                 Início
               </a>
             </div>
-          </div>
-        </div>
+          </Card>
+        </main>
       );
     }
 

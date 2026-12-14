@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { LoadingState, Alert } from './ui/States';
 
 interface PdfPreviewProps {
   src: string;
@@ -11,6 +12,28 @@ interface PdfPreviewProps {
 export function PdfPreview({ src }: PdfPreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [containerWidth, setContainerWidth] = useState<number>(0);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+
+    let timer: number | undefined;
+    const observer = new ResizeObserver((entries) => {
+      const nextWidth = Math.round(entries[0]?.contentRect?.width || 0);
+      if (!nextWidth) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        setContainerWidth((prev) => (Math.abs(prev - nextWidth) >= 24 ? nextWidth : prev));
+      }, 150);
+    });
+
+    observer.observe(el);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,7 +68,7 @@ export function PdfPreview({ src }: PdfPreviewProps) {
         if (cancelled || !container || !doc) return;
         container.innerHTML = '';
 
-        const targetWidth = Math.max(container.clientWidth || 0, 320);
+        const targetWidth = Math.max(containerWidth || container.clientWidth || 0, 320);
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         for (let n = 1; n <= doc.numPages; n++) {
@@ -59,7 +82,9 @@ export function PdfPreview({ src }: PdfPreviewProps) {
           canvas.height = viewport.height;
           canvas.style.width = '100%';
           canvas.style.height = 'auto';
-          canvas.className = 'rounded-xl bg-white shadow-sm border border-gray-200';
+          canvas.setAttribute('role', 'img');
+          canvas.setAttribute('aria-label', `Página ${n} de ${doc.numPages} do PDF`);
+          canvas.className = 'rounded-xl bg-white shadow-xs border border-slate-200';
           container.appendChild(canvas);
 
           const ctx = canvas.getContext('2d');
@@ -80,17 +105,15 @@ export function PdfPreview({ src }: PdfPreviewProps) {
       cancelled = true;
       doc?.destroy?.();
     };
-  }, [src]);
+  }, [src, containerWidth]);
 
   return (
     <div className="w-full">
-      {status === 'loading' && (
-        <p className="text-xs text-gray-400 text-center py-8">Carregando páginas do PDF…</p>
-      )}
+      {status === 'loading' && <LoadingState label="Carregando páginas do PDF..." className="py-8" />}
       {status === 'error' && (
-        <p className="text-xs text-red-600 text-center py-8">
-          Não foi possível renderizar o PDF aqui. Verifique o arquivo ou tente converter em imagem.
-        </p>
+        <Alert variant="error" className="my-2">
+          Não foi possível renderizar o PDF aqui. Verifique o arquivo ou tente enviar como imagem.
+        </Alert>
       )}
       <div ref={containerRef} className="space-y-3" />
     </div>

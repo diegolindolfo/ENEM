@@ -11,10 +11,15 @@ export function RadarChart({
   scores,
   labels = ['C1', 'C2', 'C3', 'C4', 'C5'],
   maxScore = 200,
-  size = 220,
+  size = 224,
 }: RadarChartProps) {
-  const center = size / 2;
-  const radius = size / 2 - 32;
+  if (!scores || scores.length === 0) {
+    return null;
+  }
+
+  const safeSize = Math.max(size, 180);
+  const center = safeSize / 2;
+  const radius = Math.max(24, safeSize / 2 - 46);
   const levels = 5;
   const angleStep = (2 * Math.PI) / scores.length;
   const startAngle = -Math.PI / 2;
@@ -27,7 +32,7 @@ export function RadarChart({
 
   const getLabelPoint = (index: number): [number, number] => {
     const angle = startAngle + index * angleStep;
-    const r = radius + 20;
+    const r = radius + 28;
     return [center + r * Math.cos(angle), center + r * Math.sin(angle)];
   };
 
@@ -47,19 +52,16 @@ export function RadarChart({
 
   return (
     <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
+      width={safeSize}
+      height={safeSize}
+      viewBox={`0 0 ${safeSize} ${safeSize}`}
       className="select-none max-w-full h-auto"
       role="img"
-      aria-label={`Desempenho por competência: ${labels.map((l, i) => `${l} ${scores[i]}`).join(', ')}`}
+      aria-label={`Desempenho por competência: ${labels.map((l, i) => `${l} ${scores[i] ?? 0}`).join(', ')}`}
     >
       {gridPolygons}
       {axisLines}
       <polygon points={dataPolygonPoints} className="radar-area" />
-      {dataPoints.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r={3} className="radar-point" />
-      ))}
       {labels.map((label, i) => {
         const [x, y] = getLabelPoint(i);
         return (
@@ -69,8 +71,7 @@ export function RadarChart({
             y={y}
             textAnchor="middle"
             dominantBaseline="central"
-            className="fill-slate-500 text-[10px] font-bold uppercase"
-            style={{ letterSpacing: '0.05em' }}
+            className="fill-slate-600 text-[11px] font-bold uppercase tracking-wider"
           >
             {label}
           </text>
@@ -80,7 +81,7 @@ export function RadarChart({
         const [x, y] = getPoint(i, score);
         return (
           <g key={`score-${i}`}>
-            <circle cx={x} cy={y} r={12} className="fill-white stroke-indigo-200 cursor-help" strokeWidth={1}>
+            <circle cx={x} cy={y} r={11} className="fill-white stroke-indigo-300" strokeWidth={1.5}>
               <title>{`${labels[i] || `C${i + 1}`}: ${score} pontos`}</title>
             </circle>
             <text
@@ -88,7 +89,7 @@ export function RadarChart({
               y={y}
               textAnchor="middle"
               dominantBaseline="central"
-              className="fill-indigo-700 text-[9px] font-black pointer-events-none"
+              className="fill-indigo-700 text-[10px] font-bold pointer-events-none tabular-nums"
             >
               {score}
             </text>

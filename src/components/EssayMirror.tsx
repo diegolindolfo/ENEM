@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useId } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -11,19 +11,15 @@ import {
 } from 'lucide-react';
 import type { CompetenciaScore, GradingResult } from '../lib/enem/rubricTypes';
 import { separarParagrafosTexto } from '../lib/enem/antiHallucinationValidator';
+import { COMPETENCIES, type CompetencyId } from '../lib/design/tokens';
+import { buttonStyles, essayReadingClassName } from '../lib/design/styles';
 import type { Scores } from '../types';
 import { RadarChart } from './RadarChart';
 import { HighlightedText } from './HighlightedText';
-
-type CompId = 'c1' | 'c2' | 'c3' | 'c4' | 'c5';
-
-const COMPETENCIAS: { id: CompId; sigla: string; titulo: string; cor: string }[] = [
-  { id: 'c1', sigla: 'C1', titulo: 'Norma culta', cor: 'bg-fuchsia-600' },
-  { id: 'c2', sigla: 'C2', titulo: 'Tema e repertório', cor: 'bg-rose-600' },
-  { id: 'c3', sigla: 'C3', titulo: 'Argumentação', cor: 'bg-sky-600' },
-  { id: 'c4', sigla: 'C4', titulo: 'Coesão', cor: 'bg-amber-500' },
-  { id: 'c5', sigla: 'C5', titulo: 'Proposta de intervenção', cor: 'bg-emerald-600' },
-];
+import { Card } from './ui/Card';
+import { Badge } from './ui/Badge';
+import { Button } from './ui/Button';
+import { Alert } from './ui/States';
 
 const TIPO_DESVIO: Record<string, string> = {
   gramatical: 'Gramática',
@@ -53,13 +49,14 @@ export function EssayMirror({
   showTextSection = false,
   onApplyToGrade,
 }: EssayMirrorProps) {
+  const instanceId = useId();
   const ev = result.evidencias_auditadas;
-  const [openComps, setOpenComps] = useState<Set<CompId>>(
-    () => new Set(COMPETENCIAS.filter((comp) => result[comp.id].pontos < 200).map((comp) => comp.id))
+  const [openComps, setOpenComps] = useState<Set<CompetencyId>>(
+    () => new Set(COMPETENCIES.filter((comp) => result[comp.id].pontos < 200).map((comp) => comp.id))
   );
   const [textTab, setTextTab] = useState<'destaques' | 'paragrafos'>('destaques');
 
-  const toggleComp = (id: CompId) => {
+  const toggleComp = (id: CompetencyId) => {
     setOpenComps((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -74,7 +71,7 @@ export function EssayMirror({
     : nota >= 900
     ? 'text-emerald-700'
     : nota >= 600
-    ? 'text-gray-900'
+    ? 'text-slate-900'
     : 'text-amber-700';
 
   const falhas = ev?.falhas_sintaticas || [];
@@ -82,7 +79,7 @@ export function EssayMirror({
   const proposta = ev?.proposta_intervencao;
   const paragrafos = essayText ? separarParagrafosTexto(essayText, ev?.eh_monobloco) : [];
 
-  const resumoComp = (id: CompId, item: CompetenciaScore): string => {
+  const resumoComp = (id: CompetencyId, item: CompetenciaScore): string => {
     switch (id) {
       case 'c1':
         return falhas.length + desvios.length === 0
@@ -113,21 +110,21 @@ export function EssayMirror({
     }
   };
 
-  const renderDetalhe = (id: CompId) => {
+  const renderDetalhe = (id: CompetencyId) => {
     switch (id) {
       case 'c1':
         if (falhas.length === 0 && desvios.length === 0) {
           return <Vazio texto="Nenhum desvio ou falha sintática identificada." />;
         }
         return (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-slate-100">
             {falhas.map((f, i) => (
               <li key={`f-${i}`} className="py-2.5 first:pt-0 last:pb-0">
                 <div className="flex items-start justify-between gap-3">
-                  <span className="text-gray-900 font-medium">“{f.trecho_original}”</span>
+                  <span className="text-slate-900 font-medium">“{f.trecho_original}”</span>
                   <RotuloEstado texto={`Sintaxe · ${TIPO_DESVIO[f.tipo] || f.tipo}`} tom="amber" />
                 </div>
-                {f.explicacao_curta && <p className="text-gray-600 mt-1">{f.explicacao_curta}</p>}
+                {f.explicacao_curta && <p className="text-slate-600 mt-1">{f.explicacao_curta}</p>}
               </li>
             ))}
             {desvios.map((d, i) => (
@@ -139,14 +136,14 @@ export function EssayMirror({
                     </span>
                     {d.forma_correta && (
                       <>
-                        <ArrowRight className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
                         <span className="text-emerald-700 font-semibold">{d.forma_correta}</span>
                       </>
                     )}
                   </span>
                   <RotuloEstado texto={TIPO_DESVIO[d.tipo] || d.tipo} />
                 </div>
-                {d.explicacao_curta && <p className="text-gray-600 mt-1">{d.explicacao_curta}</p>}
+                {d.explicacao_curta && <p className="text-slate-600 mt-1">{d.explicacao_curta}</p>}
               </li>
             ))}
           </ul>
@@ -159,31 +156,31 @@ export function EssayMirror({
         const partesOk = (ev?.qtd_partes_texto ?? 0) >= 3;
         return (
           <div className="space-y-3">
-            <p className="text-[13px] text-gray-600">
-              <span className={temaOk ? 'text-gray-700' : 'text-amber-700 font-semibold'}>
+            <p className="text-xs sm:text-sm text-slate-600">
+              <span className={temaOk ? 'text-slate-700 font-medium' : 'text-amber-700 font-semibold'}>
                 {temaOk
                   ? 'Tema completo'
                   : ev?.abordagem_tema === 'tangencia'
                   ? 'Tangenciou o tema'
                   : 'Fuga ao tema'}
               </span>
-              <span className="text-gray-300 mx-1.5" aria-hidden="true">
+              <span className="text-slate-300 mx-1.5" aria-hidden="true">
                 ·
               </span>
-              <span className={tipoOk ? 'text-gray-700' : 'text-amber-700 font-semibold'}>
+              <span className={tipoOk ? 'text-slate-700 font-medium' : 'text-amber-700 font-semibold'}>
                 {tipoOk ? 'Dissertativo-argumentativo' : 'Tipo textual inadequado'}
               </span>
-              <span className="text-gray-300 mx-1.5" aria-hidden="true">
+              <span className="text-slate-300 mx-1.5" aria-hidden="true">
                 ·
               </span>
-              <span className={partesOk ? 'text-gray-700' : 'text-amber-700 font-semibold'}>
+              <span className={partesOk ? 'text-slate-700 font-medium' : 'text-amber-700 font-semibold'}>
                 {ev?.qtd_partes_texto ?? 0} partes do texto
               </span>
             </p>
             {reps.length === 0 ? (
               <Vazio texto="Nenhum repertório externo registrado." />
             ) : (
-              <ul className="divide-y divide-gray-100">
+              <ul className="divide-y divide-slate-100">
                 {reps.map((rep, i) => {
                   const status = rep.baseado_textos_motivadores
                     ? { t: 'Dos motivadores', tom: 'amber' as const }
@@ -192,16 +189,16 @@ export function EssayMirror({
                     : !rep.pertinente
                     ? { t: 'Não pertinente', tom: 'amber' as const }
                     : rep.uso_produtivo
-                    ? { t: 'Produtivo', tom: 'teal' as const }
-                    : { t: 'Não produtivo', tom: 'zinc' as const };
+                    ? { t: 'Produtivo', tom: 'emerald' as const }
+                    : { t: 'Não produtivo', tom: 'slate' as const };
                   return (
                     <li
                       key={i}
                       className="py-2.5 first:pt-0 last:pb-0 flex items-start justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-gray-900">“{rep.trecho_citado}”</p>
-                        <p className="text-gray-500 mt-0.5">{rep.fonte_ou_area}</p>
+                        <p className="text-slate-900">“{rep.trecho_citado}”</p>
+                        <p className="text-slate-500 mt-0.5 text-xs">{rep.fonte_ou_area}</p>
                       </div>
                       <RotuloEstado texto={status.t} tom={status.tom} />
                     </li>
@@ -216,11 +213,11 @@ export function EssayMirror({
       case 'c3':
         return (
           <div className="space-y-2">
-            <p className="text-gray-700">{result.c3.justificativa_oficial}</p>
+            <p className="text-slate-700">{result.c3.justificativa_oficial}</p>
             {ev?.possui_contradicao_grave && ev.contradicao_trecho && (
-              <p className="text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-100">
+              <Alert variant="warning">
                 Contradição grave detectada: “{ev.contradicao_trecho}”
-              </p>
+              </Alert>
             )}
           </div>
         );
@@ -231,36 +228,36 @@ export function EssayMirror({
         const conecOk = (ev?.conectivos_interparagrafos_contagem ?? 0) >= 2;
         return (
           <div className="space-y-3">
-            <p className="text-[13px] text-gray-600">
-              <span className={conecOk ? 'text-gray-700' : 'text-amber-700 font-semibold'}>
+            <p className="text-xs sm:text-sm text-slate-600">
+              <span className={conecOk ? 'text-slate-700 font-medium' : 'text-amber-700 font-semibold'}>
                 {ev?.conectivos_interparagrafos_contagem ?? 0} conectivo(s) entre parágrafos
               </span>
-              <span className="text-gray-300 mx-1.5" aria-hidden="true">
+              <span className="text-slate-300 mx-1.5" aria-hidden="true">
                 ·
               </span>
-              <span className={inad.length === 0 ? 'text-gray-700' : 'text-amber-700 font-semibold'}>
+              <span className={inad.length === 0 ? 'text-slate-700 font-medium' : 'text-amber-700 font-semibold'}>
                 {inad.length === 0 ? 'Sem inadequações' : `${inad.length} inadequação(ões)`}
               </span>
-              <span className="text-gray-300 mx-1.5" aria-hidden="true">
+              <span className="text-slate-300 mx-1.5" aria-hidden="true">
                 ·
               </span>
-              <span className={reps.length === 0 ? 'text-gray-700' : 'text-amber-700 font-semibold'}>
+              <span className={reps.length === 0 ? 'text-slate-700 font-medium' : 'text-amber-700 font-semibold'}>
                 {reps.length === 0 ? 'Sem repetições excessivas' : `${reps.length} repetição(ões)`}
               </span>
             </p>
             {inad.length > 0 && (
-              <ul className="divide-y divide-gray-100">
+              <ul className="divide-y divide-slate-100">
                 {inad.map((it, i) => (
                   <li key={i} className="py-2 first:pt-0 last:pb-0">
-                    <span className="text-gray-900 font-medium">“{it.conectivo}”</span>
-                    {it.explicacao && <span className="text-gray-600">: {it.explicacao}</span>}
+                    <span className="text-slate-900 font-medium">“{it.conectivo}”</span>
+                    {it.explicacao && <span className="text-slate-600">: {it.explicacao}</span>}
                   </li>
                 ))}
               </ul>
             )}
             {reps.length > 0 && (
-              <p className="text-gray-700">
-                <span className="text-gray-500">Repetições: </span>
+              <p className="text-slate-700">
+                <span className="text-slate-500 font-medium">Repetições: </span>
                 {reps.join(', ')}
               </p>
             )}
@@ -281,7 +278,7 @@ export function EssayMirror({
           { label: 'Detalhamento', data: proposta.detalhamento },
         ];
         return (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-slate-100">
             {elementos.map((el, i) => {
               const ok = Boolean(el.data?.valido);
               const trecho = el.data?.trecho?.trim();
@@ -290,8 +287,9 @@ export function EssayMirror({
                 <li key={i} className="py-2.5 first:pt-0 last:pb-0 flex items-start gap-3">
                   <span
                     className={`mt-0.5 w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
-                      ok ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-600'
+                      ok ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
                     }`}
+                    aria-hidden="true"
                   >
                     {ok ? (
                       <Check className="w-2.5 h-2.5" strokeWidth={3} />
@@ -300,15 +298,15 @@ export function EssayMirror({
                     )}
                   </span>
                   <div className="min-w-0">
-                    <p className={`font-medium ${ok ? 'text-gray-900' : 'text-gray-600'}`}>
+                    <p className={`font-semibold ${ok ? 'text-slate-900' : 'text-slate-600'}`}>
                       {el.label}
                     </p>
                     {trecho ? (
-                      <p className={ok ? 'text-gray-700' : 'text-amber-800 line-through'}>
+                      <p className={ok ? 'text-slate-700' : 'text-amber-800 line-through'}>
                         “{trecho}”
                       </p>
                     ) : (
-                      <p className="text-gray-400 italic">Ausente</p>
+                      <p className="text-slate-500 italic">Ausente</p>
                     )}
                     {nuloMotivo && <p className="text-amber-700 mt-0.5 text-xs">{nuloMotivo}</p>}
                   </div>
@@ -325,8 +323,9 @@ export function EssayMirror({
     if (!onApplyToGrade) return;
     const summary = result.anulada
       ? `Redação anulada (${result.motivo_anulacao}): ${result.justificativa_anulacao || ''}`
-      : COMPETENCIAS.map(
-          (comp) => `${comp.sigla} (${result[comp.id].pontos}/200): ${result[comp.id].justificativa_oficial}`
+      : COMPETENCIES.map(
+          (comp) =>
+            `${comp.code} (${result[comp.id].pontos}/200): ${result[comp.id].justificativa_oficial}`
         ).join('\n');
 
     onApplyToGrade(
@@ -344,85 +343,81 @@ export function EssayMirror({
   return (
     <div className="space-y-4">
       {/* Placar + Radar + Ações */}
-      <section className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm">
+      <Card as="section" padding="md">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Espelho ENEM 2025
               </p>
               {result.copia_percentual !== undefined && result.copia_percentual > 0 && (
-                <span
-                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                    result.copia_percentual >= 25
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-gray-100 text-gray-600'
-                  }`}
-                >
+                <Badge tone={result.copia_percentual >= 25 ? 'amber' : 'slate'}>
                   {result.copia_percentual}% cópia dos motivadores
-                </span>
+                </Badge>
               )}
             </div>
             <p className={`text-4xl sm:text-5xl font-black tracking-tight leading-none mt-2 tabular-nums ${corNota}`}>
               {nota}
-              <span className="text-base font-semibold text-gray-400 ml-1">/1000</span>
+              <span className="text-base font-semibold text-slate-500 ml-1">/1000</span>
             </p>
           </div>
 
-          <div className="flex items-center gap-3 print:hidden">
+          <div className="flex flex-wrap items-center gap-2.5 print:hidden">
             {onApplyToGrade && (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
+                iconLeft={<Sparkles className="w-3.5 h-3.5" />}
                 onClick={handleApplyScores}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm"
               >
-                <Sparkles className="w-3.5 h-3.5" />
                 Aplicar notas e resumo
-              </button>
+              </Button>
             )}
             {showPrintButton && (
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 transition"
+                className={buttonStyles({ variant: 'secondary', size: 'sm' })}
               >
-                <Printer className="w-3.5 h-3.5" />
+                <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                 Imprimir / PDF
               </button>
             )}
           </div>
         </div>
 
-        <div className={`mt-5 ${compact ? '' : 'grid grid-cols-1 md:grid-cols-12 gap-6 items-center'}`}>
+        <div className={`mt-6 ${compact ? '' : 'grid grid-cols-1 md:grid-cols-12 gap-6 items-center'}`}>
           <div className={compact ? '' : 'md:col-span-7'}>
-            <div className="grid grid-cols-5 gap-2 sm:gap-3">
-              {COMPETENCIAS.map((comp) => {
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              {COMPETENCIES.map((comp) => {
                 const pts = result[comp.id].pontos;
+                const panelDomId = `${instanceId}-comp-${comp.id}`;
                 return (
                   <button
                     key={comp.id}
                     type="button"
+                    aria-label={`Ir para ${comp.code} ${comp.name}: ${pts} pontos`}
                     onClick={() => {
                       setOpenComps((prev) => new Set(prev).add(comp.id));
                       document
-                        .getElementById(`espelho-comp-${comp.id}`)
+                        .getElementById(panelDomId)
                         ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     }}
-                    className="text-left group cursor-pointer"
+                    className="text-left group cursor-pointer rounded-xl p-2 -m-2 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                   >
-                    <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
+                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
                       <div
-                        className={`h-full ${comp.cor} transition-all duration-300`}
+                        className={`h-full ${comp.barClass} transition-all duration-300`}
                         style={{ width: `${(pts / 200) * 100}%` }}
                       />
                     </div>
-                    <div className="mt-1.5 flex items-baseline justify-between">
-                      <span className="text-xs font-bold text-gray-500 group-hover:text-gray-900">
-                        {comp.sigla}
+                    <div className="mt-1.5 flex items-baseline justify-between gap-1">
+                      <span className="text-xs font-bold text-slate-600 group-hover:text-slate-900">
+                        {comp.code}
                       </span>
                       <span
-                        className={`text-sm font-black tabular-nums ${
-                          pts <= 80 ? 'text-rose-700' : pts < 200 ? 'text-amber-700' : 'text-gray-900'
+                        className={`text-sm font-extrabold tabular-nums ${
+                          pts <= 80 ? 'text-rose-700' : pts < 200 ? 'text-amber-700' : 'text-slate-900'
                         }`}
                       >
                         {pts}
@@ -444,20 +439,20 @@ export function EssayMirror({
                   result.c4.pontos,
                   result.c5.pontos,
                 ]}
-                size={190}
+                size={212}
               />
             </div>
           )}
         </div>
-      </section>
+      </Card>
 
       {/* Banner de Anulação */}
       {result.anulada && (
         <section className="rounded-2xl border border-rose-200 bg-rose-50 p-4 flex items-start gap-3">
-          <ShieldAlert className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
+          <ShieldAlert className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-sm">
             <p className="font-bold text-rose-900">Redação Anulada (Nota Zero)</p>
-            <p className="text-rose-800 text-[13px] mt-0.5">
+            <p className="text-rose-800 text-xs sm:text-sm mt-0.5 leading-relaxed">
               {result.motivo_anulacao?.replace(/_/g, ' ').toLowerCase()}
               {result.justificativa_anulacao && `: ${result.justificativa_anulacao}`}
             </p>
@@ -466,53 +461,63 @@ export function EssayMirror({
       )}
 
       {/* Acordeão das 5 competências */}
-      <section className="bg-white rounded-2xl border border-gray-200/90 divide-y divide-gray-100 overflow-hidden shadow-sm">
-        {COMPETENCIAS.map((comp) => {
+      <Card as="section" padding="none" className="divide-y divide-slate-100 overflow-hidden">
+        {COMPETENCIES.map((comp) => {
           const item = result[comp.id];
           const aberta = openComps.has(comp.id);
           const perdeu = 200 - item.pontos;
+          const wrapperId = `${instanceId}-comp-${comp.id}`;
+          const buttonId = `${instanceId}-btn-${comp.id}`;
+          const regionId = `${instanceId}-panel-${comp.id}`;
+
           return (
-            <div key={comp.id} id={`espelho-comp-${comp.id}`} className="scroll-mt-20">
+            <div key={comp.id} id={wrapperId} className="scroll-mt-24">
               <button
+                id={buttonId}
                 type="button"
                 aria-expanded={aberta}
+                aria-controls={regionId}
                 onClick={() => toggleComp(comp.id)}
-                className="w-full flex items-center gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-gray-50/80 transition-colors cursor-pointer"
+                className="w-full flex items-center gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-slate-50/90 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
               >
-                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${comp.cor}`} />
+                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${comp.dotClass}`} aria-hidden="true" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-gray-900">
-                    <span className="text-gray-500 font-semibold mr-1.5">{comp.sigla}</span>
-                    {comp.titulo}
+                  <p className="text-sm font-semibold text-slate-900">
+                    <span className="text-slate-500 font-semibold mr-1.5">{comp.code}</span>
+                    {comp.name}
                   </p>
-                  <p className="text-xs text-gray-500 truncate">{resumoComp(comp.id, item)}</p>
+                  <p className="text-xs text-slate-600 truncate">{resumoComp(comp.id, item)}</p>
                 </div>
                 {perdeu > 0 && (
                   <span className="text-xs font-bold text-amber-700 shrink-0 tabular-nums">
                     -{perdeu}
                   </span>
                 )}
-                <span className="text-sm font-black tabular-nums text-gray-900 w-9 text-right shrink-0">
+                <span className="text-sm font-extrabold tabular-nums text-slate-900 w-9 text-right shrink-0">
                   {item.pontos}
                 </span>
                 <ChevronDown
-                  className={`w-4 h-4 text-gray-400 shrink-0 transition-transform duration-200 print:hidden ${
+                  aria-hidden="true"
+                  className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 print:hidden ${
                     aberta ? 'rotate-180' : ''
                   }`}
                 />
               </button>
 
               <div
-                className={`${aberta ? 'block' : 'hidden'} print:block px-4 sm:px-5 pb-4 pl-9 sm:pl-10 text-[13px] leading-relaxed`}
+                id={regionId}
+                role="region"
+                aria-labelledby={buttonId}
+                className={`${aberta ? 'block' : 'hidden'} print:block px-4 sm:px-5 pb-4 pl-9 sm:pl-10 text-xs sm:text-sm leading-relaxed`}
               >
                 {item.travas_acionadas.length > 0 && (
                   <div className="mb-3 space-y-1.5">
                     {item.travas_acionadas.map((t, i) => (
                       <p
                         key={i}
-                        className="flex items-start gap-1.5 text-amber-800 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-100 text-xs font-medium"
+                        className="flex items-start gap-1.5 text-amber-900 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200/80 text-xs font-medium"
                       >
-                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-700" aria-hidden="true" />
                         {t}
                       </p>
                     ))}
@@ -523,45 +528,73 @@ export function EssayMirror({
             </div>
           );
         })}
-      </section>
+      </Card>
 
       {/* Texto com destaques ou parágrafos numerados */}
       {showTextSection && essayText && (
-        <section className="bg-white rounded-2xl border border-gray-200/90 overflow-hidden shadow-sm">
-          <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-gray-100">
-            <div className="inline-flex p-0.5 bg-gray-100 rounded-lg text-xs font-bold print:hidden">
+        <Card as="section" padding="none" className="overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-slate-100">
+            <div
+              role="tablist"
+              aria-label="Modo de visualização do texto"
+              className="inline-flex p-1 bg-slate-100 rounded-xl text-xs font-semibold print:hidden"
+            >
               <button
                 type="button"
+                role="tab"
+                id={`${instanceId}-tab-destaques`}
+                aria-selected={textTab === 'destaques'}
+                aria-controls={`${instanceId}-tabpanel`}
                 onClick={() => setTextTab('destaques')}
-                className={`px-3 py-1 rounded-md transition ${
-                  textTab === 'destaques' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-600'
+                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  textTab === 'destaques'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Destaques IA
               </button>
               <button
                 type="button"
+                role="tab"
+                id={`${instanceId}-tab-paragrafos`}
+                aria-selected={textTab === 'paragrafos'}
+                aria-controls={`${instanceId}-tabpanel`}
                 onClick={() => setTextTab('paragrafos')}
-                className={`px-3 py-1 rounded-md transition ${
-                  textTab === 'paragrafos' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-600'
+                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  textTab === 'paragrafos'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Parágrafos ({paragrafos.length})
               </button>
             </div>
-            <span className="text-xs font-semibold text-gray-400">
+            <span className="text-xs font-medium text-slate-500 tabular-nums">
               {essayText.length} caracteres
             </span>
           </div>
 
-          <div className="p-5 sm:p-6">
+          <div
+            id={`${instanceId}-tabpanel`}
+            role="tabpanel"
+            aria-labelledby={
+              textTab === 'destaques'
+                ? `${instanceId}-tab-destaques`
+                : `${instanceId}-tab-paragrafos`
+            }
+            className="p-5 sm:p-6"
+          >
             {textTab === 'destaques' ? (
               <HighlightedText text={essayText} gradingResult={result} />
             ) : (
-              <div className="pl-6 space-y-4 text-[16px] leading-7 text-gray-800 font-serif max-w-[68ch]">
+              <div className={`pl-6 space-y-4 ${essayReadingClassName}`}>
                 {paragrafos.map((p, i) => (
                   <p key={i} className="indent-6 relative">
-                    <span className="absolute -left-6 top-0.5 text-xs font-sans font-bold text-gray-400 select-none indent-0 tabular-nums">
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-6 top-1 text-xs font-sans font-bold text-slate-500 select-none indent-0 tabular-nums"
+                    >
                       {i + 1}
                     </span>
                     {p}
@@ -570,25 +603,31 @@ export function EssayMirror({
               </div>
             )}
           </div>
-        </section>
+        </Card>
       )}
     </div>
   );
 }
 
-function RotuloEstado({ texto, tom = 'zinc' }: { texto: string; tom?: 'zinc' | 'amber' | 'teal' }) {
+function RotuloEstado({
+  texto,
+  tom = 'slate',
+}: {
+  texto: string;
+  tom?: 'slate' | 'amber' | 'emerald';
+}) {
   const cores = {
-    zinc: 'text-gray-500',
+    slate: 'text-slate-600',
     amber: 'text-amber-700 font-semibold',
-    teal: 'text-emerald-700 font-semibold',
+    emerald: 'text-emerald-700 font-semibold',
   };
   return <span className={`text-xs shrink-0 whitespace-nowrap ${cores[tom]}`}>{texto}</span>;
 }
 
 function Vazio({ texto }: { texto: string }) {
   return (
-    <p className="flex items-center gap-1.5 text-emerald-700 font-medium text-xs">
-      <Check className="w-4 h-4 shrink-0" /> {texto}
+    <p className="flex items-center gap-1.5 text-emerald-700 font-medium text-xs sm:text-sm">
+      <Check className="w-4 h-4 shrink-0" aria-hidden="true" /> {texto}
     </p>
   );
 }

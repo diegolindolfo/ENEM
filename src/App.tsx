@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { Home } from 'lucide-react';
 import { AuthProvider, useAuth } from './AuthContext';
 import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
@@ -21,6 +22,10 @@ import AppLayout from './components/AppLayout';
 import RoleSwitcher from './components/RoleSwitcher';
 import { ToastProvider } from './components/Toast';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LoadingState } from './components/ui/States';
+import { Card } from './components/ui/Card';
+import { BrandLogo } from './components/ui/BrandLogo';
+import { buttonStyles } from './lib/design/styles';
 import Terms from './pages/Terms';
 import Privacy from './pages/Privacy';
 
@@ -34,14 +39,7 @@ const ProtectedRoute = ({
   const { currentUser, userProfile, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="flex flex-col items-center space-y-3">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
-          <p className="text-sm font-medium text-gray-500">Carregando...</p>
-        </div>
-      </div>
-    );
+    return <LoadingState fullScreen label="Carregando sessão..." />;
   }
 
   if (!currentUser || !userProfile) {
@@ -60,19 +58,24 @@ const ProtectedRoute = ({
 
 function NotFoundPage() {
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-6 text-center">
-      <p className="text-6xl font-black text-indigo-600 mb-3">404</p>
-      <h1 className="text-2xl font-black text-gray-900 mb-2">Página não encontrada</h1>
-      <p className="text-sm text-gray-500 mb-6">
-        O endereço acessado não existe ou foi movido.
-      </p>
-      <Link
-        to="/"
-        className="px-6 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition"
-      >
-        Voltar ao início
-      </Link>
-    </div>
+    <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
+      <div className="mb-8">
+        <BrandLogo to="/" />
+      </div>
+      <Card padding="lg" className="max-w-md w-full text-center">
+        <p className="text-5xl font-black tracking-tight text-indigo-600 tabular-nums mb-2">404</p>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 mb-2">
+          Página não encontrada
+        </h1>
+        <p className="text-sm text-slate-600 mb-6">
+          O endereço acessado não existe ou foi movido para outro local.
+        </p>
+        <Link to="/" className={buttonStyles({ variant: 'primary', fullWidth: true })}>
+          <Home className="w-4 h-4" aria-hidden="true" />
+          Voltar ao início
+        </Link>
+      </Card>
+    </main>
   );
 }
 

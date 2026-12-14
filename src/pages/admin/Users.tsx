@@ -3,40 +3,29 @@ import { collection, getDocs, query, orderBy, updateDoc, doc } from 'firebase/fi
 import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
 import type { UserProfile, UserRole } from '../../types';
-import { Users, Search, Shield, PenTool, GraduationCap } from 'lucide-react';
+import { Users, Shield, PenTool, GraduationCap } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 import { ConfirmModal } from '../../components/ConfirmModal';
+import { ROLE_META, formatDatePtBr } from '../../lib/design/tokens';
+import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { StatCard } from '../../components/ui/StatCard';
+import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { Avatar } from '../../components/ui/Avatar';
+import { SearchInput } from '../../components/ui/FormField';
+import { EmptyState, LoadingState } from '../../components/ui/States';
 
-const roleLabels: Record<UserRole, { label: string; icon: React.ReactNode; color: string }> = {
-  admin: {
-    label: 'Admin',
-    icon: <Shield className="w-4 h-4" />,
-    color: 'bg-red-100 text-red-700',
-  },
-  corrector: {
-    label: 'Corretor',
-    icon: <PenTool className="w-4 h-4" />,
-    color: 'bg-blue-100 text-blue-700',
-  },
-  student: {
-    label: 'Aluno',
-    icon: <GraduationCap className="w-4 h-4" />,
-    color: 'bg-green-100 text-green-700',
-  },
+const ROLE_ICON: Record<UserRole, React.ReactNode> = {
+  student: <GraduationCap className="w-5 h-5" />,
+  corrector: <PenTool className="w-5 h-5" />,
+  admin: <Shield className="w-5 h-5" />,
 };
 
-function formatUserDate(value: unknown): string {
-  if (!value) return '—';
-  if (typeof value === 'string') {
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleDateString('pt-BR');
-  }
-  const maybeTs = value as { toDate?: () => Date };
-  if (typeof maybeTs.toDate === 'function') {
-    return maybeTs.toDate().toLocaleDateString('pt-BR');
-  }
-  return '—';
-}
+const ROLE_SELECT_TONES: Record<UserRole, string> = {
+  student: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  corrector: 'bg-sky-50 text-sky-700 border-sky-200',
+  admin: 'bg-rose-50 text-rose-700 border-rose-200',
+};
 
 export default function AdminUsers() {
   const { currentUser } = useAuth();
@@ -45,6 +34,7 @@ export default function AdminUsers() {
   const [users, setUsers] = useState<Array<UserProfile & { id: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
   const [pendingRoleChange, setPendingRoleChange] = useState<{
     user: UserProfile & { id: string };
     nextRole: UserRole;
@@ -86,7 +76,7 @@ export default function AdminUsers() {
         prev.map((u) => (u.id === user.id ? { ...u, role: nextRole } : u))
       );
       showToast(
-        `Papel de ${user.name} atualizado para ${roleLabels[nextRole].label}.`,
+        `Papel de ${user.name} atualizado para ${ROLE_META[nextRole].label}.`,
         'success'
       );
       setPendingRoleChange(null);
@@ -98,161 +88,157 @@ export default function AdminUsers() {
     }
   };
 
-  const filtered = users.filter(
-    (u) =>
-      (u.name || '').toLowerCase().includes(search.toLowerCase()) ||
-      (u.email || '').toLowerCase().includes(search.toLowerCase())
+  const filtered = users.filter((u) => {
+    const matchesRole = roleFilter === 'all' || (u.role || 'student') === roleFilter;
+    const q = search.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (u.name || '').toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q);
+    return matchesRole && matchesSearch;
+  });
+
+  const roleCounts = users.reduce(
+    (acc, u) => {
+      const role = u.role || 'student';
+      acc[role] = (acc[role] || 0) + 1;
+      return acc;
+    },
+    {} as Record<UserRole, number>
   );
 
-  const roleCounts = users.reduce((acc, u) => {
-    const role = u.role || 'student';
-    acc[role] = (acc[role] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
-      </div>
-    );
-  }
-
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Gestão de Usuários e Papéis</h1>
-          <p className="text-gray-500 mt-1">{users.length} usuários cadastrados</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-4 mb-6">
-        {(Object.entries(roleLabels) as Array<[UserRole, typeof roleLabels[UserRole]]>).map(
-          ([role, { label, icon, color }]) => (
-            <div key={role} className="bg-white border border-gray-200 rounded-xl p-4 text-center">
-              <div
-                className={`inline-flex items-center justify-center w-10 h-10 rounded-xl ${color.split(' ')[0]} mb-2`}
-              >
-                {icon}
-              </div>
-              <p className="text-2xl font-bold text-gray-900">{roleCounts[role] || 0}</p>
-              <p className="text-sm text-gray-500">{label}s</p>
-            </div>
-          )
-        )}
-      </div>
-
-      <div className="relative mb-6">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-        <input
-          type="text"
-          placeholder="Buscar por nome ou email..."
+    <div>
+      <PageHeader
+        title="Gestão de Usuários e Papéis"
+        subtitle={`${users.length} usuário(s) cadastrado(s) na plataforma`}
+        backTo="/admin"
+        backLabel="Voltar ao painel de gestão"
+      >
+        <SearchInput
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+          onChange={setSearch}
+          placeholder="Buscar por nome ou email..."
+          ariaLabel="Buscar usuários por nome ou e-mail"
         />
-      </div>
+      </PageHeader>
 
-      {filtered.length === 0 ? (
-        <div className="text-center py-16 bg-gray-50 rounded-2xl">
-          <Users className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-          <p className="text-gray-500 font-medium">Nenhum usuário encontrado</p>
-        </div>
-      ) : (
-        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
-                  Usuário
-                </th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase hidden sm:table-cell">
-                  Email
-                </th>
-                <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">
-                  Papel
-                </th>
-                <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase hidden sm:table-cell">
-                  Cadastro
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filtered.map((user) => {
-                const role: UserRole = user.role || 'student';
-                const roleInfo = roleLabels[role] || roleLabels.student;
-                const avatar = user.avatarUrl || user.photoURL;
-                const isSelf = user.uid === currentUser?.uid;
-
+      <PageContainer className="space-y-6">
+        {loading ? (
+          <LoadingState label="Carregando usuários..." />
+        ) : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {(['student', 'corrector', 'admin'] as UserRole[]).map((role) => {
+                const meta = ROLE_META[role];
+                const isSelected = roleFilter === role;
                 return (
-                  <tr key={user.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center space-x-3">
-                        {avatar ? (
-                          <img
-                            src={avatar}
-                            alt=""
-                            referrerPolicy="no-referrer"
-                            className="w-8 h-8 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center">
-                            <span className="text-sm font-bold text-indigo-600">
-                              {(user.name || '?')[0].toUpperCase()}
-                            </span>
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <span className="font-medium text-gray-900 truncate block max-w-[160px]">
-                            {user.name || 'Sem nome'}
-                          </span>
-                          {isSelf && (
-                            <span className="text-[10px] font-bold text-indigo-600 uppercase">
-                              Você
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-500 hidden sm:table-cell">
-                      {user.email || '—'}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <select
-                        aria-label={`Alterar papel de ${user.name}`}
-                        disabled={isSelf}
-                        value={role}
-                        onChange={(e) => {
-                          const nextRole = e.target.value as UserRole;
-                          if (nextRole !== role) {
-                            setPendingRoleChange({ user, nextRole });
-                          }
-                        }}
-                        className={`text-xs font-bold rounded-full px-3 py-1.5 border border-transparent focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60 ${roleInfo.color}`}
-                      >
-                        <option value="student">Aluno</option>
-                        <option value="corrector">Corretor</option>
-                        <option value="admin">Admin</option>
-                      </select>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-400 text-right hidden sm:table-cell">
-                      {formatUserDate(user.createdAt)}
-                    </td>
-                  </tr>
+                  <StatCard
+                    key={role}
+                    label={meta.pluralLabel}
+                    value={roleCounts[role] || 0}
+                    tone={meta.badgeTone}
+                    icon={ROLE_ICON[role]}
+                    active={isSelected}
+                    sublabel={isSelected ? 'Clique para mostrar todos' : 'Filtrar por este papel'}
+                    onClick={() => setRoleFilter((prev) => (prev === role ? 'all' : role))}
+                  />
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </div>
+
+            {filtered.length === 0 ? (
+              <EmptyState
+                icon={<Users className="w-6 h-6" />}
+                title="Nenhum usuário encontrado"
+                description="Ajuste o termo buscado ou limpe o filtro de papel selecionado."
+              />
+            ) : (
+              <Card padding="none" className="overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="bg-slate-50/90 border-b border-slate-200/80 text-left">
+                        <th className="px-4 sm:px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                          Usuário
+                        </th>
+                        <th className="px-4 sm:px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">
+                          E-mail
+                        </th>
+                        <th className="px-4 sm:px-6 py-3.5 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                          Papel
+                        </th>
+                        <th className="px-4 sm:px-6 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">
+                          Cadastro
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filtered.map((user) => {
+                        const role: UserRole = user.role || 'student';
+                        const avatar = user.avatarUrl || user.photoURL;
+                        const isSelf = user.uid === currentUser?.uid;
+
+                        return (
+                          <tr key={user.id} className="hover:bg-slate-50/80 transition-colors">
+                            <td className="px-4 sm:px-6 py-3.5">
+                              <div className="flex items-center gap-3">
+                                <Avatar src={avatar} name={user.name} size="sm" />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-sm font-semibold text-slate-900 truncate max-w-[180px]">
+                                      {user.name || 'Sem nome'}
+                                    </span>
+                                    {isSelf && <Badge tone="indigo">Você</Badge>}
+                                  </div>
+                                  <p className="text-xs text-slate-500 truncate max-w-[200px] sm:hidden">
+                                    {user.email || '—'}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-4 sm:px-6 py-3.5 text-sm text-slate-600 hidden sm:table-cell">
+                              {user.email || '—'}
+                            </td>
+                            <td className="px-4 sm:px-6 py-3.5 text-center">
+                              <select
+                                aria-label={`Alterar papel de ${user.name}`}
+                                disabled={isSelf}
+                                value={role}
+                                onChange={(e) => {
+                                  const nextRole = e.target.value as UserRole;
+                                  if (nextRole !== role) {
+                                    setPendingRoleChange({ user, nextRole });
+                                  }
+                                }}
+                                className={`text-xs font-semibold rounded-full px-3 py-1.5 border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60 cursor-pointer ${ROLE_SELECT_TONES[role]}`}
+                              >
+                                <option value="student">{ROLE_META.student.label}</option>
+                                <option value="corrector">{ROLE_META.corrector.label}</option>
+                                <option value="admin">Admin</option>
+                              </select>
+                            </td>
+                            <td className="px-4 sm:px-6 py-3.5 text-sm text-slate-500 text-right hidden md:table-cell tabular-nums">
+                              {formatDatePtBr(user.createdAt)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
+          </>
+        )}
+      </PageContainer>
 
       <ConfirmModal
         open={Boolean(pendingRoleChange)}
         title="Alterar papel do usuário?"
         description={
           pendingRoleChange
-            ? `Deseja alterar o acesso de ${pendingRoleChange.user.name} (${pendingRoleChange.user.email}) para ${roleLabels[pendingRoleChange.nextRole].label}?`
+            ? `Deseja alterar o acesso de ${pendingRoleChange.user.name} (${pendingRoleChange.user.email}) para ${ROLE_META[pendingRoleChange.nextRole].label}?`
             : ''
         }
         confirmLabel="Confirmar alteração"

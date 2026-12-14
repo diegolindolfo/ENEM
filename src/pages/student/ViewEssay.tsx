@@ -1,12 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useId } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
 import {
-  ArrowLeft,
-  CheckCircle,
-  Clock,
-  AlertCircle,
   FileText,
   ListChecks,
   Loader2,
@@ -16,13 +12,22 @@ import {
   Target,
   Sparkles,
   UserCheck,
+  RefreshCw,
 } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { generateRewritePlan, createTutorChat } from '../../services/ai';
 import { useAuth } from '../../AuthContext';
 import { useToast } from '../../components/Toast';
 import { EssayMirror } from '../../components/EssayMirror';
-import type { Annotation, Correction, Essay, Scores } from '../../types';
+import type { Correction, Essay, Scores } from '../../types';
+import { ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
+import { buttonStyles, inputClassName } from '../../lib/design/styles';
+import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { EmptyState, LoadingState } from '../../components/ui/States';
+import { AnnotatedEssayText } from '../../components/ui/AnnotatedEssayText';
 
 const COMPETENCY_DETAILS: Record<
   number,
@@ -90,6 +95,7 @@ export default function ViewEssay() {
   const navigate = useNavigate();
   const { userProfile } = useAuth();
   const { showToast } = useToast();
+  const modalTitleId = useId();
 
   const [essay, setEssay] = useState<Essay | null>(null);
   const [correction, setCorrection] = useState<Partial<Correction> | null>(null);
@@ -116,6 +122,15 @@ export default function ViewEssay() {
       // Ignore storage error
     }
   }, [id]);
+
+  useEffect(() => {
+    if (selectedComp === null) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedComp(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [selectedComp]);
 
   useEffect(() => {
     const fetchEssayAndCorrection = async () => {
@@ -282,128 +297,53 @@ export default function ViewEssay() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin h-8 w-8 text-indigo-600" />
-      </div>
-    );
+    return <LoadingState label="Carregando detalhes da redação..." />;
   }
 
   if (!essay) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
-        <p className="text-gray-700 font-bold mb-4">Redação não encontrada.</p>
-        <Link to="/student" className="text-indigo-600 font-bold text-sm hover:underline">
-          Voltar ao início
-        </Link>
-      </div>
+      <PageContainer>
+        <EmptyState
+          icon={<FileText className="w-6 h-6" />}
+          title="Redação não encontrada"
+          description="Este envio pode ter sido removido ou o link está incorreto."
+          action={
+            <Link to="/student/essays" className={buttonStyles({ variant: 'primary' })}>
+              Voltar para Minhas Redações
+            </Link>
+          }
+        />
+      </PageContainer>
     );
   }
 
-  const statusConfig = {
-    pending: {
-      icon: Clock,
-      text: 'Aguardando Correção',
-      color: 'text-yellow-700',
-      bg: 'bg-yellow-100',
-    },
-    grading: {
-      icon: AlertCircle,
-      text: 'Em Correção',
-      color: 'text-blue-700',
-      bg: 'bg-blue-100',
-    },
-    review_requested: {
-      icon: AlertCircle,
-      text: 'Em Revisão',
-      color: 'text-purple-700',
-      bg: 'bg-purple-100',
-    },
-    graded: {
-      icon: CheckCircle,
-      text: 'Corrigida',
-      color: 'text-green-700',
-      bg: 'bg-green-100',
-    },
-  } as const;
-
-  const currentStatus =
-    statusConfig[essay.status as keyof typeof statusConfig] || statusConfig.pending;
-  const StatusIcon = currentStatus.icon;
-
-  const renderAnnotatedText = () => {
-    if (!essay?.text) return null;
-    const annotations: Annotation[] = correction?.annotations || [];
-    if (annotations.length === 0) return essay.text;
-
-    const sorted = [...annotations]
-      .filter((a) => typeof a.start === 'number' && typeof a.end === 'number' && a.end > a.start)
-      .sort((a, b) => a.start - b.start);
-
-    const elements: React.ReactNode[] = [];
-    let lastIndex = 0;
-
-    sorted.forEach((ann, i) => {
-      const start = Math.max(ann.start, lastIndex);
-      const end = Math.min(ann.end, essay.text.length);
-      if (start >= end) return;
-
-      if (start > lastIndex) {
-        elements.push(<span key={`text-${i}`}>{essay.text.slice(lastIndex, start)}</span>);
-      }
-      const isSelected = selectedAnnotationId === ann.id;
-      elements.push(
-        <span
-          key={`ann-${ann.id}`}
-          onClick={() => setSelectedAnnotationId(isSelected ? null : ann.id)}
-          className={`cursor-pointer rounded px-0.5 transition-colors ${
-            isSelected
-              ? 'bg-yellow-300 border-b-2 border-yellow-500'
-              : 'bg-yellow-100 hover:bg-yellow-200 border-b border-yellow-300'
-          }`}
-        >
-          {essay.text.slice(start, end)}
-        </span>
-      );
-      lastIndex = end;
-    });
-
-    if (lastIndex < essay.text.length) {
-      elements.push(<span key="text-last">{essay.text.slice(lastIndex)}</span>);
-    }
-
-    return elements;
-  };
+  const statusMeta = ESSAY_STATUS_META[essay.status] || ESSAY_STATUS_META.pending;
 
   return (
-    <div className="bg-gray-50 min-h-screen pb-24">
-      <div className="bg-white border-b border-gray-200 px-4 py-4 flex items-center justify-between sticky top-0 z-10 print:hidden">
-        <div className="flex items-center min-w-0">
-          <Link to="/student" aria-label="Voltar" className="mr-4 text-gray-500 hover:text-gray-900">
-            <ArrowLeft className="h-6 w-6" />
-          </Link>
-          <h1 className="text-lg font-bold text-gray-900 truncate pr-4">{essay.themeTitle}</h1>
-        </div>
-        {essay.status === 'graded' && (
-          <span
-            className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold shrink-0 ${
-              isInstantAI ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'
-            }`}
-          >
-            {isInstantAI ? (
-              <>
-                <Sparkles className="w-3.5 h-3.5 mr-1.5" /> Treino IA ENEM 2025
-              </>
-            ) : (
-              <>
-                <UserCheck className="w-3.5 h-3.5 mr-1.5" /> Correção Humana Certificada
-              </>
-            )}
-          </span>
-        )}
-      </div>
+    <div>
+      <PageHeader
+        title={essay.themeTitle || 'Redação'}
+        subtitle={`Enviada em ${formatDatePtBr(essay.submittedAt)}`}
+        backTo="/student/essays"
+        backLabel="Voltar para Minhas Redações"
+        badge={
+          essay.status === 'graded' ? (
+            <Badge
+              tone={isInstantAI ? 'indigo' : 'emerald'}
+              size="md"
+              icon={isInstantAI ? <Sparkles className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
+            >
+              {isInstantAI ? 'Treino IA ENEM 2025' : 'Correção Humana'}
+            </Badge>
+          ) : (
+            <Badge tone={statusMeta.badgeTone} size="md" dot>
+              {statusMeta.label}
+            </Badge>
+          )
+        }
+      />
 
-      <div className="p-4 sm:p-6 space-y-6">
+      <PageContainer className="space-y-6">
         {/* Espelho ENEM 2025 completo quando disponível */}
         {effectiveGradingResult && (
           <EssayMirror
@@ -416,303 +356,319 @@ export default function ViewEssay() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Coluna esquerda: status + texto anotado */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex justify-between items-center">
+            <Card padding="sm" className="flex flex-wrap justify-between items-center gap-4">
               <div>
-                <p className="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
                   Status
                 </p>
-                <div
-                  className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${currentStatus.bg} ${currentStatus.color}`}
-                >
-                  <StatusIcon className="mr-1.5 h-3.5 w-3.5" />
-                  {currentStatus.text}
-                </div>
+                <Badge tone={statusMeta.badgeTone} size="md" dot>
+                  {statusMeta.label}
+                </Badge>
               </div>
               <div className="text-right">
-                <p className="text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
                   Enviada em
                 </p>
-                <p className="text-sm font-bold text-gray-900">
-                  {new Date(essay.submittedAt).toLocaleDateString('pt-BR')}
+                <p className="text-sm font-bold text-slate-900 tabular-nums">
+                  {formatDatePtBr(essay.submittedAt)}
                 </p>
               </div>
-            </div>
+            </Card>
 
             {(!effectiveGradingResult || (correction?.annotations && correction.annotations.length > 0)) && (
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <div className="px-4 py-4 border-b border-gray-100 flex justify-between items-center">
-                  <h3 className="text-sm font-bold text-gray-900">
+              <Card padding="none" className="overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                  <h2 className="text-base font-bold text-slate-900">
                     {correction?.annotations?.length ? 'Texto com Anotações do Corretor' : 'Seu Texto'}
-                  </h3>
-                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  </h2>
+                  <span className="text-xs font-medium text-slate-500 tabular-nums">
                     {essay.text.length} caracteres
                   </span>
                 </div>
-                <div className="p-6">
-                  <div className="prose prose-indigo max-w-none text-gray-700 whitespace-pre-wrap leading-relaxed text-lg font-serif">
-                    {renderAnnotatedText()}
-                  </div>
+                <div className="p-5 sm:p-6">
+                  <AnnotatedEssayText
+                    text={essay.text}
+                    annotations={correction?.annotations || []}
+                    selectedAnnotationId={selectedAnnotationId}
+                    onSelectAnnotation={setSelectedAnnotationId}
+                  />
                 </div>
-              </div>
+              </Card>
             )}
 
             {correction?.annotations && correction.annotations.length > 0 && (
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <div className="px-4 py-4 border-b border-gray-100">
-                  <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+              <Card padding="none" className="overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-100">
+                  <h2 className="text-sm font-bold text-slate-900">
                     Comentários do Corretor ({correction.annotations.length})
-                  </h4>
+                  </h2>
                 </div>
                 <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {correction.annotations.map((ann) => (
-                    <div
-                      key={ann.id}
-                      className={`p-3 rounded-xl border transition-colors cursor-pointer ${
-                        selectedAnnotationId === ann.id
-                          ? 'bg-yellow-50 border-yellow-300'
-                          : 'bg-gray-50 border-gray-100'
-                      }`}
-                      onClick={() => setSelectedAnnotationId(ann.id)}
-                    >
-                      <p className="text-xs text-gray-500 italic mb-1">“{ann.text}”</p>
-                      <p className="text-sm text-gray-900">{ann.comment}</p>
-                    </div>
-                  ))}
+                  {correction.annotations.map((ann) => {
+                    const isSelected = selectedAnnotationId === ann.id;
+                    return (
+                      <button
+                        key={ann.id}
+                        type="button"
+                        onClick={() => setSelectedAnnotationId(isSelected ? null : ann.id)}
+                        className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                          isSelected
+                            ? 'bg-amber-50 border-amber-300'
+                            : 'bg-slate-50 border-slate-200/80 hover:border-slate-300'
+                        }`}
+                      >
+                        <p className="text-xs text-slate-600 italic mb-1 line-clamp-2">“{ann.text}”</p>
+                        <p className="text-sm text-slate-900 font-medium">{ann.comment}</p>
+                      </button>
+                    );
+                  })}
                 </div>
-              </div>
+              </Card>
             )}
           </div>
 
-          {/* Coluna direita: Resumo/Parecer + Plano de Reescrita + Reescrever */}
+          {/* Coluna direita: Parecer / Resumo + Plano de Reescrita + Reescrever */}
           <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24 print:hidden">
-            {essay.status === 'graded' && effectiveScores && (
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            {essay.status === 'graded' && effectiveScores && (!effectiveGradingResult || effectiveFeedback) && (
+              <Card padding="none" className="overflow-hidden">
                 {!effectiveGradingResult && (
-                  <div className="bg-indigo-600 px-4 py-8 text-center">
-                    <p className="text-indigo-100 text-sm font-medium uppercase tracking-wider mb-1">
+                  <div className="bg-indigo-600 px-5 py-7 text-center text-white">
+                    <p className="text-indigo-100 text-xs font-semibold uppercase tracking-wider mb-1">
                       Nota Final
                     </p>
-                    <p className="text-6xl font-black text-white">
+                    <p className="text-5xl font-black tracking-tight tabular-nums">
                       {correction?.totalScore ?? essay.totalScore ?? 0}
+                      <span className="text-base font-semibold text-indigo-200 ml-1">/1000</span>
                     </p>
                   </div>
                 )}
 
-                <div className="p-6">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-3 px-1">
-                    Guia rápido por competência
-                  </p>
-                  <div className="grid grid-cols-5 gap-2 mb-6">
-                    {[1, 2, 3, 4, 5].map((c) => (
-                      <button
-                        type="button"
-                        key={c}
-                        onClick={() => setSelectedComp(c)}
-                        className="bg-gray-50 rounded-xl p-2 text-center border border-gray-100 hover:bg-indigo-50 hover:border-indigo-200 transition active:scale-95 group"
-                      >
-                        <div className="text-[10px] font-bold text-gray-400 mb-1 group-hover:text-indigo-400">
-                          C{c}
-                        </div>
-                        <div className="text-sm font-bold text-gray-900 group-hover:text-indigo-600">
-                          {effectiveScores[`c${c}` as keyof Scores]}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
+                <div className="p-5 sm:p-6 space-y-5">
+                  {!effectiveGradingResult && (
+                    <div>
+                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
+                        Guia rápido por competência
+                      </p>
+                      <div className="grid grid-cols-5 gap-2">
+                        {[1, 2, 3, 4, 5].map((c) => (
+                          <button
+                            type="button"
+                            key={c}
+                            onClick={() => setSelectedComp(c)}
+                            aria-label={`Ver detalhes da Competência ${c}: ${effectiveScores[`c${c}` as keyof Scores]} pontos`}
+                            className="bg-slate-50 rounded-xl p-2 text-center border border-slate-200/80 hover:bg-indigo-50 hover:border-indigo-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                          >
+                            <div className="text-xs font-bold text-slate-500 mb-0.5">C{c}</div>
+                            <div className="text-sm font-extrabold text-slate-900 tabular-nums">
+                              {effectiveScores[`c${c}` as keyof Scores]}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {effectiveFeedback && (
                     <div>
-                      <h4 className="text-sm font-bold text-gray-900 mb-3 flex items-center">
-                        <FileText className="w-4 h-4 mr-1.5 text-indigo-500" />
+                      <h2 className="text-sm font-bold text-slate-900 mb-2.5 flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-indigo-600" aria-hidden="true" />
                         Parecer Final
-                      </h4>
-                      <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
+                      </h2>
+                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80 text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
                         {effectiveFeedback}
                       </div>
                       {correction?.correctorName && !isInstantAI && (
-                        <p className="mt-3 text-xs text-gray-400 text-right font-medium">
+                        <p className="mt-2.5 text-xs text-slate-500 text-right font-medium">
                           Corrigido por: {correction.correctorName}
                         </p>
                       )}
                     </div>
                   )}
                 </div>
-              </div>
+              </Card>
             )}
 
             {essay.status === 'graded' && (
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <div className="px-4 py-4 bg-green-50 border-b border-green-100 flex justify-between items-center">
-                  <h3 className="text-sm font-bold text-green-900 flex items-center">
-                    <ListChecks className="mr-2 h-4 w-4" />
-                    Plano de Reescrita
-                  </h3>
+              <Card padding="none" className="overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+                  <ListChecks className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+                  <h2 className="text-sm font-bold text-slate-900">Plano de Reescrita</h2>
                 </div>
 
-                <div className="p-6">
+                <div className="p-5 sm:p-6">
                   {!rewritePlan && !generatingPlan && (
-                    <div className="text-center py-2">
-                      <p className="text-sm text-gray-600 mb-4">
-                        Quer saber exatamente o que mudar para alcançar a nota máxima?
+                    <div className="space-y-4">
+                      <p className="text-sm text-slate-600 leading-relaxed">
+                        Receba um roteiro objetivo com o que ajustar em cada competência para elevar
+                        sua nota na próxima versão.
                       </p>
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        fullWidth
+                        iconLeft={<Sparkles className="w-4 h-4 text-indigo-600" />}
                         onClick={handleGenerateRewritePlan}
-                        className="w-full inline-flex justify-center items-center px-4 py-3 text-sm font-bold rounded-xl shadow-sm text-white bg-green-600 hover:bg-green-700 transition"
                       >
                         Gerar Plano com IA
-                      </button>
+                      </Button>
                     </div>
                   )}
                   {generatingPlan && (
-                    <div className="flex flex-col items-center justify-center py-6">
-                      <Loader2 className="animate-spin h-8 w-8 text-green-600 mb-3" />
-                      <p className="text-sm text-gray-500 text-center">
-                        Montando roteiro personalizado de reescrita...
-                      </p>
-                    </div>
+                    <LoadingState label="Montando roteiro personalizado de reescrita..." className="py-6" />
                   )}
                   {rewritePlan && (
-                    <div className="prose prose-sm prose-green max-w-none text-gray-800">
+                    <div className="prose prose-sm prose-slate max-w-none text-slate-800">
                       <Markdown>{rewritePlan}</Markdown>
                     </div>
                   )}
                 </div>
-              </div>
+              </Card>
             )}
 
-            <div className="pt-2">
-              <button
-                type="button"
+            {essay.status === 'graded' && (
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                iconLeft={<RefreshCw className="w-4 h-4" />}
                 onClick={() =>
                   navigate('/student/new-essay', {
                     state: { themeId: essay.themeId, rewriteOf: essay.id },
                   })
                 }
-                className="w-full inline-flex justify-center items-center px-4 py-4 text-base font-bold rounded-2xl shadow-lg text-white bg-indigo-600 hover:bg-indigo-700 transition-all"
               >
                 Reescrever esta Redação
-              </button>
-            </div>
+              </Button>
+            )}
           </div>
         </div>
-      </div>
+      </PageContainer>
 
       {/* Competency Detail Modal */}
       {selectedComp && effectiveScores && (
-        <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 print:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={modalTitleId}
+          className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 print:hidden"
+        >
           <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-xs"
+            className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"
             onClick={() => setSelectedComp(null)}
           />
-          <div className="relative bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl">
-            <div className="bg-indigo-600 p-6 text-white">
-              <div className="flex justify-between items-start mb-2">
+          <div className="relative bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
+            <div className="bg-indigo-600 p-6 text-white shrink-0">
+              <div className="flex justify-between items-start gap-3">
                 <div>
-                  <h3 className="text-2xl font-black">{COMPETENCY_DETAILS[selectedComp].title}</h3>
-                  <p className="text-indigo-100 font-medium">
+                  <h3 id={modalTitleId} className="text-xl font-bold tracking-tight">
+                    {COMPETENCY_DETAILS[selectedComp].title}
+                  </h3>
+                  <p className="text-indigo-100 text-sm font-medium mt-0.5">
                     {COMPETENCY_DETAILS[selectedComp].subtitle}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedComp(null)}
-                  aria-label="Fechar detalhes"
-                  className="bg-white/20 p-2 rounded-full hover:bg-white/30 transition"
+                  aria-label="Fechar detalhes da competência"
+                  className="bg-white/15 p-2 rounded-xl hover:bg-white/25 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
-              <div className="mt-4 flex items-baseline space-x-2">
-                <span className="text-4xl font-black">
+              <div className="mt-4 flex items-baseline gap-2">
+                <span className="text-4xl font-black tabular-nums">
                   {effectiveScores[`c${selectedComp}` as keyof Scores]}
                 </span>
-                <span className="text-indigo-200 font-bold">/ 200 pontos</span>
+                <span className="text-indigo-100 text-sm font-semibold">/ 200 pontos</span>
               </div>
             </div>
 
-            <div className="p-6 space-y-6 max-h-[60vh] overflow-y-auto">
+            <div className="p-6 space-y-5 overflow-y-auto">
               <div>
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
-                  O que é avaliado?
+                <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                  O que é avaliado
                 </h4>
-                <p className="text-gray-700 text-sm leading-relaxed">
+                <p className="text-slate-700 text-sm leading-relaxed">
                   {COMPETENCY_DETAILS[selectedComp].description}
                 </p>
               </div>
 
-              <div className="bg-indigo-50 rounded-2xl p-4 border border-indigo-100">
-                <h4 className="text-xs font-bold text-indigo-600 uppercase tracking-wider mb-3 flex items-center">
-                  <Target className="w-3.5 h-3.5 mr-1.5" />
+              <div className="bg-indigo-50 rounded-xl p-4 border border-indigo-200/80">
+                <h4 className="text-xs font-semibold text-indigo-700 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                  <Target className="w-3.5 h-3.5" aria-hidden="true" />
                   Dicas para melhorar
                 </h4>
                 <ul className="space-y-2">
                   {COMPETENCY_DETAILS[selectedComp].tips.map((tip, i) => (
-                    <li key={i} className="flex items-start text-sm text-indigo-900">
-                      <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 mt-1.5 mr-2 shrink-0" />
-                      {tip}
+                    <li key={i} className="flex items-start gap-2 text-sm text-indigo-950">
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-2 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{tip}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setSelectedComp(null)}
-                className="w-full bg-gray-900 text-white font-bold py-4 rounded-2xl hover:bg-gray-800 transition"
-              >
+              <Button variant="primary" size="lg" fullWidth onClick={() => setSelectedComp(null)}>
                 Entendi
-              </button>
+              </Button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Floating Chat Button (posicionamento seguro acima da nav mobile) */}
+      {/* Floating Chat Button (acima da nav mobile) */}
       {essay.status === 'graded' && effectiveScores && !isChatOpen && (
         <button
           type="button"
           onClick={handleOpenChat}
           aria-label="Abrir Tutor IA"
-          className="fixed bottom-20 md:bottom-6 right-6 bg-indigo-600 text-white p-4 rounded-full shadow-lg hover:bg-indigo-700 transition-transform hover:scale-105 z-50 flex items-center justify-center print:hidden"
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-5 bg-indigo-600 text-white p-3.5 rounded-2xl shadow-lg hover:bg-indigo-700 transition-colors z-[60] flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 print:hidden"
         >
-          <MessageCircle className="w-6 h-6" />
+          <MessageCircle className="w-5 h-5" aria-hidden="true" />
+          <span className="text-xs font-semibold hidden sm:inline">Tutor IA</span>
         </button>
       )}
 
       {/* Chat Window */}
       {isChatOpen && (
-        <div className="fixed bottom-0 right-0 w-full md:w-96 md:bottom-6 md:right-6 bg-white rounded-t-2xl md:rounded-2xl shadow-2xl border border-gray-200 flex flex-col z-50 h-[80vh] md:h-[500px] overflow-hidden print:hidden">
-          <div className="bg-indigo-600 px-4 py-3 flex justify-between items-center text-white">
-            <div className="flex items-center">
-              <MessageCircle className="w-5 h-5 mr-2" />
-              <h3 className="font-bold text-sm">Tutor IA</h3>
+        <div
+          role="dialog"
+          aria-label="Tutor IA"
+          className="fixed bottom-0 right-0 w-full sm:w-96 sm:bottom-6 sm:right-6 bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 flex flex-col z-[60] h-[80vh] sm:h-[520px] overflow-hidden print:hidden"
+        >
+          <div className="bg-indigo-600 px-4 py-3.5 flex justify-between items-center text-white">
+            <div className="flex items-center gap-2">
+              <MessageCircle className="w-5 h-5" aria-hidden="true" />
+              <h2 className="font-bold text-sm">Tutor IA ENEM 2025</h2>
             </div>
             <button
               type="button"
               onClick={() => setIsChatOpen(false)}
               aria-label="Fechar Tutor IA"
-              className="text-indigo-100 hover:text-white transition-colors"
+              className="p-1.5 -mr-1.5 rounded-lg text-indigo-100 hover:bg-white/15 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="flex-1 p-4 overflow-y-auto bg-gray-50 flex flex-col space-y-4">
+          <div className="flex-1 p-4 overflow-y-auto bg-slate-50 flex flex-col space-y-3">
             {chatMessages.map((msg, idx) => (
               <div
                 key={idx}
                 className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-2xl px-4 py-2 text-sm ${
+                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${
                     msg.role === 'user'
-                      ? 'bg-indigo-600 text-white rounded-br-none'
-                      : 'bg-white border border-gray-200 text-gray-800 rounded-bl-none shadow-xs'
+                      ? 'bg-indigo-600 text-white rounded-br-xs'
+                      : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs shadow-xs'
                   }`}
                 >
                   {msg.role === 'model' ? (
-                    <div className="prose prose-sm max-w-none prose-p:my-1 prose-ul:my-1">
+                    <div className="prose prose-sm prose-slate max-w-none prose-p:my-1 prose-ul:my-1">
                       <Markdown>{msg.text}</Markdown>
                     </div>
                   ) : (
@@ -723,38 +679,32 @@ export default function ViewEssay() {
             ))}
             {isChatLoading && (
               <div className="flex justify-start">
-                <div className="bg-white border border-gray-200 rounded-2xl rounded-bl-none px-4 py-3 shadow-xs flex items-center space-x-2">
-                  <div className="w-2 h-2 bg-gray-300 rounded-full animate-bounce" />
-                  <div
-                    className="w-2 h-2 bg-gray-300 rounded-full animate-bounce"
-                    style={{ animationDelay: '150ms' }}
-                  />
-                  <div
-                    className="w-2 h-2 bg-gray-300 rounded-full animate-bounce"
-                    style={{ animationDelay: '300ms' }}
-                  />
+                <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs px-3.5 py-2.5 shadow-xs flex items-center gap-2 text-xs text-slate-600">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" aria-hidden="true" />
+                  <span>Analisando dúvida...</span>
                 </div>
               </div>
             )}
           </div>
 
-          <div className="p-3 bg-white border-t border-gray-100">
-            <form onSubmit={handleSendMessage} className="flex items-center space-x-2">
+          <div className="p-3 bg-white border-t border-slate-200">
+            <form onSubmit={handleSendMessage} className="flex items-center gap-2">
               <input
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="Tire uma dúvida sobre a correção..."
-                className="flex-1 bg-gray-100 border-transparent focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 rounded-full px-4 py-2 text-sm transition-all"
+                aria-label="Mensagem para o Tutor IA"
+                className={`${inputClassName} rounded-full py-2`}
                 disabled={isChatLoading}
               />
               <button
                 type="submit"
                 disabled={!chatInput.trim() || isChatLoading}
                 aria-label="Enviar mensagem"
-                className="bg-indigo-600 text-white p-2 rounded-full hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                className="bg-indigo-600 text-white p-2.5 rounded-full hover:bg-indigo-700 disabled:opacity-50 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
               >
-                <SendIcon className="w-4 h-4" />
+                <SendIcon className="w-4 h-4" aria-hidden="true" />
               </button>
             </form>
           </div>

@@ -1,14 +1,30 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { signInWithGoogle } from '../firebase';
-import { BookOpen, PenTool, BrainCircuit, ArrowRight, AlertTriangle } from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useToast } from '../components/Toast';
+import { BrandLogo } from '../components/ui/BrandLogo';
+import { Card } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { Alert, LoadingState } from '../components/ui/States';
+
+function GoogleGlyph() {
+  return (
+    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"
+      />
+    </svg>
+  );
+}
 
 export default function Login() {
   const { currentUser, userProfile, loading, authError } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const [signingIn, setSigningIn] = useState(false);
 
   useEffect(() => {
     if (!loading && currentUser && userProfile) {
@@ -19,112 +35,98 @@ export default function Login() {
   }, [currentUser, userProfile, loading, navigate]);
 
   const handleLogin = async () => {
+    setSigningIn(true);
     try {
       await signInWithGoogle();
     } catch (error) {
       console.error(error);
       showToast('Erro ao fazer login com o Google.', 'error');
+    } finally {
+      setSigningIn(false);
     }
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="animate-pulse flex flex-col items-center">
-          <BookOpen className="h-12 w-12 text-indigo-300 mb-4" />
-          <div className="h-4 w-24 bg-indigo-200 rounded" />
-        </div>
-      </div>
-    );
+    return <LoadingState fullScreen label="Carregando sessão..." />;
   }
 
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden">
-      <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-indigo-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob" />
-      <div className="absolute top-[20%] right-[-10%] w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000" />
-      <div className="absolute bottom-[-20%] left-[20%] w-96 h-96 bg-pink-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-4000" />
+  const highlights = [
+    'Correção auditada nas 5 competências (C1–C5)',
+    'Treino instantâneo com IA ou correção humana certificada',
+    'Suporte a digitação, foto manuscrita e PDF',
+  ];
 
-      <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10">
-        <div className="flex justify-center">
-          <Link
-            to="/"
-            className="bg-indigo-600 p-3 rounded-2xl shadow-lg shadow-indigo-200 hover:scale-105 transition-transform"
-          >
-            <BookOpen size={40} className="text-white" />
-          </Link>
+  return (
+    <main className="min-h-screen bg-slate-50 flex flex-col justify-center px-4 py-12 sm:px-6 lg:px-8">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
+        <div className="flex justify-center mb-5">
+          <BrandLogo to="/" size="lg" showWordmark={false} />
         </div>
-        <h2 className="mt-6 text-center text-4xl font-extrabold text-gray-900 tracking-tight">
-          Enem AI
-        </h2>
-        <p className="mt-2 text-center text-base text-gray-600 max-w-sm mx-auto">
-          A plataforma de correção de redação que une o motor oficial INEP 2025 à precisão humana.
+        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+          Entrar no Enem AI
+        </h1>
+        <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-sm mx-auto">
+          Acesse a plataforma de correção que une a matriz INEP 2025 à precisão humana.
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md relative z-10">
-        <div className="bg-white/80 backdrop-blur-xl py-8 px-4 shadow-xl shadow-slate-200/50 sm:rounded-3xl sm:px-10 border border-white/50">
-          <div className="space-y-6">
-            {authError && (
-              <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-medium">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
-                <span>{authError}</span>
-              </div>
-            )}
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+        <Card padding="lg" className="shadow-sm space-y-6">
+          {authError && <Alert variant="error">{authError}</Alert>}
 
-            <div>
-              <button
-                type="button"
-                onClick={handleLogin}
-                className="w-full flex justify-center items-center py-3.5 px-4 border border-transparent rounded-xl shadow-sm text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all active:scale-[0.98]"
-              >
-                Entrar com Google
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </button>
-            </div>
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            loading={signingIn}
+            onClick={handleLogin}
+            iconLeft={<GoogleGlyph />}
+            iconRight={<ArrowRight className="w-4 h-4" />}
+          >
+            {signingIn ? 'Conectando...' : 'Entrar com Google'}
+          </Button>
 
-            <div className="mt-8">
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-200" />
-                </div>
-                <div className="relative flex justify-center text-sm">
-                  <span className="px-4 bg-white/80 text-gray-500 font-medium">
-                    Recursos da plataforma
-                  </span>
-                </div>
-              </div>
+          <div className="border-t border-slate-200/80 pt-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
+              O que você encontra na plataforma
+            </p>
+            <ul className="space-y-2.5">
+              {highlights.map((item) => (
+                <li key={item} className="flex items-start gap-2.5 text-sm text-slate-700">
+                  <CheckCircle2
+                    className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-              <div className="mt-6 grid grid-cols-1 gap-4">
-                <div className="flex items-center p-3 bg-slate-50/50 rounded-xl border border-slate-100">
-                  <div className="bg-indigo-100 p-2 rounded-lg mr-3">
-                    <PenTool className="h-5 w-5 text-indigo-600" />
-                  </div>
-                  <span className="text-sm font-medium text-gray-700">
-                    Correção detalhada por competência (C1–C5)
-                  </span>
-                </div>
-                <div className="flex items-center p-3 bg-purple-100/50 rounded-xl border border-purple-100">
-                  <div className="bg-purple-100 p-2 rounded-lg mr-3">
-                    <BrainCircuit className="h-5 w-5 text-purple-600" />
-                  </div>
-                  <span className="text-sm font-medium text-gray-700">
-                    Treino instantâneo com IA ou revisão humana
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-6 text-center">
+          <div className="border-t border-slate-200/80 pt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <Link
+              to="/"
+              className="font-semibold text-indigo-600 hover:text-indigo-700 rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              Voltar ao início
+            </Link>
+            <div className="flex items-center gap-3">
               <Link
-                to="/"
-                className="text-sm font-medium text-indigo-600 hover:text-indigo-500 transition-colors"
+                to="/termos"
+                className="hover:text-slate-900 rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                Voltar para a página inicial
+                Termos
+              </Link>
+              <Link
+                to="/privacidade"
+                className="hover:text-slate-900 rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                Privacidade
               </Link>
             </div>
           </div>
-        </div>
+        </Card>
       </div>
-    </div>
+    </main>
   );
 }

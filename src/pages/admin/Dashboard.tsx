@@ -1,7 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { Users, FileText, CheckCircle, TrendingUp, Loader2, BookOpen, Plus } from 'lucide-react';
+import {
+  Users,
+  FileText,
+  CheckCircle2,
+  TrendingUp,
+  BarChart3,
+  Target,
+  BookOpen,
+  Plus,
+} from 'lucide-react';
 import {
   XAxis,
   YAxis,
@@ -13,10 +22,18 @@ import {
   RadarChart,
   PolarGrid,
   PolarAngleAxis,
+  PolarRadiusAxis,
   Radar,
 } from 'recharts';
 import { Link } from 'react-router-dom';
 import { useToast } from '../../components/Toast';
+import { buttonStyles } from '../../lib/design/styles';
+import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { StatCard } from '../../components/ui/StatCard';
+import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { Avatar } from '../../components/ui/Avatar';
+import { EmptyState, LoadingState } from '../../components/ui/States';
 
 export default function AdminDashboard() {
   const { showToast } = useToast();
@@ -29,8 +46,12 @@ export default function AdminDashboard() {
     avgScore: 0,
   });
 
-  const [volumeData, setVolumeData] = useState<Array<{ date: string; enviadas: number; corrigidas: number }>>([]);
-  const [competencyData, setCompetencyData] = useState<Array<{ subject: string; media: number }>>([]);
+  const [volumeData, setVolumeData] = useState<
+    Array<{ date: string; enviadas: number; corrigidas: number }>
+  >([]);
+  const [competencyData, setCompetencyData] = useState<
+    Array<{ subject: string; media: number }>
+  >([]);
   const [correctorStats, setCorrectorStats] = useState<
     Array<{ name: string; count: number; avgScore: number }>
   >([]);
@@ -84,7 +105,10 @@ export default function AdminDashboard() {
 
         let totalScoreSum = 0;
         const compSum = { c1: 0, c2: 0, c3: 0, c4: 0, c5: 0 };
-        const correctorMap: Record<string, { name: string; count: number; totalScoreGiven: number }> = {};
+        const correctorMap: Record<
+          string,
+          { name: string; count: number; totalScoreGiven: number }
+        > = {};
 
         correctionsSnap.forEach((docSnap) => {
           const data = docSnap.data();
@@ -169,214 +193,230 @@ export default function AdminDashboard() {
     fetchData();
   }, [showToast]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin h-8 w-8 text-indigo-600" />
-      </div>
-    );
-  }
-
   return (
-    <div className="pb-12">
-      <div className="relative bg-indigo-900 pt-12 pb-24 px-6 overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none opacity-20">
-          <div className="absolute -top-24 -left-24 w-96 h-96 bg-indigo-500 rounded-full blur-3xl" />
-          <div className="absolute top-1/2 -right-24 w-64 h-64 bg-purple-500 rounded-full blur-3xl" />
-        </div>
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <h1 className="text-3xl md:text-4xl font-black text-white mb-2 tracking-tight">
-              Painel de Gestão
-            </h1>
-            <p className="text-indigo-100 font-medium max-w-md">
-              Visão geral da operação pedagógica e desempenho da plataforma.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              to="/admin/themes"
-              className="bg-white/10 hover:bg-white/20 text-white px-5 py-2.5 rounded-2xl font-black text-sm transition-all backdrop-blur-md flex items-center"
-            >
-              <BookOpen className="w-4 h-4 mr-2" />
+    <div>
+      <PageHeader
+        title="Painel de Gestão"
+        subtitle="Visão geral da operação pedagógica e desempenho da plataforma."
+        sticky={false}
+        actions={
+          <>
+            <Link to="/admin/themes" className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+              <BookOpen className="w-4 h-4" aria-hidden="true" />
               Gerenciar Temas
             </Link>
             <Link
               to="/admin/themes?new=1"
-              className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-2xl font-black text-sm transition-all shadow-lg shadow-indigo-900/20 flex items-center"
+              className={buttonStyles({ variant: 'primary', size: 'sm' })}
             >
-              <Plus className="w-4 h-4 mr-2" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
               Novo Tema
             </Link>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      <div className="px-6 -mt-12 relative z-20">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-3xl p-6 shadow-xl shadow-indigo-900/5 border border-indigo-50 flex items-center space-x-4">
-            <div className="bg-blue-100 p-3 rounded-2xl">
-              <Users className="w-6 h-6 text-blue-600" />
+      <PageContainer className="space-y-6">
+        {loading ? (
+          <LoadingState label="Carregando métricas da operação..." />
+        ) : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <StatCard
+                label="Alunos"
+                value={stats.students}
+                tone="sky"
+                icon={<Users className="w-5 h-5" />}
+              />
+              <StatCard
+                label="Enviadas"
+                value={stats.totalEssays}
+                tone="indigo"
+                icon={<FileText className="w-5 h-5" />}
+              />
+              <StatCard
+                label="Corrigidas"
+                value={stats.gradedEssays}
+                tone="emerald"
+                icon={<CheckCircle2 className="w-5 h-5" />}
+              />
+              <StatCard
+                label="Média Geral"
+                value={stats.avgScore || '—'}
+                tone="amber"
+                icon={<TrendingUp className="w-5 h-5" />}
+              />
             </div>
-            <div>
-              <p className="text-2xl font-black text-gray-900">{stats.students}</p>
-              <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Alunos</p>
-            </div>
-          </div>
 
-          <div className="bg-white rounded-3xl p-6 shadow-xl shadow-indigo-900/5 border border-indigo-50 flex items-center space-x-4">
-            <div className="bg-indigo-100 p-3 rounded-2xl">
-              <FileText className="w-6 h-6 text-indigo-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-black text-gray-900">{stats.totalEssays}</p>
-              <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Enviadas</p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-3xl p-6 shadow-xl shadow-indigo-900/5 border border-indigo-50 flex items-center space-x-4">
-            <div className="bg-green-100 p-3 rounded-2xl">
-              <CheckCircle className="w-6 h-6 text-green-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-black text-gray-900">{stats.gradedEssays}</p>
-              <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Corrigidas</p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-3xl p-6 shadow-xl shadow-indigo-900/5 border border-indigo-50 flex items-center space-x-4">
-            <div className="bg-yellow-100 p-3 rounded-2xl">
-              <TrendingUp className="w-6 h-6 text-yellow-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-black text-gray-900">{stats.avgScore}</p>
-              <p className="text-xs font-black text-gray-400 uppercase tracking-wider">Média Geral</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="px-6 mt-12 grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100">
-          <h3 className="text-lg font-black text-gray-900 mb-6 flex items-center">
-            <TrendingUp className="w-5 h-5 mr-2 text-indigo-600" />
-            Volume Operacional
-          </h3>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={volumeData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
-                <XAxis
-                  dataKey="date"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 10, fill: '#9ca3af', fontWeight: 700 }}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 10, fill: '#9ca3af', fontWeight: 700 }}
-                />
-                <Tooltip
-                  cursor={{ fill: '#f9fafb' }}
-                  contentStyle={{
-                    borderRadius: '16px',
-                    border: 'none',
-                    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
-                  }}
-                />
-                <Bar dataKey="enviadas" name="Enviadas" fill="#818cf8" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="corrigidas" name="Corrigidas" fill="#34d399" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100">
-          <h3 className="text-lg font-black text-gray-900 mb-6 flex items-center">
-            <TrendingUp className="w-5 h-5 mr-2 text-indigo-600" />
-            Desempenho por Competência
-          </h3>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart cx="50%" cy="50%" outerRadius="80%" data={competencyData}>
-                <PolarGrid stroke="#e5e7eb" />
-                <PolarAngleAxis
-                  dataKey="subject"
-                  tick={{ fill: '#4b5563', fontSize: 10, fontWeight: 700 }}
-                />
-                <Radar name="Média" dataKey="media" stroke="#4f46e5" fill="#4f46e5" fillOpacity={0.5} />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: '16px',
-                    border: 'none',
-                    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
-                  }}
-                />
-              </RadarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      <div className="px-6 mt-6">
-        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-          <div className="px-8 py-6 border-b border-gray-50 flex items-center justify-between">
-            <h3 className="text-lg font-black text-gray-900">Produtividade dos Corretores</h3>
-            <Link to="/admin/users" className="text-xs font-bold text-indigo-600 hover:underline">
-              Gerenciar equipe
-            </Link>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-gray-50/50">
-                  <th className="px-8 py-4 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                    Corretor
-                  </th>
-                  <th className="px-8 py-4 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                    Corrigidas
-                  </th>
-                  <th className="px-8 py-4 text-left text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                    Média Atribuída
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {correctorStats.length === 0 ? (
-                  <tr>
-                    <td colSpan={3} className="px-8 py-8 text-center text-sm text-gray-500">
-                      Nenhuma correção humana registrada ainda.
-                    </td>
-                  </tr>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card padding="md">
+                <div className="mb-5">
+                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                    Volume Operacional
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Envios e correções nos últimos 14 dias ativos.
+                  </p>
+                </div>
+                {volumeData.length === 0 ? (
+                  <EmptyState
+                    icon={<BarChart3 className="w-5 h-5" />}
+                    title="Sem movimentação registrada"
+                    description="Os gráficos aparecerão após os primeiros envios."
+                  />
                 ) : (
-                  correctorStats.map((c, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
-                      <td className="px-8 py-4">
-                        <div className="flex items-center space-x-3">
-                          <div className="bg-indigo-100 w-8 h-8 rounded-full flex items-center justify-center">
-                            <span className="text-xs font-black text-indigo-600">
-                              {c.name.charAt(0)}
-                            </span>
-                          </div>
-                          <span className="text-sm font-bold text-gray-900">{c.name}</span>
-                        </div>
-                      </td>
-                      <td className="px-8 py-4">
-                        <span className="bg-green-100 text-green-700 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">
-                          {c.count}
-                        </span>
-                      </td>
-                      <td className="px-8 py-4 text-sm font-bold text-gray-500">{c.avgScore}</td>
-                    </tr>
-                  ))
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={volumeData}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                        <XAxis
+                          dataKey="date"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
+                        />
+                        <YAxis
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
+                        />
+                        <Tooltip
+                          cursor={{ fill: '#f8fafc' }}
+                          contentStyle={{
+                            borderRadius: '12px',
+                            border: '1px solid #e2e8f0',
+                            boxShadow: '0 4px 12px -2px rgb(15 23 42 / 0.08)',
+                          }}
+                        />
+                        <Bar dataKey="enviadas" name="Enviadas" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+                        <Bar
+                          dataKey="corrigidas"
+                          name="Corrigidas"
+                          fill="#10b981"
+                          radius={[4, 4, 0, 0]}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
                 )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+              </Card>
+
+              <Card padding="md">
+                <div className="mb-5">
+                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <Target className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                    Desempenho por Competência
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Média institucional nas 5 competências (escala 0–200).
+                  </p>
+                </div>
+                {competencyData.every((c) => c.media === 0) ? (
+                  <EmptyState
+                    icon={<Target className="w-5 h-5" />}
+                    title="Sem correções avaliadas"
+                    description="As médias por competência aparecerão após a primeira correção."
+                  />
+                ) : (
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <RadarChart cx="50%" cy="50%" outerRadius="72%" data={competencyData}>
+                        <PolarGrid stroke="#e2e8f0" />
+                        <PolarAngleAxis
+                          dataKey="subject"
+                          tick={{ fill: '#475569', fontSize: 11, fontWeight: 600 }}
+                        />
+                        <PolarRadiusAxis
+                          angle={30}
+                          domain={[0, 200]}
+                          tick={{ fontSize: 10, fill: '#64748b' }}
+                          tickCount={6}
+                        />
+                        <Radar
+                          name="Média"
+                          dataKey="media"
+                          stroke="#4f46e5"
+                          fill="#4f46e5"
+                          fillOpacity={0.35}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            borderRadius: '12px',
+                            border: '1px solid #e2e8f0',
+                            boxShadow: '0 4px 12px -2px rgb(15 23 42 / 0.08)',
+                          }}
+                        />
+                      </RadarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </Card>
+            </div>
+
+            <Card padding="none" className="overflow-hidden">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                <h2 className="text-base font-bold text-slate-900">
+                  Produtividade dos Corretores
+                </h2>
+                <Link
+                  to="/admin/users"
+                  className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline rounded px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  Gerenciar equipe
+                </Link>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-slate-50/90 border-b border-slate-200/80">
+                      <th className="px-4 sm:px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Corretor
+                      </th>
+                      <th className="px-4 sm:px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Corrigidas
+                      </th>
+                      <th className="px-4 sm:px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        Média Atribuída
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {correctorStats.length === 0 ? (
+                      <tr>
+                        <td colSpan={3} className="px-6 py-10 text-center text-sm text-slate-500">
+                          Nenhuma correção humana registrada ainda.
+                        </td>
+                      </tr>
+                    ) : (
+                      correctorStats.map((c, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="px-4 sm:px-6 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <Avatar name={c.name} size="sm" />
+                              <span className="text-sm font-semibold text-slate-900">
+                                {c.name}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-4 sm:px-6 py-3.5">
+                            <Badge tone="emerald" className="tabular-nums">
+                              {c.count}
+                            </Badge>
+                          </td>
+                          <td className="px-4 sm:px-6 py-3.5 text-sm font-semibold text-slate-700 tabular-nums">
+                            {c.avgScore}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </>
+        )}
+      </PageContainer>
     </div>
   );
 }

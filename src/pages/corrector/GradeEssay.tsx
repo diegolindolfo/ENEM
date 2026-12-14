@@ -1,39 +1,59 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useId } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { doc, getDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
 import { preGradeEssay, verifyRepertoire, generateQuickComment } from '../../services/ai';
 import { sendEmailNotification } from '../../services/email';
-import type { Annotation, Essay, RepertoireSource, Scores } from '../../types';
+import type { Annotation, Essay, EssayStatus, RepertoireSource, Scores } from '../../types';
 import type { GradingResult } from '../../lib/enem/rubricTypes';
 import { generateId } from '../../lib/enem/mediaUtils';
 import {
-  ArrowLeft,
   BrainCircuit,
   Save,
-  Loader2,
   Search,
   MessageSquarePlus,
   Copy,
   MessageSquare,
   ExternalLink,
+  FileText,
+  Sparkles,
+  Trash2,
 } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { useToast } from '../../components/Toast';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { EssayMirror } from '../../components/EssayMirror';
+import { COMPETENCIES, ESSAY_STATUS_META } from '../../lib/design/tokens';
+import {
+  buttonStyles,
+  inputClassName,
+  selectClassName,
+  textareaClassName,
+} from '../../lib/design/styles';
+import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { EmptyState, LoadingState } from '../../components/ui/States';
+import { AnnotatedEssayText } from '../../components/ui/AnnotatedEssayText';
+import { Field } from '../../components/ui/FormField';
+
+type WorkspaceTab = 'text' | 'ai' | 'facts';
 
 export default function GradeEssay() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { userProfile } = useAuth();
   const { showToast } = useToast();
+  const feedbackFieldId = useId();
+  const scoreSelectBaseId = useId();
 
   const [essay, setEssay] = useState<Essay | null>(null);
   const [themePrompt, setThemePrompt] = useState('');
   const [motivatingTexts, setMotivatingTexts] = useState('');
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('text');
 
   const [gradingResult, setGradingResult] = useState<GradingResult | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
@@ -125,6 +145,7 @@ export default function GradeEssay() {
   const handleRunAI = async () => {
     if (!essay) return;
     setAnalyzing(true);
+    setActiveTab('ai');
     try {
       const evalRes = await preGradeEssay(
         essay.text,
@@ -142,7 +163,10 @@ export default function GradeEssay() {
         gradingResult: cleanGradingResult,
         status: essay.status === 'graded' ? 'graded' : 'grading',
       });
-      showToast('Pré-correção ENEM 2025 concluída! Clique em "Aplicar notas" se desejar adotá-las.', 'success');
+      showToast(
+        'Pré-correção ENEM 2025 concluída! Clique em "Aplicar notas" se desejar adotá-las.',
+        'success'
+      );
     } catch (error) {
       console.error('AI Analysis failed:', error);
       showToast(
@@ -163,6 +187,7 @@ export default function GradeEssay() {
   const handleVerifyRepertoire = async () => {
     if (!essay) return;
     setCheckingRepertoire(true);
+    setActiveTab('facts');
     try {
       const { result, sources } = await verifyRepertoire(essay.text);
       setRepertoireCheck(result || 'Nenhum resultado retornado.');
@@ -218,7 +243,10 @@ export default function GradeEssay() {
       return;
     }
 
-    if (!textRef.current.contains(selection.anchorNode) || !textRef.current.contains(selection.focusNode)) {
+    if (
+      !textRef.current.contains(selection.anchorNode) ||
+      !textRef.current.contains(selection.focusNode)
+    ) {
       return;
     }
 
@@ -237,61 +265,23 @@ export default function GradeEssay() {
       if (selectedText.trim().length > 0 && end > start) {
         const rect = range.getBoundingClientRect();
         const containerRect = textRef.current.getBoundingClientRect();
+        const rawLeft = rect.left - containerRect.left + rect.width / 2;
+        const clampedLeft = Math.min(
+          Math.max(120, rawLeft),
+          Math.max(120, containerRect.width - 120)
+        );
 
         setSelectionRange({
           start,
           end,
           text: selectedText,
-          top: Math.max(8, rect.top - containerRect.top),
-          left: Math.min(Math.max(80, rect.left - containerRect.left + rect.width / 2), containerRect.width - 80),
+          top: Math.max(40, rect.top - containerRect.top),
+          left: clampedLeft,
         });
       }
     } catch (e) {
       console.error('Error getting selection:', e);
     }
-  };
-
-  const renderAnnotatedText = () => {
-    if (!essay?.text) return null;
-    if (annotations.length === 0) return essay.text;
-
-    const sorted = [...annotations]
-      .filter((a) => typeof a.start === 'number' && typeof a.end === 'number' && a.end > a.start)
-      .sort((a, b) => a.start - b.start);
-
-    const elements: React.ReactNode[] = [];
-    let lastIndex = 0;
-
-    sorted.forEach((ann, i) => {
-      const start = Math.max(ann.start, lastIndex);
-      const end = Math.min(ann.end, essay.text.length);
-      if (start >= end) return;
-
-      if (start > lastIndex) {
-        elements.push(<span key={`text-${i}`}>{essay.text.slice(lastIndex, start)}</span>);
-      }
-      const isSelected = selectedAnnotationId === ann.id;
-      elements.push(
-        <span
-          key={`ann-${ann.id}`}
-          onClick={() => setSelectedAnnotationId(isSelected ? null : ann.id)}
-          className={`cursor-pointer rounded px-0.5 transition-colors ${
-            isSelected
-              ? 'bg-yellow-300 border-b-2 border-yellow-500'
-              : 'bg-yellow-100 hover:bg-yellow-200 border-b border-yellow-300'
-          }`}
-        >
-          {essay.text.slice(start, end)}
-        </span>
-      );
-      lastIndex = end;
-    });
-
-    if (lastIndex < essay.text.length) {
-      elements.push(<span key="text-last">{essay.text.slice(lastIndex)}</span>);
-    }
-
-    return elements;
   };
 
   const handleSaveDraft = async () => {
@@ -304,7 +294,7 @@ export default function GradeEssay() {
         draftAnnotations: annotations,
         status: essay.status === 'graded' ? 'graded' : 'grading',
       });
-      showToast('Rascunho salvo com sucesso!', 'success');
+      showToast('Rascunho da correção salvo com sucesso.', 'info');
     } catch (error) {
       console.error('Error saving draft:', error);
       showToast('Erro ao salvar rascunho.', 'error');
@@ -409,358 +399,467 @@ export default function GradeEssay() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin h-8 w-8 text-indigo-600" />
-      </div>
-    );
+    return <LoadingState label="Carregando redação para correção..." />;
   }
 
   if (!essay) {
     return (
-      <div className="min-h-screen flex items-center justify-center">Redação não encontrada.</div>
+      <PageContainer>
+        <EmptyState
+          icon={<FileText className="w-6 h-6" />}
+          title="Redação não encontrada"
+          description="Este envio pode ter sido removido ou não está mais disponível."
+          action={
+            <Link to="/corrector" className={buttonStyles({ variant: 'primary' })}>
+              Voltar para a Fila
+            </Link>
+          }
+        />
+      </PageContainer>
     );
   }
 
   const totalScore = scores.c1 + scores.c2 + scores.c3 + scores.c4 + scores.c5;
+  const statusMeta =
+    ESSAY_STATUS_META[essay.status as EssayStatus] || ESSAY_STATUS_META.pending;
 
   return (
-    <div className="min-h-screen bg-gray-50 py-6 sm:py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-wrap justify-between items-center gap-4">
-          <Link to="/corrector" className="flex items-center text-indigo-600 hover:text-indigo-800 font-semibold text-sm">
-            <ArrowLeft className="h-4 w-4 mr-1" />
-            Voltar para a Fila
-          </Link>
-          <div className="flex flex-wrap gap-2.5">
-            <button
-              type="button"
-              onClick={() => setConfirmReviewOpen(true)}
+    <div>
+      <PageHeader
+        wide
+        title={essay.themeTitle || 'Avaliação de Redação'}
+        subtitle={`Aluno: ${essay.studentName || 'Aluno'}`}
+        backTo="/corrector"
+        backLabel="Voltar para a fila de correção"
+        badge={
+          <Badge tone={statusMeta.badgeTone} size="md" dot>
+            {statusMeta.label}
+          </Badge>
+        }
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="text-rose-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200"
               disabled={flaggingReview || saving || savingDraft}
-              className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-semibold rounded-xl shadow-xs text-red-700 bg-white hover:bg-red-50 disabled:opacity-50"
+              onClick={() => setConfirmReviewOpen(true)}
             >
               Sinalizar Revisão
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={savingDraft}
+              disabled={saving || flaggingReview}
               onClick={handleSaveDraft}
-              disabled={savingDraft || saving || flaggingReview}
-              className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-semibold rounded-xl shadow-xs text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
             >
-              {savingDraft ? <Loader2 className="animate-spin h-4 w-4 mr-1.5" /> : null}
               Salvar Rascunho
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              loading={saving}
+              disabled={savingDraft || flaggingReview}
+              iconLeft={<Save className="w-4 h-4" />}
               onClick={handleSaveCorrection}
-              disabled={saving || savingDraft || flaggingReview}
-              className="inline-flex items-center px-4 py-2 text-sm font-bold rounded-xl shadow-sm text-white bg-green-600 hover:bg-green-700 disabled:opacity-50"
             >
-              {saving ? (
-                <Loader2 className="animate-spin mr-2 h-4 w-4" />
-              ) : (
-                <Save className="mr-2 h-4 w-4" />
-              )}
               Finalizar Correção
-            </button>
-          </div>
-        </div>
+            </Button>
+          </>
+        }
+      />
 
+      <PageContainer wide>
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-          {/* Coluna esquerda: texto do aluno + ferramentas rápidas */}
-          <div className="xl:col-span-7 flex flex-col space-y-6">
-            <div className="bg-white shadow-sm border border-gray-100 rounded-2xl flex flex-col min-h-[420px] lg:h-[calc(100vh-14rem)]">
-              <div className="px-4 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl flex justify-between items-center gap-3">
-                <div className="min-w-0">
-                  <h3 className="text-base font-bold text-gray-900 truncate">{essay.themeTitle}</h3>
-                  <p className="text-xs text-gray-500">Aluno: {essay.studentName}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleVerifyRepertoire}
-                  disabled={checkingRepertoire}
-                  className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-semibold rounded-lg shadow-xs text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 shrink-0"
-                  title="Verificar fatos e citações na web"
+          {/* Coluna esquerda: Workspace com abas (Texto & Anotações | Assistente IA | Checagem) + Comentário Rápido */}
+          <div className="xl:col-span-7 space-y-6">
+            <Card padding="none" className="overflow-hidden">
+              <div className="px-4 sm:px-5 py-3 border-b border-slate-200/80 bg-slate-50/90 flex flex-wrap items-center justify-between gap-3">
+                <div
+                  role="tablist"
+                  aria-label="Ferramentas de análise da redação"
+                  className="inline-flex p-1 bg-slate-200/70 rounded-xl text-xs font-semibold"
                 >
-                  {checkingRepertoire ? (
-                    <Loader2 className="animate-spin h-4 w-4 mr-1" />
-                  ) : (
-                    <Search className="h-4 w-4 mr-1" />
-                  )}
-                  Checar Fatos
-                </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'text'}
+                    onClick={() => setActiveTab('text')}
+                    className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                      activeTab === 'text'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Texto ({annotations.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'ai'}
+                    onClick={() => setActiveTab('ai')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                      activeTab === 'ai'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <BrainCircuit className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
+                    Pré-correção IA
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'facts'}
+                    onClick={() => setActiveTab('facts')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                      activeTab === 'facts'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Search className="w-3.5 h-3.5 text-sky-600" aria-hidden="true" />
+                    Checagem
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={checkingRepertoire}
+                    iconLeft={<Search className="w-3.5 h-3.5" />}
+                    onClick={handleVerifyRepertoire}
+                    title="Verificar fatos e citações na web"
+                  >
+                    Checar Fatos
+                  </Button>
+                  <Button
+                    variant="subtle"
+                    size="sm"
+                    loading={analyzing}
+                    iconLeft={<Sparkles className="w-3.5 h-3.5" />}
+                    onClick={handleRunAI}
+                  >
+                    {gradingResult ? 'Reavaliar IA' : 'Pré-corrigir IA'}
+                  </Button>
+                </div>
               </div>
 
-              <div className="p-6 overflow-y-auto flex-1">
-                {/* Container relativo externo para popups sem poluir textRef.current */}
-                <div className="relative">
-                  <div
-                    ref={textRef}
-                    onMouseUp={handleMouseUp}
-                    className="prose max-w-none text-gray-800 whitespace-pre-wrap leading-relaxed font-serif text-[17px]"
-                  >
-                    {renderAnnotatedText()}
-                  </div>
+              {activeTab === 'text' && (
+                <div className="p-5 sm:p-6 space-y-6">
+                  <p className="text-xs text-slate-500">
+                    Selecione qualquer trecho do texto com o cursor para adicionar um comentário
+                    inline.
+                  </p>
 
-                  {selectionRange && !showAnnotationInput && (
-                    <div
-                      className="absolute z-10 transform -translate-x-1/2 -translate-y-full pb-2"
-                      style={{ top: selectionRange.top, left: selectionRange.left }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setShowAnnotationInput(true)}
-                        className="bg-gray-900 text-white px-3 py-1.5 rounded-lg shadow-lg text-xs font-semibold flex items-center hover:bg-gray-800"
+                  <div className="relative">
+                    <AnnotatedEssayText
+                      text={essay.text}
+                      annotations={annotations}
+                      selectedAnnotationId={selectedAnnotationId}
+                      onSelectAnnotation={setSelectedAnnotationId}
+                      containerRef={textRef}
+                      onMouseUp={handleMouseUp}
+                    />
+
+                    {selectionRange && !showAnnotationInput && (
+                      <div
+                        className="absolute z-20 -translate-x-1/2 -translate-y-full pb-2"
+                        style={{ top: selectionRange.top, left: selectionRange.left }}
                       >
-                        <MessageSquare className="w-3 h-3 mr-1.5" />
-                        Comentar
-                      </button>
-                    </div>
-                  )}
-
-                  {showAnnotationInput && selectionRange && (
-                    <div
-                      className="absolute z-20 w-72 bg-white rounded-xl shadow-xl border border-gray-200 p-3 transform -translate-x-1/2 mt-2"
-                      style={{ top: selectionRange.top + 20, left: selectionRange.left }}
-                    >
-                      <textarea
-                        autoFocus
-                        value={newAnnotationComment}
-                        onChange={(e) => setNewAnnotationComment(e.target.value)}
-                        placeholder="Digite seu comentário..."
-                        className="w-full text-sm border border-gray-300 rounded-lg p-2 focus:ring-indigo-500 focus:border-indigo-500 mb-2"
-                        rows={3}
-                      />
-                      <div className="flex justify-end space-x-2">
                         <button
                           type="button"
-                          onClick={() => {
-                            setShowAnnotationInput(false);
-                            setSelectionRange(null);
-                            setNewAnnotationComment('');
-                            window.getSelection()?.removeAllRanges();
-                          }}
-                          className="px-2.5 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-lg"
+                          onClick={() => setShowAnnotationInput(true)}
+                          className="bg-slate-900 text-white px-3 py-1.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                         >
-                          Cancelar
+                          <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                          Comentar trecho
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!newAnnotationComment.trim()) return;
-                            const newAnn: Annotation = {
-                              id: generateId(),
-                              start: selectionRange.start,
-                              end: selectionRange.end,
-                              text: selectionRange.text,
-                              comment: newAnnotationComment.trim(),
-                            };
-                            setAnnotations((prev) => [...prev, newAnn]);
-                            setShowAnnotationInput(false);
-                            setSelectionRange(null);
-                            setNewAnnotationComment('');
-                            window.getSelection()?.removeAllRanges();
-                          }}
-                          className="px-3 py-1 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg"
-                        >
-                          Salvar
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {annotations.length > 0 && (
-                  <div className="mt-8 border-t border-gray-200 pt-6">
-                    <h4 className="text-sm font-semibold text-gray-900 mb-4 flex items-center">
-                      <MessageSquare className="h-4 w-4 mr-2 text-indigo-500" />
-                      Comentários Inline ({annotations.length})
-                    </h4>
-                    <div className="space-y-3">
-                      {annotations.map((ann) => (
-                        <div
-                          key={ann.id}
-                          className={`p-3 rounded-xl border cursor-pointer transition-colors ${
-                            selectedAnnotationId === ann.id
-                              ? 'bg-yellow-50 border-yellow-300'
-                              : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
-                          }`}
-                          onClick={() => setSelectedAnnotationId(ann.id)}
-                        >
-                          <p className="text-xs text-gray-500 italic mb-1">“{ann.text}”</p>
-                          <p className="text-sm text-gray-900">{ann.comment}</p>
-                          <div className="mt-2 flex justify-end">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setAnnotations((prev) => prev.filter((a) => a.id !== ann.id));
-                                if (selectedAnnotationId === ann.id) setSelectedAnnotationId(null);
-                              }}
-                              className="text-xs text-red-600 hover:text-red-800 font-semibold"
-                            >
-                              Remover
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {repertoireCheck && (
-                  <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-xl">
-                    <h4 className="text-sm font-semibold text-blue-900 mb-2 flex items-center">
-                      <Search className="h-4 w-4 mr-1.5" /> Resultado da Checagem de Fatos
-                    </h4>
-                    <div className="text-sm text-blue-900 prose prose-sm max-w-none">
-                      <Markdown>{repertoireCheck}</Markdown>
-                    </div>
-                    {repertoireSources.length > 0 && (
-                      <div className="mt-3 pt-3 border-t border-blue-200/80 space-y-1">
-                        <p className="text-xs font-bold text-blue-800 uppercase">Fontes consultadas:</p>
-                        <ul className="space-y-1">
-                          {repertoireSources.map((src, i) => (
-                            <li key={i}>
-                              <a
-                                href={src.uri}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center text-xs text-blue-700 hover:underline break-all"
-                              >
-                                <ExternalLink className="w-3 h-3 mr-1 shrink-0" />
-                                {src.title || src.uri}
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
                       </div>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRepertoireCheck('');
-                        setRepertoireSources([]);
-                      }}
-                      className="mt-3 text-xs font-bold text-blue-700 hover:underline"
-                    >
-                      Fechar
-                    </button>
+
+                    {showAnnotationInput && selectionRange && (
+                      <div
+                        className="absolute z-30 w-64 sm:w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3.5 -translate-x-1/2 mt-2"
+                        style={{ top: selectionRange.top + 12, left: selectionRange.left }}
+                      >
+                        <textarea
+                          autoFocus
+                          value={newAnnotationComment}
+                          onChange={(e) => setNewAnnotationComment(e.target.value)}
+                          placeholder="Digite seu comentário pedagógico..."
+                          aria-label="Comentário para o trecho selecionado"
+                          className={`${textareaClassName} text-xs mb-2.5`}
+                          rows={3}
+                        />
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setShowAnnotationInput(false);
+                              setSelectionRange(null);
+                              setNewAnnotationComment('');
+                              window.getSelection()?.removeAllRanges();
+                            }}
+                          >
+                            Cancelar
+                          </Button>
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() => {
+                              if (!newAnnotationComment.trim()) return;
+                              const newAnn: Annotation = {
+                                id: generateId(),
+                                start: selectionRange.start,
+                                end: selectionRange.end,
+                                text: selectionRange.text,
+                                comment: newAnnotationComment.trim(),
+                              };
+                              setAnnotations((prev) => [...prev, newAnn]);
+                              setShowAnnotationInput(false);
+                              setSelectionRange(null);
+                              setNewAnnotationComment('');
+                              window.getSelection()?.removeAllRanges();
+                            }}
+                          >
+                            Salvar
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            </div>
+
+                  {annotations.length > 0 && (
+                    <div className="pt-5 border-t border-slate-200/80 space-y-3">
+                      <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <MessageSquare className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+                        Comentários Inline ({annotations.length})
+                      </h2>
+                      <div className="space-y-2.5">
+                        {annotations.map((ann) => {
+                          const isSelected = selectedAnnotationId === ann.id;
+                          return (
+                            <div
+                              key={ann.id}
+                              onClick={() => setSelectedAnnotationId(isSelected ? null : ann.id)}
+                              className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex items-start justify-between gap-3 ${
+                                isSelected
+                                  ? 'bg-amber-50 border-amber-300'
+                                  : 'bg-slate-50 border-slate-200/80 hover:border-slate-300'
+                              }`}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs text-slate-600 italic mb-1 line-clamp-2">
+                                  “{ann.text}”
+                                </p>
+                                <p className="text-sm text-slate-900 font-medium">{ann.comment}</p>
+                              </div>
+                              <button
+                                type="button"
+                                aria-label="Remover comentário inline"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setAnnotations((prev) => prev.filter((a) => a.id !== ann.id));
+                                  if (selectedAnnotationId === ann.id) setSelectedAnnotationId(null);
+                                }}
+                                className="p-1.5 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                              >
+                                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'ai' && (
+                <div className="p-5 sm:p-6">
+                  {analyzing ? (
+                    <LoadingState label="Extraindo evidências e aplicando travas oficiais INEP 2025..." />
+                  ) : gradingResult ? (
+                    <EssayMirror
+                      result={gradingResult}
+                      compact
+                      showPrintButton={false}
+                      onApplyToGrade={handleApplyAiToGrade}
+                    />
+                  ) : (
+                    <EmptyState
+                      icon={<BrainCircuit className="w-6 h-6 text-indigo-600" />}
+                      title="Pré-correção IA ainda não executada"
+                      description="Execute o motor neuro-simbólico INEP 2025 para auditar desvios C1, cópia, repertórios e os 5 elementos da proposta."
+                      action={
+                        <Button
+                          variant="primary"
+                          iconLeft={<Sparkles className="w-4 h-4" />}
+                          onClick={handleRunAI}
+                        >
+                          Gerar Pré-Correção ENEM 2025
+                        </Button>
+                      }
+                    />
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'facts' && (
+                <div className="p-5 sm:p-6">
+                  {checkingRepertoire ? (
+                    <LoadingState label="Consultando referências e citações na web..." />
+                  ) : repertoireCheck ? (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                          <Search className="w-4 h-4 text-sky-600" aria-hidden="true" />
+                          Resultado da Checagem de Fatos
+                        </h2>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setRepertoireCheck('');
+                            setRepertoireSources([]);
+                          }}
+                        >
+                          Limpar
+                        </Button>
+                      </div>
+                      <div className="rounded-xl bg-sky-50/80 border border-sky-200 p-4 prose prose-sm prose-slate max-w-none text-slate-800">
+                        <Markdown>{repertoireCheck}</Markdown>
+                      </div>
+                      {repertoireSources.length > 0 && (
+                        <div className="space-y-1.5">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            Fontes consultadas
+                          </p>
+                          <ul className="space-y-1">
+                            {repertoireSources.map((src, i) => (
+                              <li key={i}>
+                                <a
+                                  href={src.uri}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:underline break-all rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                  {src.title || src.uri}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <EmptyState
+                      icon={<Search className="w-6 h-6 text-sky-600" />}
+                      title="Nenhuma checagem de fatos executada"
+                      description="Valide nomes de autores, obras, legislações e dados históricos citados na redação."
+                      action={
+                        <Button
+                          variant="secondary"
+                          iconLeft={<Search className="w-4 h-4" />}
+                          onClick={handleVerifyRepertoire}
+                        >
+                          Verificar Repertórios Agora
+                        </Button>
+                      }
+                    />
+                  )}
+                </div>
+              )}
+            </Card>
 
             {/* Gerador de Comentário Rápido */}
-            <div className="bg-white shadow-sm border border-gray-100 rounded-2xl p-4">
-              <h4 className="text-sm font-bold text-gray-900 mb-3 flex items-center">
-                <MessageSquarePlus className="h-4 w-4 mr-2 text-indigo-500" />
+            <Card padding="md" className="space-y-3">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <MessageSquarePlus className="h-4 w-4 text-indigo-600" aria-hidden="true" />
                 Gerador de Comentário Rápido (IA)
-              </h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <input
                   type="text"
                   placeholder="Cole o trecho com problema..."
+                  aria-label="Trecho com problema"
                   value={snippet}
                   onChange={(e) => setSnippet(e.target.value)}
-                  className="block w-full text-sm border-gray-300 rounded-xl border p-2.5 focus:ring-indigo-500 focus:border-indigo-500"
+                  className={inputClassName}
                 />
-                <div className="flex space-x-2">
+                <div className="flex gap-2">
                   <input
                     type="text"
                     placeholder="Qual o erro? (ex: crase, coesão)"
+                    aria-label="Descrição do erro"
                     value={issue}
                     onChange={(e) => setIssue(e.target.value)}
-                    className="block w-full text-sm border-gray-300 rounded-xl border p-2.5 focus:ring-indigo-500 focus:border-indigo-500"
+                    className={`${inputClassName} min-w-0 flex-1`}
                   />
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    loading={generatingComment}
+                    disabled={!snippet.trim() || !issue.trim()}
                     onClick={handleGenerateComment}
-                    disabled={generatingComment || !snippet.trim() || !issue.trim()}
-                    className="inline-flex items-center px-3.5 py-2 text-sm font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
                   >
-                    {generatingComment ? <Loader2 className="animate-spin h-4 w-4" /> : 'Gerar'}
-                  </button>
+                    Gerar
+                  </Button>
                 </div>
               </div>
               {generatedComment && (
-                <div className="bg-indigo-50 p-3 rounded-xl border border-indigo-100 flex justify-between items-start gap-3">
-                  <p className="text-sm text-indigo-900">{generatedComment}</p>
-                  <button
-                    type="button"
+                <div className="bg-indigo-50 p-3.5 rounded-xl border border-indigo-200/80 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <p className="text-sm text-indigo-950 leading-relaxed">{generatedComment}</p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="shrink-0"
+                    iconLeft={<Copy className="w-3.5 h-3.5" />}
                     onClick={appendCommentToFeedback}
-                    className="shrink-0 inline-flex items-center px-2.5 py-1.5 border border-indigo-200 text-xs font-bold rounded-lg text-indigo-700 bg-white hover:bg-indigo-50"
                   >
-                    <Copy className="h-3 w-3 mr-1" /> Adicionar ao Parecer
-                  </button>
+                    Adicionar ao Parecer
+                  </Button>
                 </div>
               )}
-            </div>
+            </Card>
           </div>
 
-          {/* Coluna direita: Espelho IA ENEM 2025 + Grade */}
-          <div className="xl:col-span-5 flex flex-col space-y-4">
-            <div className="bg-white shadow-sm border border-gray-100 rounded-2xl overflow-hidden">
-              <div className="px-4 py-4 border-b border-gray-200 bg-indigo-50 flex justify-between items-center">
-                <h3 className="text-base font-bold text-indigo-900 flex items-center">
-                  <BrainCircuit className="mr-2 h-5 w-5 text-indigo-600" />
-                  Assistente ENEM 2025
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleRunAI}
-                  disabled={analyzing}
-                  className="inline-flex items-center px-3 py-1.5 text-xs font-bold rounded-lg shadow-xs text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
-                >
-                  {analyzing ? 'Auditando...' : gradingResult ? 'Reavaliar com IA' : 'Gerar Pré-Correção'}
-                </button>
+          {/* Coluna direita: Grade Final do Corretor */}
+          <aside className="xl:col-span-5 xl:sticky xl:top-24">
+            <Card padding="none" className="overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-200/80 bg-slate-50/90 flex items-center justify-between gap-3">
+                <h2 className="text-base font-bold text-slate-900">Grade Final do Corretor</h2>
+                <p className="text-2xl font-black text-indigo-600 tabular-nums">
+                  {totalScore}
+                  <span className="text-xs font-semibold text-slate-500 ml-1">/1000</span>
+                </p>
               </div>
 
-              <div className="p-4 max-h-[420px] overflow-y-auto">
-                {!gradingResult && !analyzing && (
-                  <p className="text-sm text-gray-500 text-center py-8">
-                    Clique em “Gerar Pré-Correção” para executar o motor neuro-simbólico INEP 2025
-                    (travas, desvios C1, cópia e C5).
-                  </p>
-                )}
-                {analyzing && (
-                  <div className="flex flex-col items-center justify-center py-10">
-                    <Loader2 className="animate-spin h-8 w-8 text-indigo-600 mb-3" />
-                    <p className="text-sm text-gray-500">
-                      Extraindo evidências e aplicando travas oficiais...
-                    </p>
-                  </div>
-                )}
-                {gradingResult && !analyzing && (
-                  <EssayMirror
-                    result={gradingResult}
-                    compact
-                    showPrintButton={false}
-                    onApplyToGrade={handleApplyAiToGrade}
-                  />
-                )}
-              </div>
-            </div>
-
-            {/* Grade de Correção */}
-            <div className="bg-white shadow-sm border border-gray-100 rounded-2xl">
-              <div className="px-4 py-4 border-b border-gray-200 bg-gray-50 rounded-t-2xl flex justify-between items-center">
-                <h3 className="text-base font-bold text-gray-900">Grade Final do Corretor</h3>
-                <span className="text-2xl font-black text-indigo-600 tabular-nums">{totalScore}</span>
-              </div>
-              <div className="p-4 space-y-4">
-                <div className="grid grid-cols-5 gap-2">
-                  {([1, 2, 3, 4, 5] as const).map((c) => {
-                    const key = `c${c}` as keyof Scores;
+              <div className="p-5 space-y-5">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  {COMPETENCIES.map((comp) => {
+                    const selectId = `${scoreSelectBaseId}-${comp.id}`;
                     return (
-                      <div key={c}>
-                        <label className="block text-xs font-bold text-gray-700 text-center mb-1">
-                          C{c}
+                      <div key={comp.id}>
+                        <label
+                          htmlFor={selectId}
+                          className="flex items-center justify-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5"
+                        >
+                          <span
+                            className={`w-2 h-2 rounded-full ${comp.dotClass}`}
+                            aria-hidden="true"
+                          />
+                          {comp.code}
                         </label>
                         <select
-                          value={scores[key]}
-                          onChange={(e) => handleScoreChange(key, e.target.value)}
-                          className="block w-full px-2 py-1.5 text-sm border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 rounded-lg border font-bold text-center"
+                          id={selectId}
+                          value={scores[comp.id]}
+                          onChange={(e) => handleScoreChange(comp.id, e.target.value)}
+                          className={`${selectClassName} px-2 py-2 text-center font-bold tabular-nums`}
                         >
                           {[0, 40, 80, 120, 160, 200].map((v) => (
                             <option key={v} value={v}>
@@ -773,26 +872,26 @@ export default function GradeEssay() {
                   })}
                 </div>
 
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Parecer Final</label>
+                <Field label="Parecer Final" htmlFor={feedbackFieldId}>
                   <textarea
-                    rows={6}
+                    id={feedbackFieldId}
+                    rows={9}
                     value={feedback}
                     onChange={(e) => setFeedback(e.target.value)}
-                    className="shadow-xs focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border border-gray-300 rounded-xl p-3"
+                    className={textareaClassName}
                     placeholder="Escreva o feedback final para o aluno..."
                   />
-                </div>
+                </Field>
               </div>
-            </div>
-          </div>
+            </Card>
+          </aside>
         </div>
-      </div>
+      </PageContainer>
 
       <ConfirmModal
         open={confirmReviewOpen}
         title="Sinalizar para revisão?"
-        description="A redação sairá da fila padrão e ficará marcada como 'Em Revisão' para análise da coordenação."
+        description="A redação sairá da fila padrão e ficará marcada como 'Em revisão' para análise da coordenação."
         confirmLabel="Enviar para revisão"
         variant="danger"
         loading={flaggingReview}

@@ -3,25 +3,17 @@ import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
 import type { Essay } from '../../types';
-import { Clock, FileText, CheckCircle, Search, ChevronRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-
-function formatFirestoreDate(value: unknown): string {
-  if (!value) return '—';
-  if (typeof value === 'string') {
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleDateString('pt-BR');
-  }
-  const maybeTimestamp = value as { toDate?: () => Date };
-  if (typeof maybeTimestamp.toDate === 'function') {
-    return maybeTimestamp.toDate().toLocaleDateString('pt-BR');
-  }
-  return '—';
-}
+import { Clock, FileText, CheckCircle2, ChevronRight, User } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { formatDatePtBr } from '../../lib/design/tokens';
+import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { SearchInput } from '../../components/ui/FormField';
+import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { EmptyState, LoadingState } from '../../components/ui/States';
 
 export default function CorrectorHistory() {
   const { currentUser } = useAuth();
-  const navigate = useNavigate();
   const [essays, setEssays] = useState<Essay[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -55,75 +47,85 @@ export default function CorrectorHistory() {
       (e.themeTitle || '').toLowerCase().includes(search.toLowerCase())
   );
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
-      </div>
-    );
-  }
-
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Histórico de Correções</h1>
-          <p className="text-gray-500 mt-1">{essays.length} redações corrigidas</p>
-        </div>
-      </div>
-
-      <div className="relative mb-6">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-        <input
-          type="text"
-          placeholder="Buscar por aluno ou tema..."
+    <div>
+      <PageHeader
+        title="Histórico de Correções"
+        subtitle={`${essays.length} redação(ões) corrigida(s)`}
+        backTo="/corrector"
+        backLabel="Voltar ao painel do corretor"
+      >
+        <SearchInput
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+          onChange={setSearch}
+          placeholder="Buscar por aluno ou tema..."
+          ariaLabel="Buscar correções por aluno ou tema"
         />
-      </div>
+      </PageHeader>
 
-      {filtered.length === 0 ? (
-        <div className="text-center py-16 bg-gray-50 rounded-2xl">
-          <FileText className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-          <p className="text-gray-500 font-medium">
-            {essays.length === 0 ? 'Nenhuma redação corrigida ainda' : 'Nenhum resultado encontrado'}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map((essay) => (
-            <div
-              key={essay.id}
-              className="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition-all cursor-pointer group"
-              onClick={() => navigate(`/corrector/grade/${essay.id}`)}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="bg-green-100 p-2.5 rounded-xl">
-                    <CheckCircle className="w-5 h-5 text-green-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-gray-900">{essay.themeTitle || 'Sem tema'}</h3>
-                    <p className="text-sm text-gray-500">
-                      {essay.studentName || 'Aluno'} • Nota {essay.totalScore || 0}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center space-x-3">
-                  <div className="text-right hidden sm:block">
-                    <div className="flex items-center text-xs text-gray-400">
-                      <Clock className="w-3.5 h-3.5 mr-1" />
-                      {formatFirestoreDate(essay.gradedAt)}
+      <PageContainer>
+        {loading ? (
+          <LoadingState label="Carregando histórico de correções..." />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            icon={<FileText className="w-6 h-6" />}
+            title={
+              essays.length === 0 ? 'Nenhuma redação corrigida ainda' : 'Nenhum resultado encontrado'
+            }
+            description={
+              essays.length === 0
+                ? 'Suas correções finalizadas aparecerão aqui para consulta e revisão.'
+                : 'Tente buscar por outro nome de aluno ou proposta temática.'
+            }
+          />
+        ) : (
+          <div className="space-y-3">
+            {filtered.map((essay) => (
+              <Link
+                key={essay.id}
+                to={`/corrector/grade/${essay.id}`}
+                className="block group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <Card interactive padding="sm" className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                    <div
+                      className="bg-emerald-50 text-emerald-600 p-2.5 rounded-xl shrink-0"
+                      aria-hidden="true"
+                    >
+                      <CheckCircle2 className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-sm sm:text-base font-semibold text-slate-900 truncate group-hover:text-indigo-700 transition-colors">
+                        {essay.themeTitle || 'Sem tema'}
+                      </h2>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 mt-1">
+                        <span className="inline-flex items-center gap-1">
+                          <User className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                          {essay.studentName || 'Aluno'}
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                          {formatDatePtBr(essay.gradedAt)}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-gray-300 group-hover:text-indigo-500 transition-colors" />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+
+                  <div className="flex items-center gap-3 shrink-0">
+                    <Badge tone="emerald" size="md" className="tabular-nums">
+                      Nota {essay.totalScore || 0}
+                    </Badge>
+                    <ChevronRight
+                      className="w-5 h-5 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
+      </PageContainer>
     </div>
   );
 }

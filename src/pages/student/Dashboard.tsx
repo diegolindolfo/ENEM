@@ -7,25 +7,28 @@ import { Link } from 'react-router-dom';
 import {
   Plus,
   FileText,
-  Clock,
-  AlertCircle,
   RefreshCw,
   ArrowRight,
   Sparkles,
   BookOpen,
-  PenTool,
-  Link as LinkIcon,
-  Lightbulb,
   ChevronRight,
   Target,
   Trophy,
 } from 'lucide-react';
+import { COMPETENCIES, ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
+import { buttonStyles } from '../../lib/design/styles';
+import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { StatCard } from '../../components/ui/StatCard';
+import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { EmptyState } from '../../components/ui/States';
 
 export default function StudentDashboard() {
   const { userProfile } = useAuth();
   const [essays, setEssays] = useState<Essay[]>([]);
   const [suggestedThemes, setSuggestedThemes] = useState<Theme[]>([]);
   const [loading, setLoading] = useState(true);
+  const [themesLoading, setThemesLoading] = useState(true);
 
   useEffect(() => {
     if (!userProfile) return;
@@ -36,21 +39,29 @@ export default function StudentDashboard() {
       orderBy('submittedAt', 'desc')
     );
 
-    const unsubscribeAll = onSnapshot(qAll, (snapshot) => {
-      const essaysData = snapshot.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<Essay, 'id'>),
-      }));
-      setEssays(essaysData);
-      setLoading(false);
-    });
+    const unsubscribeAll = onSnapshot(
+      qAll,
+      (snapshot) => {
+        const essaysData = snapshot.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<Essay, 'id'>),
+        }));
+        setEssays(essaysData);
+        setLoading(false);
+      },
+      () => setLoading(false)
+    );
 
     const fetchThemes = async () => {
-      const qThemes = query(collection(db, 'themes'), where('active', '==', true), limit(4));
-      const themesSnapshot = await getDocs(qThemes);
-      setSuggestedThemes(
-        themesSnapshot.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Theme, 'id'>) }))
-      );
+      try {
+        const qThemes = query(collection(db, 'themes'), where('active', '==', true), limit(4));
+        const themesSnapshot = await getDocs(qThemes);
+        setSuggestedThemes(
+          themesSnapshot.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Theme, 'id'>) }))
+        );
+      } finally {
+        setThemesLoading(false);
+      }
     };
 
     fetchThemes();
@@ -68,17 +79,20 @@ export default function StudentDashboard() {
     );
   }, [gradedEssays]);
 
-  const { categories: learningCategories, weakestId } = useMemo(() => {
+  const highestScore = useMemo(() => {
+    if (gradedEssays.length === 0) return 0;
+    return Math.max(...gradedEssays.map((e) => e.totalScore || 0));
+  }, [gradedEssays]);
+
+  const { categories: competencyAverages, weakestId } = useMemo(() => {
     if (gradedEssays.length === 0) {
       return {
         weakestId: null as string | null,
-        categories: [
-          { id: 'c1', name: 'Norma Culta', icon: PenTool, progress: 0, avgLabel: '—', color: 'bg-blue-500', lightColor: 'bg-blue-50', textColor: 'text-blue-600' },
-          { id: 'c2', name: 'Compreensão', icon: BookOpen, progress: 0, avgLabel: '—', color: 'bg-purple-500', lightColor: 'bg-purple-50', textColor: 'text-purple-600' },
-          { id: 'c3', name: 'Projeto de Texto', icon: LinkIcon, progress: 0, avgLabel: '—', color: 'bg-emerald-500', lightColor: 'bg-emerald-50', textColor: 'text-emerald-600' },
-          { id: 'c4', name: 'Conectivos', icon: Lightbulb, progress: 0, avgLabel: '—', color: 'bg-amber-500', lightColor: 'bg-amber-50', textColor: 'text-amber-600' },
-          { id: 'c5', name: 'Intervenção', icon: Target, progress: 0, avgLabel: '—', color: 'bg-red-500', lightColor: 'bg-red-50', textColor: 'text-red-600' },
-        ],
+        categories: COMPETENCIES.map((comp) => ({
+          ...comp,
+          progress: 0,
+          avgLabel: '—',
+        })),
       };
     }
 
@@ -91,332 +105,332 @@ export default function StudentDashboard() {
       sums.c5 += e.scores?.c5 || 0;
     });
     const n = gradedEssays.length;
-    const avg = (k: keyof typeof sums) => Math.round(sums[k] / n);
-    const pct = (k: keyof typeof sums) => Math.round((sums[k] / n / 200) * 100);
 
-    const list = [
-      { id: 'c1', name: 'Norma Culta', icon: PenTool, progress: pct('c1'), avgLabel: `${avg('c1')}/200`, color: 'bg-blue-500', lightColor: 'bg-blue-50', textColor: 'text-blue-600' },
-      { id: 'c2', name: 'Compreensão', icon: BookOpen, progress: pct('c2'), avgLabel: `${avg('c2')}/200`, color: 'bg-purple-500', lightColor: 'bg-purple-50', textColor: 'text-purple-600' },
-      { id: 'c3', name: 'Projeto de Texto', icon: LinkIcon, progress: pct('c3'), avgLabel: `${avg('c3')}/200`, color: 'bg-emerald-500', lightColor: 'bg-emerald-50', textColor: 'text-emerald-600' },
-      { id: 'c4', name: 'Conectivos', icon: Lightbulb, progress: pct('c4'), avgLabel: `${avg('c4')}/200`, color: 'bg-amber-500', lightColor: 'bg-amber-50', textColor: 'text-amber-600' },
-      { id: 'c5', name: 'Intervenção', icon: Target, progress: pct('c5'), avgLabel: `${avg('c5')}/200`, color: 'bg-red-500', lightColor: 'bg-red-50', textColor: 'text-red-600' },
-    ];
+    const list = COMPETENCIES.map((comp) => {
+      const avg = Math.round(sums[comp.id] / n);
+      return {
+        ...comp,
+        progress: Math.round((sums[comp.id] / n / 200) * 100),
+        avgLabel: `${avg}/200`,
+      };
+    });
     const sorted = [...list].sort((a, b) => a.progress - b.progress);
     return { categories: list, weakestId: sorted[0].id };
   }, [gradedEssays]);
 
+  const firstName = userProfile?.name?.split(' ')[0] || 'Estudante';
+
   return (
-    <div className="bg-gray-50 min-h-screen pb-24 md:pb-12">
-      <div className="bg-indigo-600 px-6 pt-12 pb-20 md:pt-16 md:pb-24 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full -mr-24 -mt-24 blur-3xl" />
-        <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-400/20 rounded-full -ml-12 -mb-12 blur-2xl" />
-
-        <div className="max-w-5xl mx-auto relative z-10">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div className="flex items-center space-x-6">
-              <div className="hidden md:block shrink-0">
-                <div className="bg-white/10 p-2 rounded-3xl backdrop-blur-md border border-white/20 shadow-2xl">
-                  <img
-                    src="/assets/escritor.png"
-                    alt="Mascote Escritor"
-                    className="w-24 h-24 object-contain drop-shadow-2xl"
-                  />
-                </div>
-              </div>
-              <div>
-                <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-                  Olá, {userProfile?.name?.split(' ')[0]}!
-                </h1>
-                <p className="text-indigo-100 text-lg mt-2 font-medium">
-                  Sua jornada rumo à nota 1000 continua hoje.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-3">
-              <Link
-                to="/student/new-essay"
-                className="bg-white text-indigo-600 px-6 py-3 rounded-2xl font-black text-sm shadow-xl shadow-indigo-900/20 hover:bg-indigo-50 transition-all active:scale-95 flex items-center"
-              >
-                <Plus className="w-5 h-5 mr-2" />
-                Nova Redação
-              </Link>
-            </div>
+    <div>
+      <PageHeader
+        title={`Olá, ${firstName}!`}
+        subtitle="Acompanhe seu desempenho nas 5 competências e envie sua próxima redação."
+        sticky={false}
+        leading={
+          <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200 p-1.5 items-center justify-center">
+            <img
+              src="/assets/escritor.png"
+              alt="Mascote Escritor"
+              className="w-full h-full object-contain"
+              referrerPolicy="no-referrer"
+            />
           </div>
+        }
+        actions={
+          <Link to="/student/new-essay" className={buttonStyles({ variant: 'primary' })}>
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            Nova Redação
+          </Link>
+        }
+      />
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10 -mb-32">
-            <div className="bg-white rounded-3xl p-5 shadow-xl shadow-gray-200/50 border border-gray-100">
-              <div className="bg-indigo-50 w-10 h-10 rounded-xl flex items-center justify-center mb-3">
-                <FileText className="w-5 h-5 text-indigo-600" />
-              </div>
-              <p className="text-gray-400 text-[10px] font-black uppercase tracking-widest">Redações</p>
-              <p className="text-2xl font-black text-gray-900 mt-1">{essays.length}</p>
+      <PageContainer className="space-y-8">
+        {/* KPIs */}
+        <section aria-label="Resumo de desempenho">
+          {loading ? (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="h-28 rounded-2xl bg-white border border-slate-200/80 animate-pulse"
+                />
+              ))}
             </div>
-
-            <div className="bg-white rounded-3xl p-5 shadow-xl shadow-gray-200/50 border border-gray-100">
-              <div className="bg-green-50 w-10 h-10 rounded-xl flex items-center justify-center mb-3">
-                <Target className="w-5 h-5 text-green-600" />
-              </div>
-              <p className="text-gray-400 text-[10px] font-black uppercase tracking-widest">Média Geral</p>
-              <p className="text-2xl font-black text-gray-900 mt-1">{averageScore || '-'}</p>
+          ) : (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <StatCard
+                label="Redações"
+                value={essays.length}
+                tone="indigo"
+                icon={<FileText className="w-5 h-5" />}
+              />
+              <StatCard
+                label="Média Geral"
+                value={averageScore || '—'}
+                tone="sky"
+                icon={<Target className="w-5 h-5" />}
+              />
+              <StatCard
+                label="Maior Nota"
+                value={highestScore || '—'}
+                tone="emerald"
+                icon={<Trophy className="w-5 h-5" />}
+              />
+              <StatCard
+                label="Corrigidas"
+                value={gradedEssays.length}
+                tone="amber"
+                icon={<Sparkles className="w-5 h-5" />}
+              />
             </div>
+          )}
+        </section>
 
-            <div className="bg-white rounded-3xl p-5 shadow-xl shadow-gray-200/50 border border-gray-100">
-              <div className="bg-amber-50 w-10 h-10 rounded-xl flex items-center justify-center mb-3">
-                <Trophy className="w-5 h-5 text-amber-600" />
-              </div>
-              <p className="text-gray-400 text-[10px] font-black uppercase tracking-widest">Maior Nota</p>
-              <p className="text-2xl font-black text-gray-900 mt-1">
-                {gradedEssays.length > 0
-                  ? Math.max(...gradedEssays.map((e) => e.totalScore || 0))
-                  : '-'}
-              </p>
-            </div>
-
-            <div className="bg-white rounded-3xl p-5 shadow-xl shadow-gray-200/50 border border-gray-100">
-              <div className="bg-blue-50 w-10 h-10 rounded-xl flex items-center justify-center mb-3">
-                <Sparkles className="w-5 h-5 text-blue-600" />
-              </div>
-              <p className="text-gray-400 text-[10px] font-black uppercase tracking-widest">Corrigidas</p>
-              <p className="text-2xl font-black text-gray-900 mt-1">{gradedEssays.length}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <main className="max-w-5xl mx-auto px-6 pt-20 md:pt-24 space-y-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-8 space-y-12">
-            <section>
-              <div className="flex justify-between items-end mb-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left column: Competencies & Suggested Themes */}
+          <div className="lg:col-span-8 space-y-8">
+            <section aria-labelledby="comp-perf-heading">
+              <div className="flex flex-wrap items-end justify-between gap-2 mb-4">
                 <div>
-                  <h2 className="text-2xl font-black text-gray-900 tracking-tight">
+                  <h2 id="comp-perf-heading" className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
                     Desempenho por Competência
                   </h2>
-                  <p className="text-gray-500 text-sm mt-1">Média das suas redações corrigidas.</p>
+                  <p className="text-sm text-slate-600 mt-0.5">
+                    Média acumulada das suas redações corrigidas.
+                  </p>
                 </div>
                 <Link
                   to="/student/study"
-                  className="text-sm text-indigo-600 font-black hover:text-indigo-700 flex items-center group"
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700 rounded-lg px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
                   Estudar
-                  <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {learningCategories.map((cat) => {
-                  const Icon = cat.icon;
-                  const isWeakest = weakestId === cat.id;
-
+              <Card padding="none" className="divide-y divide-slate-100 overflow-hidden">
+                {competencyAverages.map((comp) => {
+                  const isWeakest = weakestId === comp.id;
                   return (
                     <Link
-                      key={cat.id}
+                      key={comp.id}
                       to="/student/evolution"
-                      className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 hover:border-indigo-200 hover:shadow-md transition-all active:scale-[0.98] flex items-center group relative overflow-hidden"
+                      className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
                     >
-                      {isWeakest && (
-                        <div className="absolute top-0 right-0">
-                          <div className="bg-amber-500 text-white text-[8px] font-black uppercase tracking-widest px-3 py-1 rounded-bl-xl shadow-xs">
-                            Atenção
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <span
+                          className={`w-2.5 h-2.5 rounded-full shrink-0 ${comp.dotClass}`}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-slate-900">
+                              {comp.code} · {comp.name}
+                            </span>
+                            {isWeakest && (
+                              <Badge tone="amber">Foco prioritário</Badge>
+                            )}
                           </div>
                         </div>
-                      )}
-                      <div
-                        className={`${cat.lightColor} w-14 h-14 rounded-2xl flex items-center justify-center mr-4 shrink-0 group-hover:scale-110 transition-transform`}
-                      >
-                        <Icon className={`w-7 h-7 ${cat.textColor}`} />
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex justify-between items-center mb-2">
-                          <h3 className="font-black text-gray-900 text-sm truncate">{cat.name}</h3>
-                          <span className="text-[10px] font-black text-gray-400 uppercase">
-                            {cat.avgLabel}
-                          </span>
-                        </div>
-                        <div className="w-full bg-gray-100 rounded-full h-2">
+
+                      <div className="flex items-center gap-3 sm:w-56 shrink-0 pl-5 sm:pl-0">
+                        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
                           <div
-                            className={`${cat.color} h-2 rounded-full transition-all duration-1000`}
-                            style={{ width: `${cat.progress}%` }}
+                            className={`h-full ${comp.barClass} transition-all duration-500`}
+                            style={{ width: `${comp.progress}%` }}
                           />
                         </div>
+                        <span className="text-xs font-bold text-slate-700 tabular-nums w-14 text-right">
+                          {comp.avgLabel}
+                        </span>
                       </div>
                     </Link>
                   );
                 })}
-              </div>
+              </Card>
             </section>
 
-            <section>
-              <div className="flex justify-between items-end mb-6">
+            <section aria-labelledby="themes-heading">
+              <div className="flex items-end justify-between gap-2 mb-4">
                 <div>
-                  <h2 className="text-2xl font-black text-gray-900 tracking-tight">Temas em Alta</h2>
-                  <p className="text-gray-500 text-sm mt-1">
-                    Pratique com propostas no padrão oficial ENEM.
+                  <h2 id="themes-heading" className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+                    Temas em Alta
+                  </h2>
+                  <p className="text-sm text-slate-600 mt-0.5">
+                    Pratique com propostas atualizadas no padrão oficial do ENEM.
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {suggestedThemes.map((theme) => (
-                  <Link
-                    key={theme.id}
-                    to="/student/new-essay"
-                    state={{ themeId: theme.id }}
-                    className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 hover:border-indigo-200 hover:shadow-md transition-all active:scale-[0.98] flex flex-col justify-between group"
-                  >
-                    <div>
-                      <div className="bg-indigo-50 w-10 h-10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-indigo-100 transition-colors">
-                        <BookOpen className="w-5 h-5 text-indigo-600" />
-                      </div>
-                      <h3 className="font-bold text-gray-900 text-base line-clamp-2 mb-4 leading-tight">
-                        {theme.title}
-                      </h3>
-                    </div>
-                    <div className="flex items-center text-indigo-600 text-xs font-black uppercase tracking-widest">
-                      Escrever agora
-                      <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </Link>
-                ))}
-              </div>
+              {themesLoading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className="h-36 rounded-2xl bg-white border border-slate-200/80 animate-pulse"
+                    />
+                  ))}
+                </div>
+              ) : suggestedThemes.length === 0 ? (
+                <EmptyState
+                  icon={<BookOpen className="w-6 h-6" />}
+                  title="Nenhum tema disponível no momento"
+                  description="Você ainda pode enviar uma redação com tema personalizado."
+                  action={
+                    <Link
+                      to="/student/new-essay"
+                      className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+                    >
+                      Escrever tema livre
+                    </Link>
+                  }
+                />
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {suggestedThemes.map((theme) => (
+                    <Link
+                      key={theme.id}
+                      to="/student/new-essay"
+                      state={{ themeId: theme.id }}
+                      className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-2xl"
+                    >
+                      <Card interactive padding="md" className="h-full flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-3">
+                            <span className="bg-indigo-50 text-indigo-600 w-9 h-9 rounded-xl inline-flex items-center justify-center">
+                              <BookOpen className="w-4 h-4" aria-hidden="true" />
+                            </span>
+                            {theme.axis && <Badge tone="slate">{theme.axis}</Badge>}
+                          </div>
+                          <h3 className="text-base font-semibold text-slate-900 line-clamp-2 leading-snug mb-4 group-hover:text-indigo-700 transition-colors">
+                            {theme.title}
+                          </h3>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600">
+                          Escrever agora
+                          <ArrowRight
+                            className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </Card>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </section>
           </div>
 
-          <div className="lg:col-span-4">
-            <section className="sticky top-24">
-              <div className="flex justify-between items-end mb-6">
-                <div>
-                  <h2 className="text-2xl font-black text-gray-900 tracking-tight">Atividade</h2>
-                  <p className="text-gray-500 text-sm mt-1">Suas últimas redações.</p>
-                </div>
-                <Link
-                  to="/student/essays"
-                  className="text-sm text-indigo-600 font-black hover:text-indigo-700 flex items-center group"
-                >
-                  Histórico
-                  <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
-                </Link>
+          {/* Right column: Recent Activity */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-8" aria-labelledby="activity-heading">
+            <div className="flex items-end justify-between gap-2 mb-4">
+              <div>
+                <h2 id="activity-heading" className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+                  Atividade Recente
+                </h2>
+                <p className="text-sm text-slate-600 mt-0.5">Suas últimas redações enviadas.</p>
               </div>
+              <Link
+                to="/student/essays"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700 rounded-lg px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                Histórico
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
 
-              <div className="space-y-4">
-                {loading ? (
-                  <div className="animate-pulse space-y-4">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-32 bg-gray-200 rounded-3xl" />
-                    ))}
-                  </div>
-                ) : recentEssays.length === 0 ? (
-                  <div className="bg-white rounded-3xl p-8 text-center shadow-sm border border-gray-100">
-                    <div className="bg-indigo-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <FileText className="w-8 h-8 text-indigo-300" />
-                    </div>
-                    <h3 className="text-gray-900 font-black mb-2">Comece agora</h3>
-                    <p className="text-gray-500 text-sm mb-6 leading-relaxed">
-                      Envie sua primeira redação para correção instantânea com IA ou revisão humana.
-                    </p>
+            {loading ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-28 rounded-2xl bg-white border border-slate-200/80 animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : recentEssays.length === 0 ? (
+              <EmptyState
+                icon={<FileText className="w-6 h-6" />}
+                title="Nenhuma redação ainda"
+                description="Envie sua primeira redação para treino instantâneo com IA ou revisão humana."
+                action={
+                  <Link to="/student/new-essay" className={buttonStyles({ variant: 'primary', size: 'sm' })}>
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    Nova Redação
+                  </Link>
+                }
+              />
+            ) : (
+              <div className="space-y-3">
+                {recentEssays.map((essay) => {
+                  const statusMeta = ESSAY_STATUS_META[essay.status] || ESSAY_STATUS_META.pending;
+                  return (
                     <Link
-                      to="/student/new-essay"
-                      className="inline-flex items-center px-6 py-3 bg-indigo-600 text-white rounded-2xl font-black text-sm shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-all"
+                      key={essay.id}
+                      to={`/student/essay/${essay.id}`}
+                      className="block group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                     >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Nova Redação
-                    </Link>
-                  </div>
-                ) : (
-                  recentEssays.map((essay) => (
-                    <Link key={essay.id} to={`/student/essay/${essay.id}`} className="block group">
-                      <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 group-hover:border-indigo-200 group-hover:shadow-md transition-all active:scale-[0.98]">
-                        <div className="flex justify-between items-start mb-4">
-                          <div className="flex-1 min-w-0 pr-2">
-                            <div className="flex items-center mb-1 space-x-2 flex-wrap">
+                      <Card interactive padding="sm">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                              <Badge tone={statusMeta.badgeTone} dot>
+                                {statusMeta.label}
+                              </Badge>
+                              {essay.gradedBy === 'ai' && <Badge tone="indigo">IA 2025</Badge>}
                               {essay.rewriteOf && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[9px] font-black bg-blue-100 text-blue-700 uppercase">
-                                  <RefreshCw className="w-2.5 h-2.5 mr-1" />
+                                <Badge tone="sky" icon={<RefreshCw className="w-2.5 h-2.5" />}>
                                   Reescrita
-                                </span>
+                                </Badge>
                               )}
-                              {essay.gradedBy === 'ai' && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[9px] font-black bg-indigo-100 text-indigo-700 uppercase">
-                                  IA 2025
-                                </span>
-                              )}
-                              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                {new Date(essay.submittedAt).toLocaleDateString('pt-BR', {
-                                  day: '2-digit',
-                                  month: 'short',
-                                })}
-                              </span>
                             </div>
-                            <h3 className="font-bold text-gray-900 text-sm line-clamp-1 leading-tight group-hover:text-indigo-600 transition-colors">
-                              {essay.themeTitle}
+                            <h3 className="text-sm font-semibold text-slate-900 line-clamp-2 leading-snug group-hover:text-indigo-700 transition-colors">
+                              {essay.themeTitle || 'Redação sem título'}
                             </h3>
                           </div>
 
-                          {essay.status === 'graded' ? (
-                            <div className="bg-green-50 text-green-700 w-12 h-12 rounded-2xl flex flex-col items-center justify-center border border-green-100 shrink-0">
-                              <span className="text-[8px] uppercase font-black opacity-60">Nota</span>
-                              <span className="font-black text-base leading-none">
+                          {essay.status === 'graded' && (
+                            <div className="bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-2.5 py-1.5 rounded-xl text-center shrink-0">
+                              <span className="block text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+                                Nota
+                              </span>
+                              <span className="text-base font-extrabold tabular-nums leading-none">
                                 {essay.totalScore || 0}
                               </span>
-                            </div>
-                          ) : (
-                            <div
-                              className={`p-3 rounded-2xl shrink-0 ${
-                                essay.status === 'review_requested'
-                                  ? 'bg-purple-50 text-purple-600'
-                                  : essay.status === 'grading'
-                                  ? 'bg-blue-50 text-blue-600'
-                                  : 'bg-yellow-50 text-yellow-600'
-                              }`}
-                            >
-                              {essay.status === 'grading' || essay.status === 'review_requested' ? (
-                                <AlertCircle className="w-5 h-5" />
-                              ) : (
-                                <Clock className="w-5 h-5" />
-                              )}
                             </div>
                           )}
                         </div>
 
-                        <div className="flex items-center justify-between pt-4 border-t border-gray-50">
-                          <span
-                            className={`text-[10px] font-black uppercase tracking-widest ${
-                              essay.status === 'graded'
-                                ? 'text-green-600'
-                                : essay.status === 'review_requested'
-                                ? 'text-purple-600'
-                                : essay.status === 'grading'
-                                ? 'text-blue-600'
-                                : 'text-yellow-600'
-                            }`}
-                          >
-                            {essay.status === 'graded'
-                              ? 'Corrigida'
-                              : essay.status === 'review_requested'
-                              ? 'Em revisão'
-                              : essay.status === 'grading'
-                              ? 'Em correção'
-                              : 'Aguardando'}
+                        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                          <span>
+                            {formatDatePtBr(essay.submittedAt, {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
                           </span>
-                          <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-indigo-400 group-hover:translate-x-1 transition-all" />
+                          <ArrowRight
+                            className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all"
+                            aria-hidden="true"
+                          />
                         </div>
-                      </div>
+                      </Card>
                     </Link>
-                  ))
-                )}
+                  );
+                })}
               </div>
-            </section>
-          </div>
+            )}
+          </aside>
         </div>
-      </main>
+      </PageContainer>
 
       <Link
         to="/student/new-essay"
         aria-label="Escrever nova redação"
-        className="md:hidden fixed bottom-24 right-6 bg-indigo-600 text-white w-14 h-14 rounded-2xl flex items-center justify-center shadow-2xl shadow-indigo-900/40 hover:bg-indigo-700 hover:scale-105 transition-all z-40"
+        className="md:hidden fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] right-5 bg-indigo-600 text-white w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg hover:bg-indigo-700 transition-colors z-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
       >
-        <Plus className="w-6 h-6" />
+        <Plus className="w-6 h-6" aria-hidden="true" />
       </Link>
     </div>
   );

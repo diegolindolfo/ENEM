@@ -1,19 +1,30 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { 
-  BookOpen, 
-  PenTool, 
-  BrainCircuit, 
-  ArrowRight, 
-  CheckCircle2, 
-  MessageSquare, 
-  TrendingUp, 
-  ShieldCheck,
+import {
+  PenTool,
+  BrainCircuit,
+  ArrowRight,
+  CheckCircle2,
+  MessageSquare,
+  TrendingUp,
   Zap,
-  Star
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../AuthContext';
+import { COMPETENCIES } from '../lib/design/tokens';
+import { buttonStyles } from '../lib/design/styles';
+import { BrandLogo } from '../components/ui/BrandLogo';
+import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { Badge } from '../components/ui/Badge';
+
+const PREVIEW_SCORES: Record<string, number> = {
+  c1: 180,
+  c2: 200,
+  c3: 200,
+  c4: 180,
+  c5: 200,
+};
 
 export default function LandingPage() {
   const { currentUser, userProfile } = useAuth();
@@ -31,287 +42,385 @@ export default function LandingPage() {
 
   const features = [
     {
-      title: "Correção Híbrida",
-      description: "O melhor dos dois mundos: a sensibilidade humana de corretores experientes unida à agilidade da Inteligência Artificial.",
-      icon: <Zap className="w-6 h-6 text-amber-500" />,
-      color: "bg-amber-50"
+      title: 'Correção Híbrida',
+      description:
+        'A sensibilidade pedagógica de corretores humanos combinada à auditoria instantânea pela matriz oficial INEP 2025.',
+      icon: <Zap className="w-5 h-5 text-amber-600" aria-hidden="true" />,
+      iconBg: 'bg-amber-50',
     },
     {
-      title: "Tutor IA 24/7",
-      description: "Tire dúvidas sobre sua correção a qualquer momento com nosso tutor especializado nas competências do ENEM.",
-      icon: <MessageSquare className="w-6 h-6 text-indigo-500" />,
-      color: "bg-indigo-50"
+      title: 'Tutor IA 24/7',
+      description:
+        'Tire dúvidas sobre sua correção a qualquer momento com um tutor contextualizado no seu texto e nas cinco competências.',
+      icon: <MessageSquare className="w-5 h-5 text-indigo-600" aria-hidden="true" />,
+      iconBg: 'bg-indigo-50',
     },
     {
-      title: "Plano de Reescrita",
-      description: "Receba um roteiro passo a passo gerado por IA para transformar sua redação atual em uma nota 1000.",
-      icon: <PenTool className="w-6 h-6 text-emerald-500" />,
-      color: "bg-emerald-50"
+      title: 'Plano de Reescrita',
+      description:
+        'Receba um roteiro objetivo passo a passo para corrigir desvios, fortalecer a argumentação e alcançar os 1000 pontos.',
+      icon: <PenTool className="w-5 h-5 text-emerald-600" aria-hidden="true" />,
+      iconBg: 'bg-emerald-50',
     },
     {
-      title: "Análise por Competência",
-      description: "Feedback detalhado em cada uma das 5 competências do ENEM, identificando exatamente onde você precisa melhorar.",
-      icon: <TrendingUp className="w-6 h-6 text-blue-500" />,
-      color: "bg-blue-50"
-    }
+      title: 'Espelho por Competência',
+      description:
+        'Diagnóstico granular em C1, C2, C3, C4 e C5 com destaques no texto, detecção de cópia e histórico de evolução.',
+      icon: <TrendingUp className="w-5 h-5 text-sky-600" aria-hidden="true" />,
+      iconBg: 'bg-sky-50',
+    },
   ];
 
-
+  const steps = [
+    {
+      step: '01',
+      title: 'Escreva ou fotografe sua redação',
+      desc: 'Escolha um tema atualizado com textos motivadores e digite na plataforma ou envie foto/PDF manuscrito.',
+    },
+    {
+      step: '02',
+      title: 'Auditoria neuro-simbólica imediata',
+      desc: 'O motor ENEM 2025 valida desvios, repertórios, conectivos e elementos da proposta sem alucinações.',
+    },
+    {
+      step: '03',
+      title: 'Validação de corretor ou treino IA',
+      desc: 'Opte pela fila de correção humana certificada ou faça treinos com nota instantânea no mesmo espelho oficial.',
+    },
+    {
+      step: '04',
+      title: 'Reescreva com foco no que dá ponto',
+      desc: 'Use o Tutor IA e o plano de reescrita guiado para transformar falhas recorrentes em evolução mensurável.',
+    },
+  ];
 
   return (
-    <div className="min-h-screen bg-white font-sans selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="min-h-screen bg-white text-slate-900">
       {/* Navbar */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-2">
-              <div className="bg-indigo-600 p-1.5 rounded-lg">
-                <BookOpen className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-xl font-black text-gray-900 tracking-tight">Enem AI</span>
-            </div>
-            <div className="hidden md:flex items-center space-x-8">
-              <a href="#features" className="text-sm font-medium text-gray-600 hover:text-indigo-600 transition-colors">Recursos</a>
-              <a href="#how-it-works" className="text-sm font-medium text-gray-600 hover:text-indigo-600 transition-colors">Como Funciona</a>
-            </div>
-            <div className="flex items-center space-x-4">
-              <Link to="/login" className="text-sm font-bold text-gray-700 hover:text-indigo-600 transition-colors">Entrar</Link>
-              <button 
-                onClick={handleCTA}
-                className="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 active:scale-95"
-              >
-                Começar Agora
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200/90">
+        <nav
+          aria-label="Navegação principal"
+          className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4"
+        >
+          <BrandLogo to="/" />
 
-      {/* Hero Section */}
-      <section className="pt-32 pb-20 px-4 relative overflow-hidden">
-        {/* Background Blobs */}
-        <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-indigo-50 rounded-full blur-3xl -z-10 opacity-50"></div>
-        
-        <div className="max-w-5xl mx-auto text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold uppercase tracking-widest mb-6 border border-indigo-100">
-              <Star className="w-3 h-3 mr-2 fill-indigo-500" />
-              Correção Inteligente de Redações
-            </span>
-            
-            <div className="flex flex-col items-center mb-8">
-              <motion.div
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.5, delay: 0.1 }}
-                className="relative mb-4"
-              >
-                <div className="absolute inset-0 bg-indigo-400/20 rounded-full blur-2xl animate-pulse"></div>
-                <img 
-                  src="/assets/escritor.png" 
-                  alt="Mascote Escritor" 
-                  className="w-32 h-32 md:w-40 md:h-40 object-contain relative z-10 drop-shadow-2xl"
-                  referrerPolicy="no-referrer"
-                />
-              </motion.div>
-              <h1 className="text-5xl md:text-7xl font-black text-gray-900 tracking-tight leading-[1.1] mb-6">
-                Sua jornada rumo à <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">Nota 1000</span> começa aqui.
+          <div className="hidden md:flex items-center gap-7">
+            <a
+              href="#features"
+              className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              Recursos
+            </a>
+            <a
+              href="#how-it-works"
+              className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              Como funciona
+            </a>
+            <a
+              href="#preview"
+              className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              Espelho INEP
+            </a>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {currentUser && userProfile ? (
+              <Button variant="primary" size="sm" onClick={handleCTA}>
+                Ir para o Painel
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Button>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="text-sm font-semibold text-slate-700 hover:text-indigo-600 transition-colors rounded-lg px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  Entrar
+                </Link>
+                <Button variant="primary" size="sm" onClick={handleCTA}>
+                  Começar Agora
+                </Button>
+              </>
+            )}
+          </div>
+        </nav>
+      </header>
+
+      <main>
+        {/* Hero */}
+        <section className="py-16 sm:py-24 bg-slate-50/70 border-b border-slate-200/80">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-3xl mx-auto text-center">
+              <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-4">
+                Motor Neuro-Simbólico · Matriz INEP 2025
+              </p>
+
+              <div className="flex justify-center mb-6">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white border border-slate-200/90 shadow-xs p-2 flex items-center justify-center">
+                  <img
+                    src="/assets/escritor.png"
+                    alt="Mascote Escritor do Enem AI"
+                    className="w-full h-full object-contain"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-950 tracking-tight leading-[1.08] mb-6">
+                Sua jornada rumo à <span className="text-indigo-600">Nota 1000</span> começa aqui.
               </h1>
-            </div>
-            <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto mb-10 leading-relaxed">
-              A única plataforma que combina a precisão de corretores humanos com a agilidade da Inteligência Artificial para acelerar sua aprovação.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <button 
-                onClick={handleCTA}
-                className="w-full sm:w-auto bg-indigo-600 text-white px-8 py-4 rounded-2xl text-lg font-bold hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-200 flex items-center justify-center group"
-              >
-                Começar agora gratuitamente
-                <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </button>
-              <button 
-                onClick={() => navigate('/login')}
-                className="w-full sm:w-auto bg-white text-gray-700 px-8 py-4 rounded-2xl text-lg font-bold border border-gray-200 hover:bg-gray-50 transition-all flex items-center justify-center"
-              >
-                Entrar na plataforma
-              </button>
-            </div>
-          </motion.div>
 
-          {/* App Preview Mockup */}
-          <motion.div 
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.2 }}
-            className="mt-20 relative"
-          >
-            <div className="relative mx-auto max-w-4xl rounded-3xl border border-gray-200 bg-white shadow-2xl overflow-hidden p-2">
-              <div className="rounded-2xl w-full bg-gradient-to-br from-indigo-50 via-white to-purple-50 aspect-[3/2] flex items-center justify-center">
-                <div className="text-center">
-                  <div className="bg-indigo-600 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-                    <BookOpen className="w-8 h-8 text-white" />
-                  </div>
-                  <p className="text-2xl font-black text-gray-900 mb-2">Enem AI</p>
-                  <p className="text-gray-500 font-medium">Correção inteligente para sua redação</p>
-                </div>
+              <p className="text-base sm:text-xl text-slate-600 max-w-2xl mx-auto mb-9 leading-relaxed">
+                Plataforma completa que combina a precisão pedagógica de corretores humanos à
+                auditoria determinística nas 5 competências do ENEM.
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={handleCTA}
+                  className="w-full sm:w-auto"
+                  iconRight={<ArrowRight className="w-4 h-4" />}
+                >
+                  {currentUser ? 'Acessar meu painel' : 'Começar gratuitamente'}
+                </Button>
+                <Link
+                  to="/login"
+                  className={buttonStyles({
+                    variant: 'secondary',
+                    size: 'lg',
+                    className: 'w-full sm:w-auto',
+                  })}
+                >
+                  Entrar na plataforma
+                </Link>
               </div>
-              {/* Floating UI elements */}
-              <div className="absolute top-1/4 -right-10 bg-white p-4 rounded-2xl shadow-xl border border-gray-100 hidden lg:block animate-bounce animation-delay-1000">
-                <div className="flex items-center space-x-3">
-                  <div className="bg-green-100 p-2 rounded-xl">
-                    <CheckCircle2 className="w-5 h-5 text-green-600" />
-                  </div>
+            </div>
+
+            {/* Authentic Product Mirror Preview */}
+            <div id="preview" className="mt-14 sm:mt-16 max-w-4xl mx-auto scroll-mt-24">
+              <Card padding="md" className="shadow-md">
+                <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-100">
                   <div>
-                    <p className="text-xs font-bold text-gray-400 uppercase">Nota Final</p>
-                    <p className="text-xl font-black text-gray-900">960</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Prévia do Espelho Oficial ENEM 2025
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-700 tabular-nums mt-1">
+                      960
+                      <span className="text-base font-semibold text-slate-500 ml-1">/1000</span>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone="emerald" size="md" icon={<CheckCircle2 className="w-3.5 h-3.5" />}>
+                      Correção Validada
+                    </Badge>
+                    <Badge tone="indigo" size="md" icon={<Sparkles className="w-3.5 h-3.5" />}>
+                      Auditoria C1–C5
+                    </Badge>
                   </div>
                 </div>
-              </div>
-              <div className="absolute bottom-1/4 -left-10 bg-white p-4 rounded-2xl shadow-xl border border-gray-100 hidden lg:block animate-bounce">
-                <div className="flex items-center space-x-3">
-                  <div className="bg-indigo-100 p-2 rounded-xl">
-                    <BrainCircuit className="w-5 h-5 text-indigo-600" />
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 py-5 border-b border-slate-100">
+                  {COMPETENCIES.map((comp) => {
+                    const score = PREVIEW_SCORES[comp.id] ?? 180;
+                    return (
+                      <div key={comp.id} className="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+                        <div className="flex items-center justify-between text-xs font-bold text-slate-600 mb-2">
+                          <span>{comp.code}</span>
+                          <span className="text-slate-900 tabular-nums">{score}</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                          <div
+                            className={`h-full ${comp.barClass}`}
+                            style={{ width: `${(score / 200) * 100}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                  <div className="md:col-span-8 rounded-xl bg-slate-50 border border-slate-200/80 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                      Trecho auditado com destaques
+                    </p>
+                    <p className="font-serif text-sm sm:text-base leading-relaxed text-slate-800">
+                      “Conforme afirma{' '}
+                      <mark className="bg-sky-100 text-sky-950 border-b-2 border-sky-500 px-0.5 box-decoration-clone rounded-xs">
+                        Paulo Freire na obra Pedagogia da Autonomia
+                      </mark>
+                      , a educação transforma sujeitos críticos.{' '}
+                      <mark className="bg-emerald-100 text-emerald-950 border-b-2 border-emerald-500 px-0.5 box-decoration-clone rounded-xs">
+                        Portanto, cabe ao Ministério da Educação ampliar laboratórios públicos
+                      </mark>{' '}
+                      para reduzir a desigualdade digital.”
+                    </p>
                   </div>
-                  <div>
-                    <p className="text-xs font-bold text-gray-400 uppercase">Tutor IA</p>
-                    <p className="text-sm font-bold text-gray-900">Sugestão de melhoria enviada!</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
 
-      {/* Value Props Section */}
-      <section className="py-12 border-y border-gray-100 bg-gray-50/50">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {[
-              { icon: <BrainCircuit className="w-6 h-6 text-indigo-600" />, label: 'IA + Humano' },
-              { icon: <PenTool className="w-6 h-6 text-emerald-600" />, label: 'Por Competência' },
-              { icon: <TrendingUp className="w-6 h-6 text-blue-600" />, label: 'Plano de Reescrita' },
-              { icon: <ShieldCheck className="w-6 h-6 text-amber-600" />, label: 'Critérios Oficiais' },
-            ].map((item, idx) => (
-              <div key={idx} className="text-center flex flex-col items-center">
-                <div className="bg-white w-14 h-14 rounded-2xl flex items-center justify-center shadow-sm border border-gray-100 mb-3">
-                  {item.icon}
-                </div>
-                <p className="text-sm font-bold text-gray-700">{item.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section id="features" className="py-24 px-4">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-sm font-bold text-indigo-600 uppercase tracking-[0.2em] mb-3">Recursos Exclusivos</h2>
-            <p className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight">Tudo o que você precisa para evoluir.</p>
-          </div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {features.map((feature, idx) => (
-              <motion.div 
-                key={idx}
-                whileHover={{ y: -5 }}
-                className="bg-white p-8 rounded-[2rem] border border-gray-100 shadow-sm hover:shadow-xl hover:shadow-indigo-50 transition-all"
-              >
-                <div className={`${feature.color} w-14 h-14 rounded-2xl flex items-center justify-center mb-6`}>
-                  {feature.icon}
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">{feature.title}</h3>
-                <p className="text-gray-600 text-sm leading-relaxed">{feature.description}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How it Works */}
-      <section id="how-it-works" className="py-24 px-4 bg-indigo-900 text-white overflow-hidden relative">
-        <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
-          <div className="absolute top-0 left-0 w-96 h-96 bg-indigo-400 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
-          <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-400 rounded-full blur-3xl translate-x-1/2 translate-y-1/2"></div>
-        </div>
-
-        <div className="max-w-7xl mx-auto relative z-10">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            <div>
-              <h2 className="text-sm font-bold text-indigo-300 uppercase tracking-[0.2em] mb-4">Metodologia</h2>
-              <h3 className="text-4xl md:text-5xl font-black mb-8 tracking-tight">O caminho mais curto para a sua aprovação.</h3>
-              
-              <div className="space-y-8">
-                {[
-                  { step: "01", title: "Escreva e envie", desc: "Escolha um dos nossos temas atualizados e envie sua redação diretamente pela plataforma." },
-                  { step: "02", title: "Correção em tempo recorde", desc: "Nossa IA faz uma pré-análise instantânea e um corretor humano finaliza com feedback detalhado." },
-                  { step: "03", title: "Aprenda com o Tutor", desc: "Use o Chat Tutor para tirar dúvidas específicas sobre os erros apontados na sua correção." },
-                  { step: "04", title: "Reescreva e evolua", desc: "Siga o plano de reescrita gerado por IA para corrigir seus pontos fracos e subir sua nota." }
-                ].map((item, idx) => (
-                  <div key={idx} className="flex items-start space-x-6">
-                    <span className="text-3xl font-black text-indigo-400/30">{item.step}</span>
-                    <div>
-                      <h4 className="text-xl font-bold mb-2">{item.title}</h4>
-                      <p className="text-indigo-100/70 text-sm leading-relaxed">{item.desc}</p>
+                  <div className="md:col-span-4 rounded-xl bg-indigo-50 border border-indigo-200/80 p-4">
+                    <div className="flex items-center gap-2 text-indigo-800 font-semibold text-xs uppercase tracking-wider mb-1.5">
+                      <BrainCircuit className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                      Tutor IA
                     </div>
+                    <p className="text-xs sm:text-sm text-indigo-950 leading-relaxed">
+                      Repertório legitimado (C2) e proposta com agente, ação e finalidade completos (C5).
+                    </p>
                   </div>
-                ))}
-              </div>
+                </div>
+              </Card>
             </div>
-            <div className="relative">
-              <div className="aspect-square bg-indigo-800 rounded-[3rem] p-8 shadow-2xl border border-indigo-700/50 flex items-center justify-center">
-                <div className="text-center">
-                  <div className="bg-indigo-600 w-20 h-20 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg">
-                    <TrendingUp className="w-10 h-10 text-white" />
+          </div>
+        </section>
+
+        {/* Features */}
+        <section id="features" className="py-16 sm:py-24 bg-white scroll-mt-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-12">
+              <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">
+                Recursos da plataforma
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+                Tudo o que você precisa para evoluir na redação.
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {features.map((feature) => (
+                <Card key={feature.title} padding="md" className="flex flex-col">
+                  <div
+                    className={`${feature.iconBg} w-11 h-11 rounded-xl flex items-center justify-center mb-5`}
+                  >
+                    {feature.icon}
                   </div>
-                  <p className="text-4xl font-black mb-2">5 Competências</p>
-                  <p className="text-indigo-200 font-medium">Feedback detalhado em cada área avaliada</p>
+                  <h3 className="text-base font-bold text-slate-900 mb-2">{feature.title}</h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">{feature.description}</p>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* How it Works (Clean Slate-900 dark band, zero purple) */}
+        <section id="how-it-works" className="py-16 sm:py-24 bg-slate-900 text-white scroll-mt-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid lg:grid-cols-12 gap-12 items-start">
+              <div className="lg:col-span-7">
+                <p className="text-xs font-bold uppercase tracking-widest text-indigo-300 mb-3">
+                  Metodologia
+                </p>
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-10">
+                  Do rascunho ao espelho completo em quatro etapas.
+                </h2>
+
+                <div className="space-y-6">
+                  {steps.map((item) => (
+                    <div key={item.step} className="flex items-start gap-4">
+                      <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-sm font-extrabold text-indigo-300 tabular-nums shrink-0">
+                        {item.step}
+                      </span>
+                      <div>
+                        <h3 className="text-base sm:text-lg font-bold text-white mb-1">
+                          {item.title}
+                        </h3>
+                        <p className="text-slate-300 text-sm leading-relaxed">{item.desc}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="lg:col-span-5">
+                <div className="rounded-2xl bg-slate-800/90 border border-slate-700 p-6 sm:p-7">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-indigo-300 mb-1">
+                    Matriz de Avaliação
+                  </p>
+                  <h3 className="text-xl font-bold text-white mb-5">
+                    As 5 Competências do ENEM
+                  </h3>
+
+                  <div className="space-y-3.5">
+                    {COMPETENCIES.map((comp) => (
+                      <div
+                        key={comp.id}
+                        className="rounded-xl bg-slate-900/80 border border-slate-700/80 p-3.5 flex items-start gap-3"
+                      >
+                        <span
+                          className={`mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${comp.dotClass}`}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-bold text-white">
+                              {comp.code} · {comp.name}
+                            </p>
+                            <span className="text-xs font-semibold text-slate-300 tabular-nums shrink-0">
+                              0–200 pts
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                            {comp.description}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* CTA Section */}
-      <section className="py-24 px-4">
-        <div className="max-w-5xl mx-auto bg-gradient-to-br from-indigo-600 to-purple-700 rounded-[3rem] p-12 md:p-20 text-center text-white shadow-2xl shadow-indigo-200 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
-          
-          <h2 className="text-3xl md:text-5xl font-black mb-6 relative z-10">Pronto para garantir sua vaga na universidade?</h2>
-          <p className="text-indigo-100 text-lg mb-10 max-w-2xl mx-auto relative z-10">
-            Comece a transformar sua escrita com o Enem AI. Crie sua conta e receba sua primeira correção.
-          </p>
-          <button 
-            onClick={handleCTA}
-            className="bg-white text-indigo-600 px-10 py-5 rounded-2xl text-xl font-bold hover:bg-indigo-50 transition-all shadow-xl active:scale-95 relative z-10"
-          >
-            Criar minha conta grátis
-          </button>
-        </div>
-      </section>
+        {/* CTA Section */}
+        <section className="py-16 sm:py-24 bg-white">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="rounded-2xl bg-indigo-700 px-6 py-12 sm:px-12 sm:py-16 text-center text-white">
+              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight mb-4 max-w-2xl mx-auto">
+                Pronto para elevar sua nota na redação do ENEM?
+              </h2>
+              <p className="text-indigo-100 text-base sm:text-lg mb-8 max-w-xl mx-auto leading-relaxed">
+                Entre com sua conta Google, escolha um tema oficial e receba seu diagnóstico
+                detalhado por competência.
+              </p>
+              <Button variant="inverted" size="lg" onClick={handleCTA}>
+                {currentUser ? 'Ir para o meu painel' : 'Criar minha conta grátis'}
+              </Button>
+            </div>
+          </div>
+        </section>
+      </main>
 
       {/* Footer */}
-      <footer className="py-12 border-t border-gray-100 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-8">
-            <div className="flex items-center space-x-2">
-              <div className="bg-indigo-600 p-1.5 rounded-lg">
-                <BookOpen className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-xl font-black text-gray-900 tracking-tight">Enem AI</span>
+      <footer className="py-10 border-t border-slate-200/90 bg-slate-50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+            <BrandLogo to="/" size="sm" />
+
+            <div className="flex flex-wrap items-center justify-center gap-6">
+              <Link
+                to="/termos"
+                className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                Termos de Uso
+              </Link>
+              <Link
+                to="/privacidade"
+                className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                Privacidade
+              </Link>
+              <a
+                href="mailto:contato@enemai.com"
+                className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                Contato
+              </a>
             </div>
-            <div className="flex space-x-8">
-              <Link to="/termos" className="text-sm font-medium text-gray-500 hover:text-indigo-600">Termos de Uso</Link>
-              <Link to="/privacidade" className="text-sm font-medium text-gray-500 hover:text-indigo-600">Privacidade</Link>
-              <a href="mailto:contato@enemai.com" className="text-sm font-medium text-gray-500 hover:text-indigo-600">Contato</a>
-            </div>
-            <p className="text-sm text-gray-400">© 2026 Enem AI. Todos os direitos reservados.</p>
+
+            <p className="text-sm text-slate-600">© 2026 Enem AI. Todos os direitos reservados.</p>
           </div>
         </div>
       </footer>

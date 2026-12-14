@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
-import { AlertTriangle, X } from 'lucide-react';
+import React, { useEffect, useId } from 'react';
+import { AlertTriangle, Info, X } from 'lucide-react';
+import { Button } from './ui/Button';
 
 interface ConfirmModalProps {
   open: boolean;
@@ -24,6 +25,9 @@ export function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  const titleId = useId();
+  const descriptionId = useId();
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -39,24 +43,32 @@ export function ConfirmModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="confirm-modal-title"
-      className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      className="fixed inset-0 z-[110] flex items-center justify-center p-4 overflow-y-auto bg-slate-900/50 backdrop-blur-xs"
       onClick={() => !loading && onCancel()}
     >
       <div
-        className="bg-white rounded-3xl shadow-2xl border border-gray-100 max-w-md w-full p-6"
+        className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 mb-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-start gap-3">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                variant === 'danger' ? 'bg-red-50 text-red-600' : 'bg-indigo-50 text-indigo-600'
+                variant === 'danger'
+                  ? 'bg-rose-50 text-rose-600'
+                  : 'bg-indigo-50 text-indigo-600'
               }`}
+              aria-hidden="true"
             >
-              <AlertTriangle className="w-5 h-5" />
+              {variant === 'danger' ? (
+                <AlertTriangle className="w-5 h-5" />
+              ) : (
+                <Info className="w-5 h-5" />
+              )}
             </div>
-            <h3 id="confirm-modal-title" className="text-lg font-black text-gray-900">
+            <h3 id={titleId} className="text-lg font-bold tracking-tight text-slate-900 pt-1.5">
               {title}
             </h3>
           </div>
@@ -65,35 +77,27 @@ export function ConfirmModal({
             onClick={onCancel}
             disabled={loading}
             aria-label="Fechar confirmação"
-            className="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
+            className="p-2 -mr-2 -mt-1 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="text-sm text-gray-600 leading-relaxed mb-6">{description}</p>
+        <p id={descriptionId} className="text-sm text-slate-600 leading-relaxed mb-6">
+          {description}
+        </p>
 
-        <div className="flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={loading}
-            className="px-4 py-2.5 rounded-xl text-sm font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition disabled:opacity-50"
-          >
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
+          <Button variant="secondary" onClick={onCancel} disabled={loading}>
             {cancelLabel}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant={variant === 'danger' ? 'danger' : 'primary'}
             onClick={onConfirm}
-            disabled={loading}
-            className={`px-5 py-2.5 rounded-xl text-sm font-bold text-white transition disabled:opacity-50 ${
-              variant === 'danger'
-                ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-indigo-600 hover:bg-indigo-700'
-            }`}
+            loading={loading}
           >
             {loading ? 'Aguarde...' : confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

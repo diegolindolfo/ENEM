@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { CheckCircle, AlertTriangle, X, Info } from 'lucide-react';
+import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
+import { CheckCircle2, AlertTriangle, X, Info } from 'lucide-react';
 
 type ToastType = 'success' | 'error' | 'info';
 
@@ -21,29 +21,47 @@ let toastId = 0;
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const timersRef = useRef<Map<number, number>>(new Map());
 
-  const showToast = useCallback((message: string, type: ToastType = 'info') => {
-    const id = ++toastId;
-    setToasts((prev) => [...prev, { id, message, type }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4000);
+  const removeToast = useCallback((id: number) => {
+    const timer = timersRef.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const removeToast = (id: number) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
+  const showToast = useCallback(
+    (message: string, type: ToastType = 'info') => {
+      const id = ++toastId;
+      setToasts((prev) => [...prev, { id, message, type }]);
+      const timer = window.setTimeout(() => {
+        removeToast(id);
+      }, 4200);
+      timersRef.current.set(id, timer);
+    },
+    [removeToast]
+  );
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   const icons: Record<ToastType, React.ReactNode> = {
-    success: <CheckCircle className="w-5 h-5 text-green-500 shrink-0" />,
-    error: <AlertTriangle className="w-5 h-5 text-red-500 shrink-0" />,
-    info: <Info className="w-5 h-5 text-blue-500 shrink-0" />,
+    success: <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />,
+    error: <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" aria-hidden="true" />,
+    info: <Info className="w-5 h-5 text-sky-600 shrink-0 mt-0.5" aria-hidden="true" />,
   };
 
   const bgColors: Record<ToastType, string> = {
-    success: 'bg-green-50 border-green-200',
-    error: 'bg-red-50 border-red-200',
-    info: 'bg-blue-50 border-blue-200',
+    success: 'bg-emerald-50 border-emerald-200 text-emerald-950',
+    error: 'bg-rose-50 border-rose-200 text-rose-950',
+    info: 'bg-sky-50 border-sky-200 text-sky-950',
   };
 
   return (
@@ -51,22 +69,24 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       {children}
       <div
         aria-live="polite"
-        className="fixed top-4 right-4 z-[100] flex flex-col space-y-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none print:hidden"
+        className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-[100] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none print:hidden"
       >
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-center space-x-3 px-4 py-3 rounded-xl border shadow-lg ${bgColors[toast.type]} animate-toast-in`}
+            role={toast.type === 'error' ? 'alert' : 'status'}
+            aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
+            className={`pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-2xl border shadow-lg ${bgColors[toast.type]} animate-toast-in`}
           >
             {icons[toast.type]}
-            <p className="text-sm font-medium text-gray-800 flex-1">{toast.message}</p>
+            <p className="text-sm font-medium flex-1 leading-snug">{toast.message}</p>
             <button
               type="button"
               onClick={() => removeToast(toast.id)}
               aria-label="Fechar notificação"
-              className="text-gray-400 hover:text-gray-600 transition shrink-0"
+              className="p-1.5 -mr-1.5 -mt-1 rounded-lg text-slate-600 hover:bg-white/70 hover:text-slate-900 transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         ))}

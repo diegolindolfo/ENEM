@@ -1,30 +1,41 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db, logOut } from '../firebase';
 import { useAuth } from '../AuthContext';
 import { getSessionApiKey, setSessionApiKey } from '../services/ai';
 import {
   Target,
-  Book,
+  BookOpen,
   LogOut,
   GraduationCap,
   Save,
-  Loader2,
-  CheckCircle,
+  CheckCircle2,
   Key,
   ExternalLink,
   Shield,
+  Pencil,
 } from 'lucide-react';
 import { useToast } from '../components/Toast';
+import { ROLE_META } from '../lib/design/tokens';
+import { buttonStyles, inputClassName } from '../lib/design/styles';
+import { PageHeader, PageContainer } from '../components/ui/PageHeader';
+import { Card } from '../components/ui/Card';
+import { Avatar } from '../components/ui/Avatar';
+import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { Field } from '../components/ui/FormField';
 
 export default function Profile() {
   const { userProfile, currentUser } = useAuth();
   const { showToast } = useToast();
+  const courseInputId = useId();
+  const scoreInputId = useId();
+  const byokInputId = useId();
+
   const [dreamCourse, setDreamCourse] = useState('');
   const [goalScore, setGoalScore] = useState('');
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const canConfigureByok =
     userProfile?.role === 'corrector' || userProfile?.role === 'admin';
@@ -38,7 +49,8 @@ export default function Profile() {
     setGoalScore(userProfile.goalScore || '');
   }, [userProfile]);
 
-  const handleSaveCustomKey = () => {
+  const handleSaveCustomKey = (e: React.FormEvent) => {
+    e.preventDefault();
     setSessionApiKey(customKey);
     const active = Boolean(customKey.trim());
     setHasSavedSessionKey(active);
@@ -51,7 +63,8 @@ export default function Profile() {
     );
   };
 
-  const handleSave = async () => {
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!currentUser) return;
     setSaving(true);
     try {
@@ -60,10 +73,8 @@ export default function Profile() {
         goalScore: goalScore.trim(),
         updatedAt: new Date().toISOString(),
       });
-      setSaved(true);
       setEditing(false);
       showToast('Metas acadêmicas atualizadas!', 'success');
-      setTimeout(() => setSaved(false), 2000);
     } catch (err) {
       console.error('Error saving profile:', err);
       showToast('Erro ao salvar perfil.', 'error');
@@ -72,224 +83,240 @@ export default function Profile() {
     }
   };
 
-  const roleBadgeLabel =
-    userProfile?.role === 'admin'
-      ? 'Coordenação'
-      : userProfile?.role === 'corrector'
-      ? 'Corretor'
-      : 'Aluno';
+  const roleMeta = ROLE_META[userProfile?.role || 'student'];
 
   return (
-    <div className="bg-gray-50 min-h-screen pb-20">
-      <div className="bg-white border-b border-gray-200 px-6 py-4 sticky top-0 z-10">
-        <h1 className="text-xl font-bold text-gray-900">Meu Perfil</h1>
-      </div>
+    <div>
+      <PageHeader
+        title="Meu Perfil"
+        subtitle="Gerencie suas metas acadêmicas, preferências de sessão e informações da conta."
+      />
 
-      <div className="p-4 sm:p-6 space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <PageContainer>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
           {/* User Info Card */}
-          <div className="lg:col-span-1 bg-white rounded-3xl p-6 shadow-sm border border-gray-100 flex flex-col items-center text-center space-y-4">
-            {currentUser?.photoURL ? (
-              <img
-                src={currentUser.photoURL}
-                alt={userProfile?.name}
-                className="w-24 h-24 rounded-full object-cover border-4 border-indigo-100"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <div className="bg-indigo-100 w-24 h-24 rounded-full flex items-center justify-center shrink-0">
-                <span className="text-4xl font-black text-indigo-600">
-                  {userProfile?.name?.charAt(0).toUpperCase()}
-                </span>
-              </div>
-            )}
-            <div className="flex-1 min-w-0 w-full">
-              <h2 className="text-xl font-bold text-gray-900 truncate">{userProfile?.name}</h2>
-              <p className="text-sm text-gray-500 truncate">{currentUser?.email}</p>
-              <div className="mt-3 inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 uppercase tracking-wider">
-                <GraduationCap className="w-3.5 h-3.5 mr-1" />
-                {roleBadgeLabel}
-              </div>
+          <Card padding="md" className="lg:col-span-1 flex flex-col items-center text-center">
+            <Avatar
+              src={currentUser?.photoURL || userProfile?.avatarUrl}
+              name={userProfile?.name}
+              size="lg"
+              className="mb-4"
+            />
+            <h2 className="text-lg font-bold text-slate-900 truncate max-w-full">
+              {userProfile?.name || 'Usuário'}
+            </h2>
+            <div className="mt-2.5">
+              <Badge
+                tone={roleMeta.badgeTone}
+                size="md"
+                icon={<GraduationCap className="w-3.5 h-3.5" />}
+              >
+                {roleMeta.label}
+              </Badge>
             </div>
-            <button
-              type="button"
-              onClick={logOut}
-              className="w-full bg-red-50 text-red-600 rounded-2xl p-3 font-bold flex items-center justify-center space-x-2 hover:bg-red-100 transition"
-            >
-              <LogOut className="w-5 h-5" />
-              <span>Sair</span>
-            </button>
-          </div>
+
+            <div className="mt-6 pt-5 border-t border-slate-100 w-full">
+              <Button
+                variant="secondary"
+                fullWidth
+                className="text-rose-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200"
+                iconLeft={<LogOut className="w-4 h-4" />}
+                onClick={logOut}
+              >
+                Sair da conta
+              </Button>
+            </div>
+          </Card>
 
           <div className="lg:col-span-2 space-y-6">
             {/* Academic Goals (Students & Admins) */}
             {(userProfile?.role === 'student' || userProfile?.role === 'admin') && (
-              <div>
-                <div className="flex justify-between items-center mb-3 px-1">
-                  <h3 className="text-sm font-bold text-gray-900">Metas Acadêmicas</h3>
-                  {!editing ? (
-                    <button
-                      type="button"
-                      onClick={() => setEditing(true)}
-                      className="text-xs font-bold text-indigo-600 hover:text-indigo-700"
-                    >
-                      Editar
-                    </button>
-                  ) : (
-                    <div className="flex items-center space-x-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditing(false);
-                          setDreamCourse(userProfile?.dreamCourse || '');
-                          setGoalScore(userProfile?.goalScore || '');
-                        }}
-                        className="text-xs font-bold text-gray-500 hover:text-gray-700"
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSave}
-                        disabled={saving}
-                        className="inline-flex items-center px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
-                      >
-                        {saving ? (
-                          <Loader2 className="w-3 h-3 animate-spin mr-1" />
-                        ) : (
-                          <Save className="w-3 h-3 mr-1" />
-                        )}
-                        Salvar
-                      </button>
+              <section aria-labelledby="goals-heading">
+                <Card padding="none" className="overflow-hidden">
+                  <form onSubmit={handleSave}>
+                    <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                      <h2 id="goals-heading" className="text-base font-bold text-slate-900">
+                        Metas Acadêmicas
+                      </h2>
+                      {!editing ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          iconLeft={<Pencil className="w-3.5 h-3.5" />}
+                          onClick={() => setEditing(true)}
+                        >
+                          Editar
+                        </Button>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setEditing(false);
+                              setDreamCourse(userProfile?.dreamCourse || '');
+                              setGoalScore(userProfile?.goalScore || '');
+                            }}
+                          >
+                            Cancelar
+                          </Button>
+                          <Button
+                            type="submit"
+                            variant="primary"
+                            size="sm"
+                            loading={saving}
+                            iconLeft={<Save className="w-3.5 h-3.5" />}
+                          >
+                            Salvar
+                          </Button>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
 
-                {saved && (
-                  <div className="mb-3 flex items-center text-sm text-green-600 bg-green-50 rounded-xl px-4 py-2 border border-green-100">
-                    <CheckCircle className="w-4 h-4 mr-2" />
-                    Perfil salvo com sucesso!
-                  </div>
-                )}
+                    <div className="divide-y divide-slate-100">
+                      <div className="p-5 flex items-start gap-3.5">
+                        <div
+                          className="bg-sky-50 text-sky-600 p-2.5 rounded-xl shrink-0"
+                          aria-hidden="true"
+                        >
+                          <Target className="w-5 h-5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          {editing ? (
+                            <Field label="Curso dos Sonhos" htmlFor={courseInputId}>
+                              <input
+                                id={courseInputId}
+                                type="text"
+                                value={dreamCourse}
+                                onChange={(e) => setDreamCourse(e.target.value)}
+                                placeholder="Ex: Medicina, Engenharia de Computação..."
+                                className={inputClassName}
+                              />
+                            </Field>
+                          ) : (
+                            <>
+                              <p className="text-sm font-semibold text-slate-900">Curso dos Sonhos</p>
+                              <p className="text-sm text-slate-600 mt-0.5">
+                                {dreamCourse || 'Não definido'}
+                              </p>
+                            </>
+                          )}
+                        </div>
+                      </div>
 
-                <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-                  <div className="p-4 border-b border-gray-50 flex items-center justify-between">
-                    <div className="flex items-center space-x-3 flex-1">
-                      <div className="bg-blue-50 p-2 rounded-xl text-blue-600 shrink-0">
-                        <Target className="w-5 h-5" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-sm font-bold text-gray-900">Curso dos Sonhos</p>
-                        {editing ? (
-                          <input
-                            type="text"
-                            value={dreamCourse}
-                            onChange={(e) => setDreamCourse(e.target.value)}
-                            placeholder="Ex: Medicina, Engenharia..."
-                            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:ring-indigo-500 focus:border-indigo-500"
-                          />
-                        ) : (
-                          <p className="text-xs text-gray-500">{dreamCourse || 'Não definido'}</p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="p-4 flex items-center justify-between">
-                    <div className="flex items-center space-x-3 flex-1">
-                      <div className="bg-purple-50 p-2 rounded-xl text-purple-600 shrink-0">
-                        <Book className="w-5 h-5" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-sm font-bold text-gray-900">Nota Meta no ENEM</p>
-                        {editing ? (
-                          <input
-                            type="text"
-                            value={goalScore}
-                            onChange={(e) => setGoalScore(e.target.value)}
-                            placeholder="Ex: 900+"
-                            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:ring-indigo-500 focus:border-indigo-500"
-                          />
-                        ) : (
-                          <p className="text-xs text-gray-500">{goalScore || 'Não definido'}</p>
-                        )}
+                      <div className="p-5 flex items-start gap-3.5">
+                        <div
+                          className="bg-indigo-50 text-indigo-600 p-2.5 rounded-xl shrink-0"
+                          aria-hidden="true"
+                        >
+                          <BookOpen className="w-5 h-5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          {editing ? (
+                            <Field label="Nota Meta no ENEM" htmlFor={scoreInputId}>
+                              <input
+                                id={scoreInputId}
+                                type="text"
+                                value={goalScore}
+                                onChange={(e) => setGoalScore(e.target.value)}
+                                placeholder="Ex: 920+"
+                                className={inputClassName}
+                              />
+                            </Field>
+                          ) : (
+                            <>
+                              <p className="text-sm font-semibold text-slate-900">Nota Meta no ENEM</p>
+                              <p className="text-sm text-slate-600 mt-0.5 tabular-nums">
+                                {goalScore || 'Não definido'}
+                              </p>
+                            </>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-              </div>
+                  </form>
+                </Card>
+              </section>
             )}
 
             {/* BYOK AI Key — Exclusivo para Corretores e Coordenação (sessionStorage) */}
             {canConfigureByok && (
-              <div>
-                <h3 className="text-sm font-bold text-gray-900 mb-3 px-1">
-                  Configurações de IA (Docente / Coordenação)
-                </h3>
-                <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden p-6 space-y-4">
-                  <div className="flex items-start space-x-4">
-                    <div className="bg-amber-50 p-3 rounded-2xl text-amber-600 shrink-0">
-                      <Key className="w-6 h-6" />
+              <section aria-labelledby="byok-heading">
+                <Card padding="md" className="space-y-4">
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      className="bg-amber-50 text-amber-600 p-2.5 rounded-xl shrink-0"
+                      aria-hidden="true"
+                    >
+                      <Key className="w-5 h-5" />
                     </div>
-                    <div className="flex-1">
-                      <h4 className="text-base font-bold text-gray-900">
+                    <div className="flex-1 min-w-0">
+                      <h2 id="byok-heading" className="text-base font-bold text-slate-900">
                         Chave Gemini Opcional da Sessão (BYOK)
-                      </h4>
-                      <p className="text-sm text-gray-500 mt-1">
+                      </h2>
+                      <p className="text-sm text-slate-600 mt-1 leading-relaxed">
                         A plataforma já utiliza a chave institucional do servidor por padrão. Como{' '}
-                        {roleBadgeLabel.toLowerCase()}, você pode informar opcionalmente sua própria
-                        chave para correções intensivas. Ela fica apenas na memória desta aba (
-                        <code>sessionStorage</code>) e é apagada ao fechar o navegador.
+                        {roleMeta.label.toLowerCase()}, você pode informar opcionalmente sua própria
+                        chave para correções intensivas. Ela permanece apenas na memória desta aba (
+                        <code className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 text-xs font-mono">
+                          sessionStorage
+                        </code>
+                        ) e é apagada ao fechar o navegador.
                       </p>
 
-                      <div className="mt-4 flex flex-wrap gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setShowKeyInput(!showKeyInput)}
-                          className="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition"
+                      <div className="mt-4 flex flex-wrap gap-2.5">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          iconLeft={<Shield className="w-4 h-4" />}
+                          onClick={() => setShowKeyInput((v) => !v)}
                         >
-                          <Shield className="w-4 h-4 mr-2" />
                           {showKeyInput
-                            ? 'Ocultar Campo'
+                            ? 'Ocultar campo'
                             : hasSavedSessionKey
-                            ? 'Alterar Chave da Sessão'
-                            : 'Configurar Chave da Sessão'}
-                        </button>
+                            ? 'Alterar chave da sessão'
+                            : 'Configurar chave da sessão'}
+                        </Button>
 
                         <a
                           href="https://aistudio.google.com/app/apikey"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center px-4 py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200 transition"
+                          className={buttonStyles({ variant: 'secondary', size: 'sm' })}
                         >
-                          <ExternalLink className="w-4 h-4 mr-2" />
+                          <ExternalLink className="w-4 h-4" aria-hidden="true" />
                           Google AI Studio
                         </a>
                       </div>
 
                       {showKeyInput && (
-                        <div className="mt-4 pt-4 border-t border-gray-100 flex gap-2">
-                          <input
-                            type="password"
-                            value={customKey}
-                            onChange={(e) => setCustomKey(e.target.value)}
-                            placeholder="Cole sua chave AIza..."
-                            className="flex-1 text-sm border border-gray-200 rounded-xl px-4 py-2 focus:ring-indigo-500 focus:border-indigo-500"
-                          />
-                          <button
-                            type="button"
-                            onClick={handleSaveCustomKey}
-                            className="bg-gray-900 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-gray-800 transition"
-                          >
-                            Salvar
-                          </button>
-                        </div>
+                        <form
+                          onSubmit={handleSaveCustomKey}
+                          className="mt-4 pt-4 border-t border-slate-100 space-y-2.5"
+                        >
+                          <Field label="Sua chave Gemini API (AIza...)" htmlFor={byokInputId}>
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <input
+                                id={byokInputId}
+                                type="password"
+                                value={customKey}
+                                onChange={(e) => setCustomKey(e.target.value)}
+                                placeholder="Cole sua chave AIza..."
+                                className={`${inputClassName} min-w-0 flex-1`}
+                              />
+                              <Button type="submit" variant="primary" size="md">
+                                Salvar
+                              </Button>
+                            </div>
+                          </Field>
+                        </form>
                       )}
 
                       {hasSavedSessionKey && !showKeyInput && (
-                        <div className="mt-4 flex items-center justify-between bg-indigo-50 p-3 rounded-xl border border-indigo-100">
-                          <div className="flex items-center text-xs text-indigo-700 font-semibold">
-                            <CheckCircle className="w-3.5 h-3.5 mr-1.5" />
-                            Chave pessoal ativa nesta sessão
+                        <div className="mt-4 flex items-center justify-between gap-3 bg-indigo-50 px-3.5 py-2.5 rounded-xl border border-indigo-200/80">
+                          <div className="flex items-center gap-2 text-xs text-indigo-800 font-semibold">
+                            <CheckCircle2 className="w-4 h-4 shrink-0 text-indigo-600" aria-hidden="true" />
+                            <span>Chave pessoal ativa nesta sessão</span>
                           </div>
                           <button
                             type="button"
@@ -299,7 +326,7 @@ export default function Profile() {
                               setHasSavedSessionKey(false);
                               showToast('Chave removida da sessão.', 'info');
                             }}
-                            className="text-xs text-red-600 font-bold hover:underline"
+                            className="text-xs text-rose-600 font-semibold hover:text-rose-700 hover:underline rounded-md px-1.5 py-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                           >
                             Remover
                           </button>
@@ -307,39 +334,47 @@ export default function Profile() {
                       )}
                     </div>
                   </div>
-                </div>
-              </div>
+                </Card>
+              </section>
             )}
 
             {/* Account Info */}
-            <div>
-              <h3 className="text-sm font-bold text-gray-900 mb-3 px-1">Informações da Conta</h3>
-              <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-                <div className="p-4 border-b border-gray-50">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">
-                    Email
-                  </p>
-                  <p className="text-sm text-gray-900">{currentUser?.email}</p>
+            <section aria-labelledby="account-heading">
+              <Card padding="none" className="overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-100">
+                  <h2 id="account-heading" className="text-base font-bold text-slate-900">
+                    Informações da Conta
+                  </h2>
                 </div>
-                <div className="p-4">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">
-                    Conta criada em
-                  </p>
-                  <p className="text-sm text-gray-900">
-                    {currentUser?.metadata?.creationTime
-                      ? new Date(currentUser.metadata.creationTime).toLocaleDateString('pt-BR', {
-                          day: '2-digit',
-                          month: 'long',
-                          year: 'numeric',
-                        })
-                      : '—'}
-                  </p>
-                </div>
-              </div>
-            </div>
+                <dl className="divide-y divide-slate-100">
+                  <div className="px-5 py-4">
+                    <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      E-mail da conta
+                    </dt>
+                    <dd className="mt-1 text-sm font-medium text-slate-900 break-all">
+                      {currentUser?.email || '—'}
+                    </dd>
+                  </div>
+                  <div className="px-5 py-4">
+                    <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Conta criada em
+                    </dt>
+                    <dd className="mt-1 text-sm font-medium text-slate-900">
+                      {currentUser?.metadata?.creationTime
+                        ? new Date(currentUser.metadata.creationTime).toLocaleDateString('pt-BR', {
+                            day: '2-digit',
+                            month: 'long',
+                            year: 'numeric',
+                          })
+                        : '—'}
+                    </dd>
+                  </div>
+                </dl>
+              </Card>
+            </section>
           </div>
         </div>
-      </div>
+      </PageContainer>
     </div>
   );
 }

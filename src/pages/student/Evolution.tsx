@@ -1,37 +1,73 @@
 import React, { useState, useEffect } from 'react';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import { Link } from 'react-router-dom';
 import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar } from 'recharts';
-import { TrendingUp, AlertTriangle, Target, Trophy, FileText } from 'lucide-react';
+import type { Essay } from '../../types';
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Radar,
+} from 'recharts';
+import { TrendingUp, AlertTriangle, Target, Trophy, FileText, Plus } from 'lucide-react';
+import { useToast } from '../../components/Toast';
+import { COMPETENCIES } from '../../lib/design/tokens';
+import { buttonStyles } from '../../lib/design/styles';
+import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { StatCard } from '../../components/ui/StatCard';
+import { Card } from '../../components/ui/Card';
+import { EmptyState, LoadingState } from '../../components/ui/States';
 
 export default function Evolution() {
   const { userProfile } = useAuth();
-  const [essays, setEssays] = useState<any[]>([]);
+  const { showToast } = useToast();
+  const [essays, setEssays] = useState<Essay[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchEssays = async () => {
       if (!userProfile) return;
-      const q = query(
-        collection(db, 'essays'),
-        where('studentId', '==', userProfile.uid),
-        where('status', '==', 'graded'),
-        orderBy('submittedAt', 'asc')
-      );
-      const snapshot = await getDocs(q);
-      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setEssays(data);
-      setLoading(false);
+      try {
+        const q = query(
+          collection(db, 'essays'),
+          where('studentId', '==', userProfile.uid),
+          where('status', '==', 'graded'),
+          orderBy('submittedAt', 'asc')
+        );
+        const snapshot = await getDocs(q);
+        const data = snapshot.docs.map((docSnap) => ({
+          id: docSnap.id,
+          ...(docSnap.data() as Omit<Essay, 'id'>),
+        }));
+        setEssays(data);
+      } catch (err) {
+        console.error('Error loading evolution data:', err);
+        showToast('Erro ao carregar dados de evolução.', 'error');
+      } finally {
+        setLoading(false);
+      }
     };
     fetchEssays();
-  }, [userProfile]);
+  }, [userProfile, showToast]);
 
   const totalEssays = essays.length;
-  const highestScore = totalEssays > 0 ? Math.max(...essays.map(e => e.totalScore || 0)) : 0;
-  const averageScore = totalEssays > 0 
-    ? Math.round(essays.reduce((acc, curr) => acc + (curr.totalScore || 0), 0) / totalEssays) 
-    : 0;
+  const highestScore =
+    totalEssays > 0 ? Math.max(...essays.map((e) => e.totalScore || 0)) : 0;
+  const averageScore =
+    totalEssays > 0
+      ? Math.round(
+          essays.reduce((acc, curr) => acc + (curr.totalScore || 0), 0) / totalEssays
+        )
+      : 0;
 
   const chartData = essays.map((essay, index) => ({
     name: `R${index + 1}`,
@@ -43,203 +79,245 @@ export default function Evolution() {
     c5: essay.scores?.c5 || 0,
   }));
 
-  const getWeakness = () => {
+  const competencyStats = React.useMemo(() => {
     if (essays.length === 0) return null;
     const sums = { c1: 0, c2: 0, c3: 0, c4: 0, c5: 0 };
-    essays.forEach(e => {
+    essays.forEach((e) => {
       sums.c1 += e.scores?.c1 || 0;
       sums.c2 += e.scores?.c2 || 0;
       sums.c3 += e.scores?.c3 || 0;
       sums.c4 += e.scores?.c4 || 0;
       sums.c5 += e.scores?.c5 || 0;
     });
-    const averages = [
-      { comp: 'Competência 1 (Norma Culta)', avg: sums.c1 / essays.length, key: 'C1' },
-      { comp: 'Competência 2 (Tema/Estrutura)', avg: sums.c2 / essays.length, key: 'C2' },
-      { comp: 'Competência 3 (Argumentação)', avg: sums.c3 / essays.length, key: 'C3' },
-      { comp: 'Competência 4 (Coesão)', avg: sums.c4 / essays.length, key: 'C4' },
-      { comp: 'Competência 5 (Proposta)', avg: sums.c5 / essays.length, key: 'C5' },
-    ];
-    averages.sort((a, b) => a.avg - b.avg);
-    return { weakness: averages[0], allAverages: averages };
-  };
 
-  const stats = getWeakness();
-  const weakness = stats?.weakness;
-  const allAverages = stats?.allAverages;
+    const list = COMPETENCIES.map((comp) => ({
+      ...comp,
+      avg: Math.round(sums[comp.id] / essays.length),
+    }));
 
-  const radarData = allAverages ? [
-    { subject: 'C1 (Norma)', A: Math.round(allAverages.find(a => a.key === 'C1')?.avg || 0), fullMark: 200 },
-    { subject: 'C2 (Tema)', A: Math.round(allAverages.find(a => a.key === 'C2')?.avg || 0), fullMark: 200 },
-    { subject: 'C3 (Argum.)', A: Math.round(allAverages.find(a => a.key === 'C3')?.avg || 0), fullMark: 200 },
-    { subject: 'C4 (Coesão)', A: Math.round(allAverages.find(a => a.key === 'C4')?.avg || 0), fullMark: 200 },
-    { subject: 'C5 (Prop.)', A: Math.round(allAverages.find(a => a.key === 'C5')?.avg || 0), fullMark: 200 },
-  ] : [];
+    const weakest = [...list].sort((a, b) => a.avg - b.avg)[0];
+    return { list, weakest };
+  }, [essays]);
+
+  const radarData = competencyStats
+    ? competencyStats.list.map((c) => ({
+        subject: `${c.code} (${c.shortName})`,
+        A: c.avg,
+        fullMark: 200,
+      }))
+    : [];
 
   return (
-    <div className="bg-gray-50 min-h-screen pb-20">
-      <div className="bg-white border-b border-gray-200 px-6 py-4 sticky top-0 z-10">
-        <h1 className="text-xl font-bold text-gray-900">Sua Evolução</h1>
-      </div>
+    <div>
+      <PageHeader
+        title="Sua Evolução"
+        subtitle="Acompanhe seu histórico de notas e o domínio em cada competência."
+      />
 
-      {loading ? (
-        <div className="p-6 flex justify-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-        </div>
-      ) : essays.length === 0 ? (
-        <div className="p-6 text-center text-gray-500">
-          <TrendingUp className="w-12 h-12 mx-auto text-gray-300 mb-4" />
-          <p>Você ainda não tem redações corrigidas.</p>
-          <p className="text-sm mt-2">Envie sua primeira redação para começar a ver seu progresso!</p>
-        </div>
-      ) : (
-        <div className="p-4 space-y-6">
-          {/* Quick Stats */}
-          <div className="grid grid-cols-3 md:grid-cols-3 gap-4">
-            <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center">
-              <div className="bg-indigo-50 p-3 rounded-full mb-2">
-                <FileText className="w-6 h-6 text-indigo-600" />
-              </div>
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Redações</span>
-              <span className="text-2xl font-black text-gray-900">{totalEssays}</span>
-            </div>
-            
-            <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center">
-              <div className="bg-green-50 p-3 rounded-full mb-2">
-                <Trophy className="w-6 h-6 text-green-600" />
-              </div>
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Maior Nota</span>
-              <span className="text-2xl font-black text-gray-900">{highestScore}</span>
-            </div>
-
-            <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center justify-center text-center">
-              <div className="bg-blue-50 p-3 rounded-full mb-2">
-                <TrendingUp className="w-6 h-6 text-blue-600" />
-              </div>
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Média</span>
-              <span className="text-2xl font-black text-gray-900">{averageScore}</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Main Chart */}
-            <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 h-full">
-              <h2 className="text-sm font-bold text-gray-900 mb-6 flex items-center">
-                <TrendingUp className="w-4 h-4 text-indigo-500 mr-2" />
-                Histórico de Notas
-              </h2>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9ca3af' }} />
-                    <YAxis domain={[0, 1000]} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9ca3af' }} />
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                      labelStyle={{ fontWeight: 'bold', color: '#374151' }}
-                    />
-                    <Line 
-                      type="monotone" 
-                      dataKey="nota" 
-                      stroke="#4f46e5" 
-                      strokeWidth={3}
-                      dot={{ r: 4, strokeWidth: 2, fill: '#fff' }}
-                      activeDot={{ r: 6, strokeWidth: 0, fill: '#4f46e5' }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
+      <PageContainer className="space-y-6">
+        {loading ? (
+          <LoadingState label="Calculando estatísticas de evolução..." />
+        ) : essays.length === 0 ? (
+          <EmptyState
+            icon={<TrendingUp className="w-6 h-6" />}
+            title="Você ainda não tem redações corrigidas"
+            description="Envie sua primeira redação para acompanhar a evolução das suas notas e competências."
+            action={
+              <Link to="/student/new-essay" className={buttonStyles({ variant: 'primary' })}>
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                Escrever primeira redação
+              </Link>
+            }
+          />
+        ) : (
+          <>
+            {/* Quick Stats */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <StatCard
+                label="Corrigidas"
+                value={totalEssays}
+                tone="indigo"
+                icon={<FileText className="w-5 h-5" />}
+              />
+              <StatCard
+                label="Média Geral"
+                value={averageScore}
+                tone="sky"
+                icon={<TrendingUp className="w-5 h-5" />}
+              />
+              <StatCard
+                label="Maior Nota"
+                value={highestScore}
+                tone="emerald"
+                icon={<Trophy className="w-5 h-5" />}
+              />
             </div>
 
-            {/* Radar Chart */}
-            <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 h-full">
-              <h3 className="text-sm font-bold text-gray-900 mb-1 flex items-center">
-                <Target className="w-4 h-4 text-indigo-500 mr-2" />
-                Equilíbrio das Competências
-              </h3>
-              <p className="text-xs text-gray-500 mb-6 ml-6">Visão geral da sua média em cada área.</p>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
-                    <PolarGrid stroke="#e5e7eb" />
-                    <PolarAngleAxis 
-                      dataKey="subject" 
-                      tick={{ fill: '#4b5563', fontSize: 10, fontWeight: 600 }} 
-                    />
-                    <PolarRadiusAxis 
-                      angle={30} 
-                      domain={[0, 200]} 
-                      tick={{ fontSize: 10, fill: '#9ca3af' }}
-                      tickCount={6}
-                    />
-                    <Radar 
-                      name="Média" 
-                      dataKey="A" 
-                      stroke="#4f46e5" 
-                      fill="#4f46e5" 
-                      fillOpacity={0.4} 
-                    />
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                    />
-                  </RadarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Weakness Highlight */}
-            {weakness && (
-              <div className="bg-red-50 rounded-3xl p-6 shadow-sm border border-red-100 flex items-center">
-                <div className="flex items-start">
-                  <div className="bg-red-100 p-3 rounded-2xl mr-4">
-                    <AlertTriangle className="w-8 h-8 text-red-600" />
-                  </div>
-                  <div>
-                    <h3 className="text-red-900 font-bold text-base mb-1">Maior Fragilidade</h3>
-                    <p className="text-red-700 font-medium">{weakness.comp}</p>
-                    <p className="text-red-600 text-sm mt-2">
-                      Sua média nesta competência é de {Math.round(weakness.avg)} pontos. 
-                      Recomendamos focar seus estudos nesta área.
-                    </p>
-                  </div>
+            {/* Charts */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card padding="md" className="h-full">
+                <div className="mb-5">
+                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                    Histórico de Notas
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Progressão da nota total ao longo das redações corrigidas.
+                  </p>
                 </div>
-              </div>
-            )}
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <XAxis
+                        dataKey="name"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 12, fill: '#64748b' }}
+                      />
+                      <YAxis
+                        domain={[0, 1000]}
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 12, fill: '#64748b' }}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: '12px',
+                          border: '1px solid #e2e8f0',
+                          boxShadow: '0 4px 12px -2px rgb(15 23 42 / 0.08)',
+                        }}
+                        labelStyle={{ fontWeight: 'bold', color: '#0f172a' }}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="nota"
+                        stroke="#4f46e5"
+                        strokeWidth={3}
+                        dot={{ r: 4, strokeWidth: 2, fill: '#ffffff' }}
+                        activeDot={{ r: 6, strokeWidth: 0, fill: '#4f46e5' }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
 
-            {/* Competency Breakdown */}
-            <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-              <h2 className="text-sm font-bold text-gray-900 mb-6 flex items-center">
-                <Target className="w-4 h-4 text-indigo-500 mr-2" />
-                Detalhamento por Competência
-              </h2>
-              <div className="space-y-5">
-                {[1, 2, 3, 4, 5].map((num) => {
-                  const compKey = `c${num}` as keyof typeof chartData[0];
-                  const avg = Math.round(chartData.reduce((acc, curr) => acc + (curr[compKey] as number), 0) / chartData.length);
-                  const percentage = (avg / 200) * 100;
-                  
-                  return (
-                    <div key={num}>
-                      <div className="flex justify-between text-xs font-bold mb-2">
-                        <span className="text-gray-700">Competência {num}</span>
-                        <span className="text-indigo-600">{avg}/200</span>
-                      </div>
-                      <div className="w-full bg-gray-100 rounded-full h-2.5">
-                        <div 
-                          className={`h-2.5 rounded-full ${percentage >= 80 ? 'bg-green-500' : percentage >= 60 ? 'bg-yellow-500' : 'bg-red-500'}`} 
-                          style={{ width: `${percentage}%` }}
-                        ></div>
+              <Card padding="md" className="h-full">
+                <div className="mb-5">
+                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <Target className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                    Equilíbrio das Competências
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Média acumulada em cada competência (escala 0–200).
+                  </p>
+                </div>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
+                      <PolarGrid stroke="#e2e8f0" />
+                      <PolarAngleAxis
+                        dataKey="subject"
+                        tick={{ fill: '#475569', fontSize: 11, fontWeight: 600 }}
+                      />
+                      <PolarRadiusAxis
+                        angle={30}
+                        domain={[0, 200]}
+                        tick={{ fontSize: 10, fill: '#64748b' }}
+                        tickCount={6}
+                      />
+                      <Radar
+                        name="Média"
+                        dataKey="A"
+                        stroke="#4f46e5"
+                        fill="#4f46e5"
+                        fillOpacity={0.3}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: '12px',
+                          border: '1px solid #e2e8f0',
+                          boxShadow: '0 4px 12px -2px rgb(15 23 42 / 0.08)',
+                        }}
+                      />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+            </div>
+
+            {/* Weakness + Breakdown */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              {competencyStats?.weakest && (
+                <Card padding="md" className="border-rose-200/90">
+                  <div className="flex items-start gap-4">
+                    <div
+                      className="bg-rose-50 text-rose-600 p-3 rounded-xl shrink-0"
+                      aria-hidden="true"
+                    >
+                      <AlertTriangle className="w-6 h-6" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-rose-700">
+                        Maior Ponto de Atenção
+                      </p>
+                      <h2 className="text-lg font-bold text-slate-900 mt-0.5">
+                        {competencyStats.weakest.code} · {competencyStats.weakest.name}
+                      </h2>
+                      <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                        Sua média atual nesta competência é de{' '}
+                        <strong className="font-bold text-slate-900 tabular-nums">
+                          {competencyStats.weakest.avg} pontos
+                        </strong>
+                        . Recomendamos revisar os materiais desta competência no módulo de estudos.
+                      </p>
+                      <div className="mt-4">
+                        <Link
+                          to="/student/study"
+                          state={{ categoryId: 'competencias' }}
+                          className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+                        >
+                          Revisar competências
+                        </Link>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                </Card>
+              )}
+
+              <Card padding="md">
+                <h2 className="text-base font-bold text-slate-900 mb-5 flex items-center gap-2">
+                  <Target className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                  Detalhamento por Competência
+                </h2>
+                <div className="space-y-4">
+                  {competencyStats?.list.map((comp) => {
+                    const percentage = (comp.avg / 200) * 100;
+                    return (
+                      <div key={comp.id}>
+                        <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
+                          <span className="text-slate-700">
+                            {comp.code} · {comp.name}
+                          </span>
+                          <span className="text-slate-900 font-bold tabular-nums">
+                            {comp.avg}/200
+                          </span>
+                        </div>
+                        <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${comp.barClass} transition-all duration-500`}
+                            style={{ width: `${percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </PageContainer>
     </div>
   );
 }

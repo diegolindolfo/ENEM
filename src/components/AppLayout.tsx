@@ -13,10 +13,13 @@ import {
 } from 'lucide-react';
 import { logOut } from '../firebase';
 import { useAuth } from '../AuthContext';
+import { ROLE_META } from '../lib/design/tokens';
+import { BrandLogo } from './ui/BrandLogo';
+import { Avatar } from './ui/Avatar';
 
 export default function AppLayout() {
   const location = useLocation();
-  const { userProfile } = useAuth();
+  const { currentUser, userProfile } = useAuth();
 
   const getNavItems = () => {
     if (!userProfile) return [];
@@ -51,39 +54,23 @@ export default function AppLayout() {
   const navItems = getNavItems();
 
   const isActive = (item: { path: string; exact: boolean }) => {
-    if (item.exact) return location.pathname === item.path;
     if (item.path === '/student/essays' && location.pathname.includes('/student/essay/')) return true;
     if (item.path === '/corrector' && location.pathname.includes('/corrector/grade/')) return true;
+    if (item.exact) return location.pathname === item.path;
     return location.pathname.startsWith(item.path);
   };
 
-  const getRoleLabel = () => {
-    switch (userProfile?.role) {
-      case 'student':
-        return 'Aluno Pro';
-      case 'corrector':
-        return 'Corretor';
-      case 'admin':
-        return 'Coordenação';
-      default:
-        return '';
-    }
-  };
+  const roleMeta = userProfile?.role ? ROLE_META[userProfile.role] : null;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:w-64 lg:w-72 bg-white border-r border-gray-200 flex-col sticky top-0 h-screen z-50 print:hidden">
-        <div className="p-6 border-b border-gray-100">
-          <Link to="/" className="flex items-center space-x-2 group">
-            <div className="bg-indigo-600 p-1.5 rounded-lg group-hover:scale-110 transition-transform">
-              <BookOpen className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-black text-gray-900 tracking-tight">Enem AI</span>
-          </Link>
+      <aside className="hidden md:flex md:w-64 lg:w-72 bg-white border-r border-slate-200/90 flex-col sticky top-0 h-screen z-30 shrink-0 print:hidden">
+        <div className="px-6 py-5 border-b border-slate-200/80">
+          <BrandLogo to="/" />
         </div>
 
-        <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
+        <nav aria-label="Navegação principal" className="flex-1 p-4 space-y-1.5 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item);
@@ -91,39 +78,49 @@ export default function AppLayout() {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`flex items-center space-x-3 px-4 py-3 rounded-2xl font-bold transition-all ${
+                aria-current={active ? 'page' : undefined}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                   active
-                    ? 'bg-indigo-50 text-indigo-600 shadow-sm'
-                    : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                    ? 'bg-indigo-50 text-indigo-700'
+                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
                 }`}
               >
-                <Icon className={`w-5 h-5 ${active ? 'fill-indigo-50' : ''}`} />
+                <Icon
+                  className={`w-5 h-5 shrink-0 ${active ? 'text-indigo-600' : 'text-slate-500'}`}
+                  aria-hidden="true"
+                />
                 <span>{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-gray-100">
-          <div className="bg-gray-50 rounded-2xl p-4 mb-4 flex items-center space-x-3">
-            <div className="bg-indigo-100 w-10 h-10 rounded-full flex items-center justify-center shrink-0">
-              <span className="text-sm font-black text-indigo-600">
-                {userProfile?.name?.charAt(0).toUpperCase()}
-              </span>
-            </div>
+        <div className="p-4 border-t border-slate-200/80 space-y-3">
+          <Link
+            to="/profile"
+            className="flex items-center gap-3 rounded-xl bg-slate-50 border border-slate-200/80 p-3 hover:border-indigo-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
+            <Avatar
+              src={currentUser?.photoURL || userProfile?.avatarUrl}
+              name={userProfile?.name}
+              size="md"
+            />
             <div className="min-w-0">
-              <p className="text-sm font-bold text-gray-900 truncate">{userProfile?.name}</p>
-              <p className="text-[10px] text-gray-400 uppercase font-black tracking-widest">
-                {getRoleLabel()}
+              <p className="text-sm font-semibold text-slate-900 truncate">
+                {userProfile?.name || 'Usuário'}
+              </p>
+              <p className="text-xs font-medium text-slate-500 truncate">
+                {roleMeta?.label || ''}
               </p>
             </div>
-          </div>
+          </Link>
+
           <button
             type="button"
             onClick={logOut}
-            className="w-full flex items-center space-x-3 px-4 py-3 rounded-2xl font-bold text-red-500 hover:bg-red-50 transition-colors"
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           >
-            <LogOut className="w-5 h-5" />
+            <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Sair</span>
           </button>
         </div>
@@ -131,14 +128,15 @@ export default function AppLayout() {
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-w-0 relative">
-        <div className="flex-1 pb-20 md:pb-0">
-          <div className="max-w-6xl mx-auto w-full">
-            <Outlet />
-          </div>
+        <div className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+          <Outlet />
         </div>
 
         {/* Mobile Bottom Navigation */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 px-2 pb-safe print:hidden">
+        <nav
+          aria-label="Navegação mobile"
+          className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xs border-t border-slate-200/90 z-40 px-1 pb-safe print:hidden"
+        >
           <div className="flex justify-around items-center h-16">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -147,12 +145,15 @@ export default function AppLayout() {
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors ${
-                    active ? 'text-indigo-600' : 'text-gray-400'
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center flex-1 min-w-0 h-full px-1 gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                    active ? 'text-indigo-600' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Icon className={`h-6 w-6 ${active ? 'fill-indigo-50' : ''}`} />
-                  <span className="text-[10px] font-bold">{item.label}</span>
+                  <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="text-[11px] font-semibold truncate max-w-full">
+                    {item.label}
+                  </span>
                 </Link>
               );
             })}

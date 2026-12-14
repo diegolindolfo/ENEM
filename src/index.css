@@ -3,6 +3,17 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4", ui-serif, Georgia, Cambria, serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900;
+  }
 }
 
 @layer utilities {
@@ -15,32 +26,8 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-  .animation-delay-1000 {
-    animation-delay: 1s;
-  }
-  .animation-delay-2000 {
-    animation-delay: 2s;
-  }
-  .animation-delay-4000 {
-    animation-delay: 4s;
-  }
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-}
-
-@keyframes blob {
-  0% {
-    transform: translate(0px, 0px) scale(1);
-  }
-  33% {
-    transform: translate(30px, -50px) scale(1.1);
-  }
-  66% {
-    transform: translate(-20px, 20px) scale(0.9);
-  }
-  100% {
-    transform: translate(0px, 0px) scale(1);
   }
 }
 
@@ -55,15 +42,24 @@
   }
 }
 
-.animate-blob {
-  animation: blob 7s infinite;
-}
-
 .animate-toast-in {
   animation: toastIn 0.22s ease-out forwards;
 }
 
-/* Radar SVG styling */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Radar SVG styling (Slate neutrals + Deep Indigo primary) */
 .radar-grid {
   fill: none;
   stroke: #e2e8f0;

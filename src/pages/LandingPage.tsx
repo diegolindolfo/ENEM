@@ -9,10 +9,8 @@ import {
   CheckCircle2, 
   MessageSquare, 
   TrendingUp, 
-  Users, 
   ShieldCheck,
   Zap,
-  ChevronRight,
   Star
 } from 'lucide-react';
 import { useAuth } from '../AuthContext';

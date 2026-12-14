@@ -1,139 +1,165 @@
-import React, { useState } from 'react';
-import { BookOpen, PenTool, Lightbulb, Link as LinkIcon, PlayCircle, FileText, ChevronRight, ExternalLink } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { BookOpen, PenTool, Lightbulb, Link as LinkIcon, PlayCircle, FileText, ChevronRight } from 'lucide-react';
 import { useLocation, Link } from 'react-router-dom';
+import Markdown from 'react-markdown';
 
 const categories = [
-  { id: 'estrutura', name: 'Estrutura', icon: PenTool, color: 'bg-blue-500' },
-  { id: 'competencias', name: 'Competências', icon: BookOpen, color: 'bg-purple-500' },
-  { id: 'conectivos', name: 'Conectivos', icon: LinkIcon, color: 'bg-emerald-500' },
-  { id: 'repertorio', name: 'Repertório', icon: Lightbulb, color: 'bg-amber-500' },
-  { id: 'tri', name: 'TRI & Estratégia', icon: PlayCircle, color: 'bg-red-500' },
-  { id: 'engenharia', name: 'Engenharia de Projeto', icon: PenTool, color: 'bg-indigo-500' },
+  { id: 'estrutura', name: 'Estrutura', icon: PenTool },
+  { id: 'competencias', name: 'Competências', icon: BookOpen },
+  { id: 'conectivos', name: 'Conectivos', icon: LinkIcon },
+  { id: 'repertorio', name: 'Repertório', icon: Lightbulb },
+  { id: 'criterios', name: 'Critérios INEP', icon: PlayCircle },
+  { id: 'engenharia', name: 'Engenharia de Projeto', icon: PenTool },
 ];
 
 const lessons = [
-  { id: 1, categoryId: 'estrutura', title: 'A Introdução Perfeita', desc: 'Aprenda a apresentar o tema e sua tese em 3 passos infalíveis.', type: 'article' },
-  { id: 2, categoryId: 'estrutura', title: 'Desenvolvimento e Tópico Frasal', desc: 'Como estruturar seus argumentos de forma lógica e coesa.', type: 'article' },
-  { id: 3, categoryId: 'estrutura', title: 'Conclusão: Os 5 Elementos', desc: 'Ação, Agente, Modo/Meio, Efeito e Detalhamento para os 200 pontos.', type: 'article' },
-  { id: 4, categoryId: 'competencias', title: 'C1: Principais erros de vírgula', desc: 'Não perca pontos bobos na norma culta. Regras essenciais.', type: 'article' },
-  { id: 5, categoryId: 'competencias', title: 'C2: Evitando o tangenciamento', desc: 'Como interpretar os textos motivadores corretamente.', type: 'article' },
-  { id: 6, categoryId: 'competencias', title: 'C3: Projeto de texto', desc: 'Como organizar suas ideias com autoria e estratégia argumentativa.', type: 'article' },
-  { id: 7, categoryId: 'competencias', title: 'C4: Coesão além dos conectivos', desc: 'Referenciação, substituição lexical e coesão sequencial.', type: 'article' },
-  { id: 8, categoryId: 'competencias', title: 'C5: Proposta de Intervenção completa', desc: 'Os 5 elementos obrigatórios e como garantir 200 pontos.', type: 'article' },
-  { id: 9, categoryId: 'conectivos', title: 'Tabela de Conectivos Coringas', desc: 'Conectivos organizados por função: adição, oposição, conclusão, explicação e mais.', type: 'article' },
-  { id: 10, categoryId: 'conectivos', title: 'Conectivos de cada parágrafo', desc: 'Quais conectivos funcionam melhor na introdução, desenvolvimento e conclusão.', type: 'article' },
-  { id: 11, categoryId: 'repertorio', title: 'Citações Filosóficas Universais', desc: 'Repertórios socioculturais que se encaixam em vários eixos temáticos.', type: 'article' },
-  { id: 12, categoryId: 'repertorio', title: 'Repertórios por Eixo Temático', desc: 'Meio ambiente, tecnologia, saúde, educação, cidadania e mais.', type: 'article' },
-  { id: 13, categoryId: 'tri', title: 'Entendendo a TRI na Redação', desc: 'Como a Teoria de Resposta ao Item afeta sua nota final e como ser coerente.', type: 'article' },
-  { id: 14, categoryId: 'tri', title: 'Estratégia de Prova: Tempo e Rascunho', desc: 'Como gerenciar os 90 minutos da redação para não se desesperar.', type: 'article' },
-  { id: 15, categoryId: 'engenharia', title: 'Engenharia de Projeto de Texto', desc: 'A técnica avançada de planejar cada frase antes de começar a escrever.', type: 'article' },
-  { id: 16, categoryId: 'engenharia', title: 'Uso Produtivo vs. Repertório de Bolso', desc: 'Como evitar citações genéricas e garantir os 200 pontos na C2.', type: 'article' },
-  { id: 17, categoryId: 'engenharia', title: 'Hierarquia de Nulidade', desc: 'Conheça os critérios que levam à nota zero e proteja seu texto.', type: 'article' },
+  { id: 1, categoryId: 'estrutura', title: 'A Introdução Perfeita', desc: 'Apresente repertório, recorte temático e tese em 3 passos claros.' },
+  { id: 2, categoryId: 'estrutura', title: 'Desenvolvimento e Tópico Frasal', desc: 'Como estruturar argumentos com causa, consequência e fundamentação.' },
+  { id: 3, categoryId: 'estrutura', title: 'Conclusão: Os 5 Elementos', desc: 'Ação, Agente, Meio/Modo, Efeito e Detalhamento para 200 pontos.' },
+  { id: 4, categoryId: 'competencias', title: 'C1: Norma Culta e Sintaxe', desc: 'Evite desvios recorrentes, truncamentos e períodos justapostos.' },
+  { id: 5, categoryId: 'competencias', title: 'C2: Evitando o Tangenciamento', desc: 'Como cobrir todas as palavras-chave da frase temática.' },
+  { id: 6, categoryId: 'competencias', title: 'C3: Projeto de Texto Estratégico', desc: 'Seleção, organização e defesa articulada de um ponto de vista.' },
+  { id: 7, categoryId: 'competencias', title: 'C4: Coesão Intra e Interparágrafos', desc: 'Articulação semântica, operadores argumentativos e referenciação.' },
+  { id: 8, categoryId: 'competencias', title: 'C5: Proposta Completa e Travas', desc: 'Agentes válidos, detalhamento real e respeito aos direitos humanos.' },
+  { id: 9, categoryId: 'conectivos', title: 'Tabela de Conectivos Coringas', desc: 'Conectivos organizados por função lógica e relação argumentativa.' },
+  { id: 10, categoryId: 'conectivos', title: 'Conectivos por Parágrafo', desc: 'Quais operadores funcionam melhor na abertura de D1, D2 e Conclusão.' },
+  { id: 11, categoryId: 'repertorio', title: 'Repertórios Legitimados na Prática', desc: 'O que a banca do ENEM reconhece como área do saber legítima.' },
+  { id: 12, categoryId: 'repertorio', title: 'Repertórios por Eixo Temático', desc: 'Estratégia para conectar cultura, legislação e história ao tema.' },
+  { id: 13, categoryId: 'criterios', title: 'Como o INEP Calcula sua Nota (Dupla Correção)', desc: 'Média entre avaliadores, discrepância e coerência entre competências.' },
+  { id: 14, categoryId: 'criterios', title: 'Estratégia de Prova: Tempo e Rascunho', desc: 'Gerencie os 90 minutos para rascunhar, revisar C1 e passar a limpo.' },
+  { id: 15, categoryId: 'engenharia', title: 'Engenharia de Projeto de Texto', desc: 'Planeje cada parágrafo antes de escrever a primeira linha.' },
+  { id: 16, categoryId: 'engenharia', title: 'Uso Produtivo vs. Repertório de Bolso', desc: 'Como transformar citações genéricas em argumentos produtivos na C2/C3.' },
+  { id: 17, categoryId: 'engenharia', title: 'Hierarquia de Nulidade (Nota Zero)', desc: 'Os 22 critérios eliminatórios da banca e como proteger sua redação.' },
 ];
 
-// Content for each lesson (simple markdown-like text)
-const lessonContent: Record<number, string[]> = {
-  1: [
-    'A introdução da redação do ENEM tem 3 objetivos:',
-    '1. **Contextualizar** o tema (usar repertório sociocultural)',
-    '2. **Apresentar o tema** com clareza',
-    '3. **Expor sua tese** — o posicionamento que será defendido nos desenvolvimentos',
-    '',
-    '💡 Dica: Comece com uma citação, dado ou alusão histórica que se conecte ao tema. Em seguida, apresente a problemática e feche com sua tese.',
-    '',
-    'Exemplo de estrutura:',
-    '"[Repertório sociocultural]. Nesse sentido, [conexão com o tema]. Contudo, [apresentação do problema e tese do candidato]."',
-  ],
-  2: [
-    'Cada parágrafo de desenvolvimento deve seguir esta estrutura:',
-    '',
-    '1. **Tópico frasal** — A ideia central do parágrafo em 1-2 frases',
-    '2. **Argumentação** — Desenvolva o argumento com dados, exemplos ou raciocínio lógico',
-    '3. **Repertório** — Traga uma referência externa (filósofo, dado, lei, obra)',
-    '4. **Fechamento** — Conecte o argumento à tese apresentada na introdução',
-    '',
-    '⚠️ Cuidado: Não coloque repertório solto. Sempre explique como ele se relaciona com seu argumento.',
-  ],
-  3: [
-    'A proposta de intervenção (C5) precisa de 5 elementos para nota máxima:',
-    '',
-    '1. **Ação** — O que deve ser feito? (criar, promover, implementar)',
-    '2. **Agente** — Quem vai executar? (Governo, MEC, sociedade, ONGs)',
-    '3. **Modo/Meio** — Como será feito? (por meio de campanhas, leis, investimentos)',
-    '4. **Efeito/Finalidade** — Para quê? (a fim de, com o objetivo de)',
-    '5. **Detalhamento** — Detalhe um dos elementos acima',
-    '',
-    '💡 Dica: Detalhe o MEIO — é o mais fácil e natural de aprofundar.',
-  ],
-  4: [
-    'Erros de vírgula mais comuns que derrubam a nota da C1:',
-    '',
-    '❌ Vírgula entre sujeito e verbo: "Os alunos, estudam muito"',
-    '✅ Correto: "Os alunos estudam muito"',
-    '',
-    '❌ Sem vírgula após conjunção adversativa no meio da frase',
-    '✅ "O governo investe em educação. Contudo, os resultados são insuficientes."',
-    '',
-    '❌ Sem vírgula em oração intercalada',
-    '✅ "A educação, conforme prevê a Constituição, é direito de todos."',
-    '',
-    '💡 Regra de ouro: na dúvida se coloca vírgula, NÃO COLOQUE e reestruture a frase.',
-  ],
-  9: [
-    '## Conectivos por função:',
-    '',
-    '**Adição:** Além disso, ademais, outrossim, somado a isso',
-    '**Oposição:** Contudo, entretanto, todavia, no entanto, em contrapartida',
-    '**Causa:** Visto que, uma vez que, posto que, haja vista que',
-    '**Consequência:** De modo que, de forma que, por conseguinte',
-    '**Conclusão:** Portanto, dessa forma, diante do exposto, em suma',
-    '**Explicação:** Isso porque, ou seja, isto é, vale ressaltar que',
-    '**Exemplificação:** A título de exemplo, como prova disso, nesse viés',
-    '',
-    '💡 Use 2-3 conectivos diferentes por parágrafo. Variedade = nota alta na C4.',
-  ],
-  13: [
-    'A TRI (Teoria de Resposta ao Item) na redação funciona através da **Coerência Pedagógica**.',
-    '',
-    'Diferente das questões objetivas, na redação a TRI se manifesta na consistência entre as competências:',
-    '1. **C2 e C3**: Se você tem um repertório legitimado (C2), mas não o usa para defender seu ponto de vista (C3), sua nota cai em ambas.',
-    '2. **C1 e C4**: Erros gramaticais constantes (C1) prejudicam a fluidez da leitura e a coesão (C4).',
-    '3. **Tese e Intervenção**: Se sua proposta de intervenção (C5) não resolve os problemas citados no desenvolvimento (C3), há uma quebra de coerência.',
-    '',
-    '💡 Para uma nota alta, seu texto deve ser um "organismo vivo": tudo deve estar conectado.',
-  ],
-  15: [
-    'Engenharia de Projeto de Texto é o ato de planejar o texto ANTES de escrever a primeira linha.',
-    '',
-    '**Passo a Passo da Engenharia:**',
-    '1. **Brainstorming**: Liste tudo o que sabe sobre o tema.',
-    '2. **Seleção**: Escolha os 2 argumentos mais fortes.',
-    '3. **Roteirização**: Defina qual repertório usará para cada argumento.',
-    '4. **Conexão**: Como a conclusão vai amarrar esses dois argumentos?',
-    '',
-    '⚠️ Um texto sem projeto é um texto "ao acaso". O corretor percebe quando o aluno está "descobrindo" o que escrever enquanto escreve.',
-  ],
-  16: [
-    '**Repertório de Bolso** são citações "coringas" usadas de forma mecânica (ex: "O homem é o lobo do homem" para qualquer tema de violência).',
-    '',
-    '**Como tornar o repertório PRODUTIVO:**',
-    '1. **Apresente**: Cite a fonte e a ideia.',
-    '2. **Conecte**: Use um conectivo (ex: "Analogamente a isso", "Sob essa ótica").',
-    '3. **Aplique**: Explique como essa ideia filosófica/histórica explica o problema real do tema hoje.',
-    '',
-    '✅ Exemplo: Não diga apenas que Bauman fala de liquidez. Diga que a liquidez das relações explica por que o abandono de idosos é um problema crescente.',
-  ],
-  17: [
-    'A **Hierarquia de Nulidade** define o que zera sua redação de imediato:',
-    '',
-    '1. **Fuga ao tema**: Falar de algo totalmente diferente.',
-    '2. **Não atendimento ao tipo textual**: Escrever um poema ou carta em vez de dissertativo-argumentativo.',
-    '3. **Texto insuficiente**: Menos de 7 linhas autorais.',
-    '4. **Parte desconectada**: Desenhos, orações, ou mensagens "por favor me dá 1000".',
-    '5. **Cópia integral**: Apenas copiar os textos motivadores sem produzir nada novo.',
-    '',
-    '💡 Conhecer esses limites é o primeiro passo para a segurança na prova.',
-  ],
+const lessonContent: Record<number, string> = {
+  1: `A introdução da redação do ENEM tem **3 objetivos**:
+
+1. **Contextualizar o tema** com um repertório sociocultural legitimado.
+2. **Apresentar o recorte temático completo** usando todas as palavras-chave da proposta.
+3. **Expor sua tese** — os dois eixos causais que serão defendidos em D1 e D2.
+
+> **Modelo prático:** "[Repertório sociocultural]. Sob essa ótica, observa-se [recorte do tema]. Nesse cenário, é necessário analisar não apenas [causa 1], mas também [causa 2]."`,
+
+  2: `Cada parágrafo de desenvolvimento (D1 e D2) deve funcionar como um **bloco argumentativo fechado**:
+
+1. **Tópico frasal:** retome um dos eixos da sua tese na primeira frase (com conectivo interparágrafo).
+2. **Fundamentação:** apresente um repertório legitimado, dado histórico, lei ou conceito filosófico.
+3. **Análise crítica:** explique *por que* ou *como* aquele fator gera ou agrava o problema no Brasil atual.
+4. **Fechamento:** conclua o raciocínio reforçando a gravidade daquela causa.`,
+
+  3: `A proposta de intervenção (C5) exige **5 elementos válidos** para alcançar 200 pontos:
+
+1. **Agente** — Quem executa (nunca use "nós", "todos", "a gente" ou sujeito oculto).
+2. **Ação** — O que será feito concretamente (verbo de ação claro; sem ação, a C5 trava em 80 pontos).
+3. **Meio/Modo** — Como será executado (*"por meio de..."*, *"mediante..."*).
+4. **Efeito/Finalidade** — Para quê (*"a fim de..."*, *"com o objetivo de..."*).
+5. **Detalhamento** — Informação extra que especifica ou exemplifica agente, ação, meio ou efeito.`,
+
+  4: `Na Competência 1, a banca avalia **estrutura sintática** e **desvios gramaticais**. Para alcançar 200 pontos:
+
+- **Estrutura excelente:** no máximo **1 falha sintática** (truncamento ou justaposição de períodos) e no máximo **2 desvios**.
+- **Atenção à vírgula:** nunca separe sujeito e verbo com vírgula; use vírgulas em orações intercaladas e após conectivos deslocados.
+- **Próclise obrigatória:** após conjunções subordinativas e pronomes relativos (*"uma vez que se observa"*, *"o qual se destaca"*).
+- **Convenções da escrita:** evite maiúsculas indevidas em substantivos comuns no meio da frase.`,
+
+  5: `**Tangenciar o tema** é abordar apenas o assunto amplo e deixar de fora o recorte específico da proposta — isso trava C2, C3 e C5 em **40 pontos** (nível 1).
+
+**Como evitar:**
+1. Sublinhe **cada núcleo semântico** da frase temática antes de planejar.
+2. Garanta que todos esses conceitos apareçam explicitamente na introdução e sejam retomados nos desenvolvimentos.
+3. Não copie sequências literais dos textos motivadores: parafraseie dados somente se complementados por repertório externo próprio.`,
+
+  6: `A Competência 3 mede se existe um **projeto de texto estratégico** visível do começo ao fim:
+
+- **Coerência tese → desenvolvimento:** se sua tese apontou dois problemas (ex.: omissão estatal e desinformação), D1 deve aprofundar o primeiro e D2 o segundo.
+- **Sem lacunas:** não basta afirmar que algo "é ruim"; demonstre causas, agentes responsáveis e consequências sociais.
+- **Sem contradições graves:** sua conclusão deve dialogar diretamente com os problemas discutidos em D1 e D2.`,
+
+  7: `Na Competência 4 (200 pontos), a banca exige presença **expressiva** de coesão intra e interparágrafos, raras repetições e zero inadequações:
+
+- **Operadores interparágrafos:** utilize conectivos explícitos na abertura de pelo menos **2 parágrafos** após a introdução (D1, D2 e Conclusão).
+- **Coesão intraparágrafo:** conecte cada período ao anterior usando conjunções, advérbios ou pronomes referenciais (*"esse cenário"*, *"tal medida"*).
+- **Evite inadequações:** não use *"onde"* para ideias abstratas (prefira *"em que"* ou *"no qual"*).`,
+
+  8: `A Competência 5 possui **travas eliminatórias** importantes na matriz INEP 2025:
+
+- **Agente nulo ("nós", "a sociedade como um todo", "temos que"):** conta como elemento inválido! Prefira agentes específicos (*Ministério da Educação*, *Poder Legislativo*, *ONGs*).
+- **Ausência de Ação:** mesmo com agente, meio e efeito, sem ação válida a C5 fica travada em **80 pontos**.
+- **Estrutura condicional ("Se o governo investisse..."):** com 2 ou mais elementos, trava a C5 em **80 pontos**.
+- **Desrespeito aos direitos humanos:** zera exclusivamente a **Competência 5** (não zera a prova inteira).`,
+
+  9: `### Conectivos organizados por função lógica
+
+- **Adição:** *Além disso, ademais, outrossim, somado a isso*
+- **Oposição / Contraste:** *Contudo, entretanto, todavia, no entanto, em contrapartida*
+- **Causa:** *Visto que, uma vez que, posto que, haja vista que*
+- **Consequência:** *De modo que, por conseguinte, em decorrência disso*
+- **Conclusão:** *Portanto, dessa forma, diante do exposto, infere-se que*
+- **Explicação:** *Isso porque, ou seja, isto é, vale ressaltar que*`,
+
+  10: `### Conectivos ideais por posição no texto
+
+- **Abertura do D1:** *Sob essa ótica, Em primeira análise, Nesse contexto, De início*
+- **Abertura do D2 (adição):** *Ademais, Outrossim, Além disso, Paralelamente a isso*
+- **Abertura do D2 (oposição):** *Por outro lado, Em contrapartida, Entretanto*
+- **Abertura da Conclusão:** *Portanto, Dessa forma, Diante dos fatos supracitados, Infere-se, portanto*
+
+> Dica: conectivos intercalados logo na primeira oração (*"É premente, portanto, que..."*) também contam como articulação interparágrafos!`,
+
+  11: `Para ser **legitimado** na Competência 2, o repertório deve pertencer a uma área do saber reconhecida:
+
+- **Filosofia e Sociologia:** autores reais e conceitos precisos (Bauman, Bourdieu, Hannah Arendt, Habermas, Foucault, Milton Santos).
+- **Legislação:** Constituição Federal de 1988 (ex.: Art. 5º, Art. 6º, Art. 225), ECA, Estatuto da Pessoa Idosa, Lei de Diretrizes e Bases.
+- **História, Literatura e Cultura:** fatos históricos documentados, obras literárias, filmes, séries ou pesquisas de órgãos oficiais (IBGE, OMS, IPEA).
+
+> Nunca invente autores, pesquisas ou citações — o corretor (e nossa checagem de fatos) valida fontes duvidosas.`,
+
+  12: `### Repertórios de alta versatilidade por eixo
+
+- **Cidadania e Estado:** Constituição de 1988 + conceito de "Cidadania de Papel" (Gilberto Dimenstein).
+- **Educação e Cultura:** Paulo Freire (*educação transformadora*) ou Pierre Bourdieu (*capital cultural*).
+- **Tecnologia e Redes:** Byung-Chul Han (*Sociedade do Cansaço / Transparência*) ou Shoshana Zuboff (*capitalismo de vigilância*).
+- **Saúde e Trabalho:** SUS (Lei 8.080/1990) e Revolução Industrial.
+- **Meio Ambiente:** Art. 225 da CF/88 e Conferência de Estocolmo / Acordo de Paris.`,
+
+  13: `**Importante:** A redação do ENEM **NÃO utiliza TRI** (a Teoria de Resposta ao Item vale apenas para as provas objetivas).
+
+Na redação, o cálculo oficial do INEP segue regras claras:
+1. **Dupla correção independente:** dois avaliadores atribuem notas de 0 a 200 (em múltiplos de 40) para cada uma das 5 competências.
+2. **Nota final:** é a **média aritmética** das notas totais dos dois corretores (de 0 a 1000).
+3. **Terceiro corretor:** acionado quando há diferença superior a **100 pontos no total** ou superior a **80 pontos em qualquer competência** isolada.
+4. **Coerência entre competências:** existem travas pedagógicas oficiais (ex.: tangenciamento limita C2, C3 e C5 a 40; texto monobloco limita C2 a 120 e C4 a 80).`,
+
+  14: `### Gestão dos 90 minutos de redação
+
+- **0–10 min:** Leitura da frase temática, seleção de argumentos e rascunho em tópicos (tese + D1 + D2 + 5 elementos da C5).
+- **10–50 min:** Escrita do rascunho completo respeitando as 4 partes (máx. ~28–30 linhas).
+- **50–65 min:** Revisão cirúrgica de **C1** (acentos, vírgulas, crase, concordância) e **C4** (repetições e conectivos entre parágrafos).
+- **65–90 min:** Passar a limpo na folha definitiva com letra legível (se errar, faça um **traço simples** — rasura regulamentar — e escreva a palavra correta ao lado).`,
+
+  15: `Engenharia de Projeto de Texto significa **definir a arquitetura do texto antes da primeira frase**:
+
+1. **Tese dupla explícita:** anuncie no final da introdução os dois pilares argumentativos.
+2. **Espelhamento em D1 e D2:** parágrafo 2 prova o pilar 1; parágrafo 3 prova o pilar 2.
+3. **Conclusão simétrica:** a proposta de intervenção deve responder diretamente às causas apresentadas em D1 e D2.
+
+Quando cada frase cumpre uma função planejada, sua nota em C3 sobe naturalmente para 160 ou 200 pontos.`,
+
+  16: `**Repertório de bolso** ocorre quando o candidato joga uma citação decorada sem explicar como ela prova o seu argumento (isso impede C2/C3 de chegarem a 200).
+
+**Fórmula do Uso Produtivo em 3 passos:**
+1. **Apresente** a fonte legitimada (*"Segundo Zygmunt Bauman..."*).
+2. **Conecte** ao problema brasileiro (*"Sob essa ótica, observa-se que..."*).
+3. **Aplique** com consequência concreta no tema (*"Isso explica por que..."*).`,
+
+  17: `A **Hierarquia de Nulidade do INEP** define situações que levam à nota zero geral (em ordem oficial de prioridade):
+
+1. **Formas Elementares:** prova assinada no corpo do texto, desenho/emoji, número ou sinal gráfico isolado, anulação proposital, texto ilegível, língua estrangeira ou **menos de 8 linhas manuscritas**.
+2. **Cópia integral:** 70% ou mais de cópia direta dos textos motivadores.
+3. **Fuga total ao tema:** texto não aborda sequer o assunto amplo da proposta.
+4. **Não atendimento ao tipo textual:** poema, narrativa pura ou carta no lugar de dissertação-argumentativa.
+5. **Parte desconectada:** bilhetes ao corretor, orações religiosas, impropérios, ofensas ou zombaria em qualquer trecho do texto.`,
 };
 
 export default function Study() {
@@ -141,13 +167,14 @@ export default function Study() {
   const [activeCategory, setActiveCategory] = useState('estrutura');
   const [openLessonId, setOpenLessonId] = useState<number | null>(null);
 
-  React.useEffect(() => {
-    if (location.state?.categoryId) {
-      setActiveCategory(location.state.categoryId);
+  useEffect(() => {
+    const state = location.state as { categoryId?: string } | null;
+    if (state?.categoryId) {
+      setActiveCategory(state.categoryId);
     }
   }, [location.state]);
 
-  const filteredLessons = lessons.filter(l => l.categoryId === activeCategory);
+  const filteredLessons = lessons.filter((l) => l.categoryId === activeCategory);
 
   return (
     <div className="bg-gray-50 min-h-screen pb-20">
@@ -156,26 +183,32 @@ export default function Study() {
       </div>
 
       <div className="p-4 space-y-6">
-        {/* Categories */}
         <div>
           <div className="flex justify-between items-center mb-3 px-1">
             <h3 className="text-sm font-bold text-gray-900">Categorias</h3>
-            <Link to="/student/repertoire" className="text-xs font-bold text-indigo-600 hover:underline flex items-center">
+            <Link
+              to="/student/repertoire"
+              className="text-xs font-bold text-indigo-600 hover:underline flex items-center"
+            >
               Banco de Repertórios
               <ChevronRight className="w-3 h-3 ml-1" />
             </Link>
           </div>
           <div className="flex space-x-3 overflow-x-auto hide-scrollbar pb-2 px-1">
-            {categories.map(cat => {
+            {categories.map((cat) => {
               const Icon = cat.icon;
               const isActive = activeCategory === cat.id;
               return (
                 <button
+                  type="button"
                   key={cat.id}
-                  onClick={() => { setActiveCategory(cat.id); setOpenLessonId(null); }}
+                  onClick={() => {
+                    setActiveCategory(cat.id);
+                    setOpenLessonId(null);
+                  }}
                   className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
-                    isActive 
-                      ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200' 
+                    isActive
+                      ? 'bg-indigo-600 text-white shadow-xs'
                       : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
                   }`}
                 >
@@ -187,47 +220,41 @@ export default function Study() {
           </div>
         </div>
 
-        {/* Lessons List */}
         <div className="space-y-3">
-          {filteredLessons.map(lesson => {
+          {filteredLessons.map((lesson) => {
             const isOpen = openLessonId === lesson.id;
             const content = lessonContent[lesson.id];
 
             return (
-              <div key={lesson.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <div
+                key={lesson.id}
+                className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+              >
                 <button
+                  type="button"
                   onClick={() => setOpenLessonId(isOpen ? null : lesson.id)}
                   className="w-full p-4 flex items-start space-x-4 hover:bg-gray-50 transition text-left"
                 >
                   <div className="p-3 rounded-xl shrink-0 bg-blue-50 text-blue-500">
                     <FileText className="w-5 h-5" />
                   </div>
-                  
+
                   <div className="flex-1 min-w-0">
                     <h4 className="text-sm font-bold text-gray-900 mb-1">{lesson.title}</h4>
                     <p className="text-xs text-gray-500 line-clamp-2">{lesson.desc}</p>
                   </div>
 
                   <div className="shrink-0 self-center text-gray-300">
-                    <ChevronRight className={`w-5 h-5 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                    <ChevronRight
+                      className={`w-5 h-5 transition-transform ${isOpen ? 'rotate-90' : ''}`}
+                    />
                   </div>
                 </button>
 
                 {isOpen && (
-                  <div className="px-4 pb-4 border-t border-gray-100">
-                    <div className="pt-4 space-y-2">
-                      {content ? (
-                        content.map((line, i) => (
-                          <p key={i} className={`text-sm ${line === '' ? 'h-2' : line.startsWith('#') ? 'font-bold text-gray-900 text-base' : line.startsWith('💡') || line.startsWith('⚠️') ? 'bg-indigo-50 rounded-xl p-3 text-indigo-700 font-medium' : line.match(/^\d\./) ? 'text-gray-700 pl-2' : line.startsWith('❌') ? 'text-red-600' : line.startsWith('✅') ? 'text-green-600' : line.startsWith('**') ? 'text-gray-700 font-medium' : 'text-gray-600'}`}>
-                            {line}
-                          </p>
-                        ))
-                      ) : (
-                        <div className="text-center py-6">
-                          <p className="text-sm text-gray-500">Conteúdo em fase de produção.</p>
-                          <p className="text-xs text-gray-400 mt-1">Enquanto isso, explore o Banco de Repertórios e pratique com as redações.</p>
-                        </div>
-                      )}
+                  <div className="px-4 pb-5 border-t border-gray-100 pt-4">
+                    <div className="prose prose-sm prose-indigo max-w-none text-gray-700">
+                      <Markdown>{content}</Markdown>
                     </div>
                   </div>
                 )}

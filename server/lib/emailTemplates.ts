@@ -1,0 +1,71 @@
+export function escapeHtml(input: string): string {
+  return (input || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function chunkArray<T>(items: T[], chunkSize: number = 50): T[][] {
+  if (chunkSize <= 0) return [items];
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += chunkSize) {
+    chunks.push(items.slice(i, i + chunkSize));
+  }
+  return chunks;
+}
+
+export function buildEssayGradedEmail(params: {
+  studentName: string;
+  themeTitle: string;
+  totalScore: number;
+  essayId: string;
+  appUrl: string;
+}): { subject: string; html: string } {
+  const safeName = escapeHtml(params.studentName || 'Estudante');
+  const safeTheme = escapeHtml(params.themeTitle || 'Redação ENEM');
+  const safeScore = Number.isFinite(params.totalScore) ? Math.round(params.totalScore) : 0;
+  const safeBaseUrl = (params.appUrl || 'http://localhost:3000').replace(/\/+$/, '');
+  const safeEssayUrl = `${safeBaseUrl}/student/essay/${encodeURIComponent(params.essayId)}`;
+
+  return {
+    subject: `Sua redação sobre "${params.themeTitle}" foi corrigida!`,
+    html: `
+      <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1f2937; background-color: #f9fafb; border-radius: 16px;">
+        <h2 style="color: #4f46e5; margin-top: 0;">Olá, ${safeName}!</h2>
+        <p style="line-height: 1.6;">Sua redação sobre o tema <strong>"${safeTheme}"</strong> acabou de ser corrigida.</p>
+        <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; text-align: center; margin: 20px 0;">
+          <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; font-weight: 700;">Nota Final</div>
+          <div style="font-size: 40px; font-weight: 900; color: #4f46e5; margin-top: 4px;">${safeScore}</div>
+        </div>
+        <p style="line-height: 1.6;">Acesse a plataforma para conferir o espelho detalhado por competência, anotações no texto e o seu plano de reescrita.</p>
+        <a href="${safeEssayUrl}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Ver Correção Completa</a>
+      </div>
+    `,
+  };
+}
+
+export function buildNewThemeEmail(params: {
+  themeTitle: string;
+  appUrl: string;
+}): { subject: string; html: string } {
+  const safeTheme = escapeHtml(params.themeTitle || 'Novo Tema ENEM');
+  const safeBaseUrl = (params.appUrl || 'http://localhost:3000').replace(/\/+$/, '');
+  const writeUrl = `${safeBaseUrl}/student/new-essay`;
+
+  return {
+    subject: `Novo Tema de Redação Disponível: ${params.themeTitle}`,
+    html: `
+      <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1f2937; background-color: #f9fafb; border-radius: 16px;">
+        <h2 style="color: #4f46e5; margin-top: 0;">Novo Tema Disponível!</h2>
+        <p style="line-height: 1.6;">Um novo tema de redação acabou de ser liberado na plataforma:</p>
+        <div style="background: #ffffff; border-left: 4px solid #4f46e5; padding: 16px; border-radius: 8px; margin: 16px 0;">
+          <strong style="font-size: 17px; color: #111827;">"${safeTheme}"</strong>
+        </div>
+        <p style="line-height: 1.6;">Acesse o Enem AI para ler a proposta completa, consultar os textos motivadores e enviar sua redação.</p>
+        <a href="${writeUrl}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Escrever Redação</a>
+      </div>
+    `,
+  };
+}

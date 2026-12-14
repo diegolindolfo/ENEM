@@ -10,17 +10,23 @@
         "email": { "type": "string", "format": "email" },
         "role": { "type": "string", "enum": ["student", "corrector", "admin"] },
         "avatarUrl": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "dreamCourse": { "type": "string" },
+        "goalScore": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "name", "email", "role", "createdAt"]
     },
     "Theme": {
       "title": "Theme",
-      "description": "An essay theme/prompt",
+      "description": "An essay theme/prompt with optional motivating texts",
       "type": "object",
       "properties": {
         "title": { "type": "string" },
         "prompt": { "type": "string" },
+        "motivatingTexts": { "type": "string" },
+        "axis": { "type": "string" },
+        "difficulty": { "type": "string" },
         "active": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -36,35 +42,12 @@
         "themeId": { "type": "string" },
         "themeTitle": { "type": "string" },
         "text": { "type": "string" },
-        "status": { "type": "string", "enum": ["pending", "grading", "graded"] },
+        "status": { "type": "string", "enum": ["pending", "grading", "graded", "review_requested"] },
+        "gradingMode": { "type": "string", "enum": ["human", "ai_instant"] },
+        "gradedBy": { "type": "string", "enum": ["human", "ai"] },
         "submittedAt": { "type": "string", "format": "date-time" },
-        "aiAnalysis": {
-          "type": "object",
-          "properties": {
-            "thesis": { "type": "string" },
-            "competencies": {
-              "type": "object",
-              "properties": {
-                "c1": { "type": "number" },
-                "c2": { "type": "number" },
-                "c3": { "type": "number" },
-                "c4": { "type": "number" },
-                "c5": { "type": "number" }
-              }
-            },
-            "intervention": {
-              "type": "object",
-              "properties": {
-                "acao": { "type": "string" },
-                "agente": { "type": "string" },
-                "modoMeio": { "type": "string" },
-                "efeito": { "type": "string" },
-                "detalhamento": { "type": "string" }
-              }
-            },
-            "feedback": { "type": "string" }
-          }
-        }
+        "aiAnalysis": { "type": "object" },
+        "gradingResult": { "type": "object" }
       },
       "required": ["studentId", "studentName", "themeId", "themeTitle", "text", "status", "submittedAt"]
     },
@@ -74,6 +57,7 @@
       "type": "object",
       "properties": {
         "essayId": { "type": "string" },
+        "studentId": { "type": "string" },
         "correctorId": { "type": "string" },
         "correctorName": { "type": "string" },
         "scores": {
@@ -89,6 +73,7 @@
         },
         "totalScore": { "type": "number" },
         "feedback": { "type": "string" },
+        "gradingResult": { "type": "object" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["essayId", "correctorId", "correctorName", "scores", "totalScore", "feedback", "createdAt"]

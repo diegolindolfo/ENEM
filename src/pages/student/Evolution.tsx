@@ -45,7 +45,7 @@ export default function Evolution() {
 
   const getWeakness = () => {
     if (essays.length === 0) return null;
-    let sums = { c1: 0, c2: 0, c3: 0, c4: 0, c5: 0 };
+    const sums = { c1: 0, c2: 0, c3: 0, c4: 0, c5: 0 };
     essays.forEach(e => {
       sums.c1 += e.scores?.c1 || 0;
       sums.c2 += e.scores?.c2 || 0;

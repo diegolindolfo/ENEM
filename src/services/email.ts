@@ -1,30 +1,40 @@
 import { auth } from '../firebase';
 
-export async function sendEmailNotification({ to, bcc, subject, html }: { to?: string | string[], bcc?: string | string[], subject: string, html: string }) {
-  try {
-    const user = auth.currentUser;
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
+export type EmailNotificationPayload =
+  | {
+      type: 'essay_graded';
+      to: string;
+      studentName: string;
+      themeTitle: string;
+      totalScore: number;
+      essayId: string;
+    }
+  | {
+      type: 'new_theme';
+      bcc: string[];
+      themeTitle: string;
     };
 
-    if (user) {
-      const token = await user.getIdToken();
-      headers['Authorization'] = `Bearer ${token}`;
-    }
+export async function sendEmailNotification(payload: EmailNotificationPayload) {
+  try {
+    const user = auth.currentUser;
+    if (!user) return;
+    const token = await user.getIdToken();
 
     const response = await fetch('/api/send-email', {
       method: 'POST',
-      headers,
-      body: JSON.stringify({ to, bcc, subject, html }),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
-      throw new Error('Failed to send email');
+      const error = await response.json().catch(() => null);
+      console.error('Failed to send email notification:', error);
     }
-
-    return await response.json();
   } catch (error) {
-    console.error('Error sending email notification:', error);
-    throw error;
+    console.error('Error calling /api/send-email:', error);
   }
 }

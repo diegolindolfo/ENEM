@@ -1,16 +1,15 @@
 import React from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { 
-  Home, 
-  FileText, 
-  BookOpen, 
-  User, 
-  TrendingUp, 
-  LogOut, 
-  LayoutDashboard, 
-  ClipboardList, 
-  Settings,
-  Users
+import {
+  Home,
+  FileText,
+  BookOpen,
+  User,
+  TrendingUp,
+  LogOut,
+  LayoutDashboard,
+  ClipboardList,
+  Users,
 } from 'lucide-react';
 import { logOut } from '../firebase';
 import { useAuth } from '../AuthContext';
@@ -18,7 +17,7 @@ import { useAuth } from '../AuthContext';
 export default function AppLayout() {
   const location = useLocation();
   const { userProfile } = useAuth();
-  
+
   const getNavItems = () => {
     if (!userProfile) return [];
 
@@ -29,20 +28,20 @@ export default function AppLayout() {
           { path: '/student/essays', icon: FileText, label: 'Redações', exact: false },
           { path: '/student/study', icon: BookOpen, label: 'Estudar', exact: false },
           { path: '/student/evolution', icon: TrendingUp, label: 'Evolução', exact: false },
-          { path: '/student/profile', icon: User, label: 'Perfil', exact: false },
+          { path: '/profile', icon: User, label: 'Perfil', exact: false },
         ];
       case 'corrector':
         return [
           { path: '/corrector', icon: ClipboardList, label: 'Fila', exact: true },
           { path: '/corrector/history', icon: FileText, label: 'Histórico', exact: false },
-          { path: '/student/profile', icon: User, label: 'Perfil', exact: false },
+          { path: '/profile', icon: User, label: 'Perfil', exact: false },
         ];
       case 'admin':
         return [
           { path: '/admin', icon: LayoutDashboard, label: 'Painel', exact: true },
           { path: '/admin/themes', icon: BookOpen, label: 'Temas', exact: false },
           { path: '/admin/users', icon: Users, label: 'Usuários', exact: false },
-          { path: '/student/profile', icon: User, label: 'Perfil', exact: false },
+          { path: '/profile', icon: User, label: 'Perfil', exact: false },
         ];
       default:
         return [];
@@ -51,9 +50,8 @@ export default function AppLayout() {
 
   const navItems = getNavItems();
 
-  const isActive = (item: any) => {
+  const isActive = (item: { path: string; exact: boolean }) => {
     if (item.exact) return location.pathname === item.path;
-    // Special case for essays and corrections
     if (item.path === '/student/essays' && location.pathname.includes('/student/essay/')) return true;
     if (item.path === '/corrector' && location.pathname.includes('/corrector/grade/')) return true;
     return location.pathname.startsWith(item.path);
@@ -61,17 +59,21 @@ export default function AppLayout() {
 
   const getRoleLabel = () => {
     switch (userProfile?.role) {
-      case 'student': return 'Aluno Pro';
-      case 'corrector': return 'Corretor';
-      case 'admin': return 'Coordenação';
-      default: return '';
+      case 'student':
+        return 'Aluno Pro';
+      case 'corrector':
+        return 'Corretor';
+      case 'admin':
+        return 'Coordenação';
+      default:
+        return '';
     }
   };
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:w-64 lg:w-72 bg-white border-r border-gray-200 flex-col sticky top-0 h-screen z-50">
+      <aside className="hidden md:flex md:w-64 lg:w-72 bg-white border-r border-gray-200 flex-col sticky top-0 h-screen z-50 print:hidden">
         <div className="p-6 border-b border-gray-100">
           <Link to="/" className="flex items-center space-x-2 group">
             <div className="bg-indigo-600 p-1.5 rounded-lg group-hover:scale-110 transition-transform">
@@ -90,8 +92,8 @@ export default function AppLayout() {
                 key={item.path}
                 to={item.path}
                 className={`flex items-center space-x-3 px-4 py-3 rounded-2xl font-bold transition-all ${
-                  active 
-                    ? 'bg-indigo-50 text-indigo-600 shadow-sm' 
+                  active
+                    ? 'bg-indigo-50 text-indigo-600 shadow-sm'
                     : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
                 }`}
               >
@@ -111,10 +113,13 @@ export default function AppLayout() {
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold text-gray-900 truncate">{userProfile?.name}</p>
-              <p className="text-[10px] text-gray-400 uppercase font-black tracking-widest">{getRoleLabel()}</p>
+              <p className="text-[10px] text-gray-400 uppercase font-black tracking-widest">
+                {getRoleLabel()}
+              </p>
             </div>
           </div>
-          <button 
+          <button
+            type="button"
             onClick={logOut}
             className="w-full flex items-center space-x-3 px-4 py-3 rounded-2xl font-bold text-red-500 hover:bg-red-50 transition-colors"
           >
@@ -133,7 +138,7 @@ export default function AppLayout() {
         </div>
 
         {/* Mobile Bottom Navigation */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 px-2 pb-safe">
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 px-2 pb-safe print:hidden">
           <div className="flex justify-around items-center h-16">
             {navItems.map((item) => {
               const Icon = item.icon;

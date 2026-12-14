@@ -24,14 +24,14 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const showToast = useCallback((message: string, type: ToastType = 'info') => {
     const id = ++toastId;
-    setToasts(prev => [...prev, { id, message, type }]);
+    setToasts((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
-      setToasts(prev => prev.filter(t => t.id !== id));
+      setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 4000);
   }, []);
 
   const removeToast = (id: number) => {
-    setToasts(prev => prev.filter(t => t.id !== id));
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
   const icons: Record<ToastType, React.ReactNode> = {
@@ -49,17 +49,21 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {/* Toast Container */}
-      <div className="fixed top-4 right-4 z-[100] flex flex-col space-y-2 max-w-sm w-full pointer-events-none">
-        {toasts.map(toast => (
+      <div
+        aria-live="polite"
+        className="fixed top-4 right-4 z-[100] flex flex-col space-y-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none print:hidden"
+      >
+        {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-center space-x-3 px-4 py-3 rounded-xl border shadow-lg ${bgColors[toast.type]} animate-in slide-in-from-right duration-300`}
+            className={`pointer-events-auto flex items-center space-x-3 px-4 py-3 rounded-xl border shadow-lg ${bgColors[toast.type]} animate-toast-in`}
           >
             {icons[toast.type]}
             <p className="text-sm font-medium text-gray-800 flex-1">{toast.message}</p>
             <button
+              type="button"
               onClick={() => removeToast(toast.id)}
+              aria-label="Fechar notificação"
               className="text-gray-400 hover:text-gray-600 transition shrink-0"
             >
               <X className="w-4 h-4" />

@@ -1,39 +1,106 @@
 import { auth } from '../firebase';
+import type { EvaluateApiResponse } from '../lib/enem/rubricTypes';
+import type { GrammarMatch, RepertoireSource, Scores } from '../types';
+
+const SESSION_KEY_STORAGE = 'enem_ai_session_gemini_key';
+
+// Higieniza chave legada armazenada em localStorage por versões anteriores
+if (typeof window !== 'undefined') {
+  try {
+    window.localStorage.removeItem('custom_gemini_api_key');
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+export function getSessionApiKey(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.sessionStorage.getItem(SESSION_KEY_STORAGE) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setSessionApiKey(key: string) {
+  if (typeof window === 'undefined') return;
+  try {
+    const trimmed = key.trim();
+    if (trimmed) {
+      window.sessionStorage.setItem(SESSION_KEY_STORAGE, trimmed);
+    } else {
+      window.sessionStorage.removeItem(SESSION_KEY_STORAGE);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 async function getAuthHeaders() {
   const user = auth.currentUser;
-  if (!user) throw new Error("User not authenticated");
+  if (!user) throw new Error('Usuário não autenticado.');
   const token = await user.getIdToken();
-  const customKey = localStorage.getItem('custom_gemini_api_key');
-  
+  const customKey = getSessionApiKey();
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'Authorization': `Bearer ${token}`,
+    Authorization: `Bearer ${token}`,
   };
-  
+
   if (customKey) {
     headers['x-api-key'] = customKey;
   }
-  
+
   return headers;
 }
 
-export async function preGradeEssay(text: string, themePrompt: string) {
+export async function evaluateEssay(params: {
+  essayId?: string;
+  modalidade?: 'text' | 'handwritten_media';
+  text?: string;
+  base64Data?: string;
+  mimeType?: 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+  themeTitle?: string;
+  themePrompt: string;
+  motivatingTexts?: string;
+  mode?: 'pre_grade' | 'instant';
+}): Promise<EvaluateApiResponse> {
   const headers = await getAuthHeaders();
-  const response = await fetch('/api/ai/pre-grade', {
+  const response = await fetch('/api/ai/evaluate', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ text, themePrompt }),
+    body: JSON.stringify(params),
   });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.error || "AI analysis failed");
+    throw new Error(errorData?.error || 'Falha ao avaliar redação.');
   }
+
   return response.json();
 }
 
-export async function verifyRepertoire(text: string) {
+export async function preGradeEssay(
+  text: string,
+  themePrompt: string,
+  motivatingTexts?: string,
+  themeTitle?: string,
+  essayId?: string
+) {
+  return evaluateEssay({
+    essayId,
+    modalidade: 'text',
+    text,
+    themeTitle,
+    themePrompt,
+    motivatingTexts,
+    mode: 'pre_grade',
+  });
+}
+
+export async function verifyRepertoire(
+  text: string
+): Promise<{ result: string; sources: RepertoireSource[] }> {
   const headers = await getAuthHeaders();
   const response = await fetch('/api/ai/verify-repertoire', {
     method: 'POST',
@@ -43,13 +110,17 @@ export async function verifyRepertoire(text: string) {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.error || "Verification failed");
+    throw new Error(errorData?.error || 'Falha ao verificar repertório.');
   }
+
   const data = await response.json();
-  return data.result;
+  return {
+    result: data.result || '',
+    sources: Array.isArray(data.sources) ? data.sources : [],
+  };
 }
 
-export async function generateQuickComment(text: string, issue: string) {
+export async function generateQuickComment(text: string, issue: string): Promise<string> {
   const headers = await getAuthHeaders();
   const response = await fetch('/api/ai/quick-comment', {
     method: 'POST',
@@ -59,28 +130,33 @@ export async function generateQuickComment(text: string, issue: string) {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.error || "Comment generation failed");
+    throw new Error(errorData?.error || 'Falha ao gerar comentário.');
   }
   const data = await response.json();
-  return data.comment;
+  return data.comment || '';
 }
 
-export async function analyzeEssayDraft(text: string, themePrompt: string) {
+export async function analyzeEssayDraft(
+  text: string,
+  themePrompt: string,
+  signal?: AbortSignal
+) {
   const headers = await getAuthHeaders();
   const response = await fetch('/api/ai/analyze-essay', {
     method: 'POST',
     headers,
     body: JSON.stringify({ text, themePrompt }),
+    signal,
   });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.error || "Analysis failed");
+    throw new Error(errorData?.error || 'Falha na análise do rascunho.');
   }
   return response.json();
 }
 
-export async function transcribeImage(base64Data: string, mimeType: string) {
+export async function transcribeMedia(base64Data: string, mimeType: string): Promise<string> {
   const headers = await getAuthHeaders();
   const response = await fetch('/api/ai/transcribe', {
     method: 'POST',
@@ -90,32 +166,60 @@ export async function transcribeImage(base64Data: string, mimeType: string) {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.error || "Transcription failed");
+    throw new Error(errorData?.error || 'Falha ao transcrever arquivo.');
   }
   const data = await response.json();
-  return data.text;
+  return data.text || '';
 }
 
-export async function generateRewritePlan(text: string, themePrompt: string, feedback: string, scores: any) {
+export async function checkGrammar(
+  text: string,
+  signal?: AbortSignal
+): Promise<{ matches: GrammarMatch[]; degraded?: boolean }> {
+  const headers = await getAuthHeaders();
+  const response = await fetch('/api/grammar/check', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ text }),
+    signal,
+  });
+
+  if (!response.ok) {
+    return { matches: [], degraded: true };
+  }
+  return response.json();
+}
+
+export async function generateRewritePlan(
+  text: string,
+  themePrompt: string,
+  feedback: string,
+  scores: Scores,
+  travas: string[] = []
+): Promise<string> {
   const headers = await getAuthHeaders();
   const response = await fetch('/api/ai/rewrite-plan', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ text, themePrompt, feedback, scores }),
+    body: JSON.stringify({ text, themePrompt, feedback, scores, travas }),
   });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.error || "Plan generation failed");
+    throw new Error(errorData?.error || 'Falha ao gerar plano de reescrita.');
   }
   const data = await response.json();
-  return data.plan;
+  return data.plan || '';
 }
 
-// Tutor chat — stateless on client, server recreates session per message
-export function createTutorChat(text: string, themePrompt: string, feedback: string, scores: any) {
+export function createTutorChat(
+  text: string,
+  themePrompt: string,
+  feedback: string,
+  scores: Scores
+) {
   const context = { text, themePrompt, feedback, scores };
-  const history: { role: string; parts: { text: string }[] }[] = [];
+  const history: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
 
   return {
     sendMessage: async ({ message }: { message: string }) => {
@@ -128,15 +232,14 @@ export function createTutorChat(text: string, themePrompt: string, feedback: str
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);
-        throw new Error(errorData?.error || "Tutor chat failed");
+        throw new Error(errorData?.error || 'Falha no Tutor IA.');
       }
       const data = await response.json();
 
-      // Track history for multi-turn
       history.push({ role: 'user', parts: [{ text: message }] });
       history.push({ role: 'model', parts: [{ text: data.text }] });
 
       return data;
-    }
+    },
   };
 }

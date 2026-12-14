@@ -2,15 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
+import type { Essay } from '../../types';
 import { Link } from 'react-router-dom';
-import { FileText, CheckCircle, Clock, AlertCircle, Search, Filter, RefreshCw } from 'lucide-react';
+import { FileText, Clock, AlertCircle, Search, RefreshCw } from 'lucide-react';
 
-type EssayStatus = 'all' | 'pending' | 'grading' | 'graded';
+type FilterStatus = 'all' | 'pending' | 'grading' | 'review_requested' | 'graded';
 
 export default function EssaysHistory() {
   const { userProfile } = useAuth();
-  const [essays, setEssays] = useState<any[]>([]);
-  const [filter, setFilter] = useState<EssayStatus>('all');
+  const [essays, setEssays] = useState<Essay[]>([]);
+  const [filter, setFilter] = useState<FilterStatus>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
@@ -23,9 +24,9 @@ export default function EssaysHistory() {
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const essaysData = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
+      const essaysData = snapshot.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<Essay, 'id'>),
       }));
       setEssays(essaysData);
     });
@@ -33,9 +34,11 @@ export default function EssaysHistory() {
     return () => unsubscribe();
   }, [userProfile]);
 
-  const filteredEssays = essays.filter(essay => {
+  const filteredEssays = essays.filter((essay) => {
     const matchesFilter = filter === 'all' || essay.status === filter;
-    const matchesSearch = essay.themeTitle.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = (essay.themeTitle || '')
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase());
     return matchesFilter && matchesSearch;
   });
 
@@ -43,8 +46,7 @@ export default function EssaysHistory() {
     <div className="bg-gray-50 min-h-screen pb-24">
       <div className="bg-white border-b border-gray-200 px-6 py-6 sticky top-0 z-10">
         <h1 className="text-2xl font-bold text-gray-900 mb-4">Minhas Redações</h1>
-        
-        {/* Search and Filter */}
+
         <div className="space-y-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -56,23 +58,32 @@ export default function EssaysHistory() {
               className="w-full pl-10 pr-4 py-2 bg-gray-100 border-transparent focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 rounded-xl text-sm transition-all"
             />
           </div>
-          
+
           <div className="flex space-x-2 overflow-x-auto pb-1 no-scrollbar">
-            {(['all', 'pending', 'grading', 'graded'] as EssayStatus[]).map((s) => (
-              <button
-                key={s}
-                onClick={() => setFilter(s)}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
-                  filter === s 
-                    ? 'bg-indigo-600 text-white shadow-sm' 
-                    : 'bg-white text-gray-500 border border-gray-200 hover:border-indigo-200'
-                }`}
-              >
-                {s === 'all' ? 'Todas' : 
-                 s === 'pending' ? 'Aguardando' : 
-                 s === 'grading' ? 'Em correção' : 'Corrigidas'}
-              </button>
-            ))}
+            {(['all', 'pending', 'grading', 'review_requested', 'graded'] as FilterStatus[]).map(
+              (s) => (
+                <button
+                  type="button"
+                  key={s}
+                  onClick={() => setFilter(s)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+                    filter === s
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'bg-white text-gray-500 border border-gray-200 hover:border-indigo-200'
+                  }`}
+                >
+                  {s === 'all'
+                    ? 'Todas'
+                    : s === 'pending'
+                    ? 'Aguardando'
+                    : s === 'grading'
+                    ? 'Em correção'
+                    : s === 'review_requested'
+                    ? 'Em revisão'
+                    : 'Corrigidas'}
+                </button>
+              )
+            )}
           </div>
         </div>
       </div>
@@ -85,7 +96,9 @@ export default function EssaysHistory() {
                 <FileText className="w-8 h-8 text-gray-300" />
               </div>
               <h3 className="text-gray-900 font-medium mb-1">Nenhuma redação encontrada</h3>
-              <p className="text-gray-500 text-sm">Tente mudar o filtro ou buscar por outro tema.</p>
+              <p className="text-gray-500 text-sm">
+                Tente mudar o filtro ou buscar por outro tema.
+              </p>
             </div>
           ) : (
             filteredEssays.map((essay) => (
@@ -99,15 +112,28 @@ export default function EssaysHistory() {
                           Reescrita
                         </span>
                       )}
-                      {essay.themeTitle}
+                      {essay.gradedBy === 'ai' && (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 mr-2 align-middle mb-1">
+                          IA 2025
+                        </span>
+                      )}
+                      {essay.themeTitle || 'Redação sem título'}
                     </h3>
                     {essay.status === 'graded' ? (
                       <div className="bg-green-50 text-green-700 px-2 py-1 rounded-lg flex flex-col items-center justify-center min-w-[3rem]">
                         <span className="text-[10px] uppercase font-bold opacity-80">Nota</span>
-                        <span className="font-bold text-lg leading-none">{essay.totalScore || 0}</span>
+                        <span className="font-bold text-lg leading-none">
+                          {essay.totalScore || 0}
+                        </span>
                       </div>
-                    ) : essay.status === 'grading' ? (
-                      <div className="bg-blue-50 text-blue-600 p-2 rounded-full">
+                    ) : essay.status === 'grading' || essay.status === 'review_requested' ? (
+                      <div
+                        className={`p-2 rounded-full ${
+                          essay.status === 'review_requested'
+                            ? 'bg-purple-50 text-purple-600'
+                            : 'bg-blue-50 text-blue-600'
+                        }`}
+                      >
                         <AlertCircle className="w-5 h-5" />
                       </div>
                     ) : (
@@ -116,20 +142,35 @@ export default function EssaysHistory() {
                       </div>
                     )}
                   </div>
-                  
+
                   <div className="flex items-center text-xs text-gray-500">
                     <span className="flex items-center">
                       <FileText className="w-3 h-3 mr-1" />
-                      {new Date(essay.submittedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      {new Date(essay.submittedAt).toLocaleDateString('pt-BR', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
                     </span>
                     <span className="mx-2">•</span>
-                    <span className={
-                      essay.status === 'graded' ? 'text-green-600 font-medium' :
-                      essay.status === 'grading' ? 'text-blue-600 font-medium' :
-                      'text-yellow-600 font-medium'
-                    }>
-                      {essay.status === 'graded' ? 'Corrigida' :
-                       essay.status === 'grading' ? 'Em correção' : 'Aguardando'}
+                    <span
+                      className={
+                        essay.status === 'graded'
+                          ? 'text-green-600 font-medium'
+                          : essay.status === 'review_requested'
+                          ? 'text-purple-600 font-medium'
+                          : essay.status === 'grading'
+                          ? 'text-blue-600 font-medium'
+                          : 'text-yellow-600 font-medium'
+                      }
+                    >
+                      {essay.status === 'graded'
+                        ? 'Corrigida'
+                        : essay.status === 'review_requested'
+                        ? 'Em revisão'
+                        : essay.status === 'grading'
+                        ? 'Em correção'
+                        : 'Aguardando'}
                     </span>
                   </div>
                 </div>

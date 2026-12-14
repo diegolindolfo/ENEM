@@ -1,0 +1,85 @@
+import express, { type Request, type Response, type NextFunction } from 'express';
+import helmet from 'helmet';
+import { createAuthMiddleware, type AuthMiddlewareDeps } from './middleware/auth';
+import { createAiRouter, type AiRoutesDeps } from './routes/ai';
+import { createGrammarRouter, type GrammarRouterDeps } from './routes/grammar';
+import { createEmailRouter, type EmailRouterDeps } from './routes/email';
+
+export interface CreateAppOptions {
+  authDeps?: AuthMiddlewareDeps;
+  aiDeps?: AiRoutesDeps;
+  grammarDeps?: GrammarRouterDeps;
+  emailDeps?: EmailRouterDeps;
+}
+
+function getAllowedOrigins(): string[] {
+  const configured = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  if (process.env.APP_URL) configured.push(process.env.APP_URL.trim());
+  if (process.env.VERCEL_URL) configured.push(`https://${process.env.VERCEL_URL.trim()}`);
+  return Array.from(new Set(configured));
+}
+
+export function createApp(options: CreateAppOptions = {}) {
+  const app = express();
+  app.set('trust proxy', 1);
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+    })
+  );
+
+  const allowedOrigins = getAllowedOrigins();
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const origin = req.headers.origin;
+    if (origin) {
+      const host = req.headers.host;
+      const isSameHost =
+        Boolean(host) && (origin === `https://${host}` || origin === `http://${host}`);
+      if (isSameHost || allowedOrigins.includes(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,x-api-key');
+      }
+      if (req.method === 'OPTIONS') {
+        return res.status(204).end();
+      }
+    }
+    return next();
+  });
+
+  app.use(express.json({ limit: '6mb' }));
+
+  // Health check mínimo sem vazar informações de segredos
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.json({
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  const requireAuth = createAuthMiddleware(options.authDeps);
+
+  app.use('/api/ai', requireAuth, createAiRouter(options.aiDeps));
+  app.use('/api/grammar', requireAuth, createGrammarRouter(options.grammarDeps));
+  app.use('/api/send-email', requireAuth, createEmailRouter(options.emailDeps));
+
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const status = (err as { status?: number; type?: string })?.status;
+    const type = (err as { type?: string })?.type;
+    if (type === 'entity.too.large' || status === 413) {
+      return res.status(413).json({
+        error: 'Arquivo muito grande para envio. Reduza o tamanho da imagem ou PDF (máx. 3,2 MB).',
+      });
+    }
+    console.error('Unhandled server error:', err);
+    return res.status(500).json({ error: 'Erro interno do servidor.' });
+  });
+
+  return app;
+}

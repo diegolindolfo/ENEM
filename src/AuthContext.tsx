@@ -1,114 +1,125 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, onAuthStateChanged } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { type User, onAuthStateChanged } from 'firebase/auth';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
-
-export type UserRole = 'student' | 'corrector' | 'admin';
-
-export interface UserProfile {
-  uid: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  avatarUrl: string;
-  photoURL?: string;
-  dreamCourse?: string;
-  goalScore?: string;
-  createdAt: string;
-}
+import type { UserProfile, UserRole } from './types';
 
 interface AuthContextType {
   currentUser: User | null;
   userProfile: UserProfile | null;
   loading: boolean;
+  authError: string | null;
 }
 
 const AuthContext = createContext<AuthContextType>({
   currentUser: null,
   userProfile: null,
   loading: true,
+  authError: null,
 });
 
 export const useAuth = () => useContext(AuthContext);
+
+function getBootstrapAdmins(): string[] {
+  const raw = import.meta.env.VITE_ADMIN_EMAILS as string | undefined;
+  if (raw && raw.trim().length > 0) {
+    return raw
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+  }
+  return ['diegolindolfo100@gmail.com'];
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     let profileUnsubscribe: (() => void) | undefined;
 
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setCurrentUser(user);
-      if (user) {
-        try {
-          const userDocRef = doc(db, 'users', user.uid);
-          
-          // Use onSnapshot to listen for role changes in real-time
-          import('firebase/firestore').then(({ onSnapshot, updateDoc }) => {
-            profileUnsubscribe = onSnapshot(userDocRef, async (userDoc) => {
-              const email = user.email || '';
-              let expectedRole: UserRole = 'student';
-              
-              if (email === 'diegolindolfo100@gmail.com') {
-                expectedRole = 'admin';
-              } else if (email.endsWith('@prof.ce.gov.br')) {
-                expectedRole = 'corrector';
-              } else if (email.endsWith('@aluno.ce.gov.br')) {
-                expectedRole = 'student';
-              }
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      if (!active) return;
+      if (profileUnsubscribe) {
+        profileUnsubscribe();
+        profileUnsubscribe = undefined;
+      }
 
-              if (userDoc.exists()) {
-                const data = userDoc.data() as UserProfile;
-                
-                // Enforce role based on email if it doesn't match
-                // Allow admin to switch roles for testing
-                if (email !== 'diegolindolfo100@gmail.com' && data.role !== expectedRole) {
-                  try {
-                    await updateDoc(userDocRef, { role: expectedRole });
-                    data.role = expectedRole;
-                  } catch (err) {
-                    console.error("Failed to update user role", err);
-                  }
-                }
-                
-                setUserProfile(data);
-              } else {
-                // Create new user profile
-                const newProfile: UserProfile = {
-                  uid: user.uid,
-                  name: user.displayName || 'Usuário',
-                  email: email,
-                  role: expectedRole,
-                  avatarUrl: user.photoURL || '',
-                  createdAt: new Date().toISOString(),
-                };
-                await setDoc(userDocRef, newProfile);
-                setUserProfile(newProfile);
-              }
-              setLoading(false);
-            });
-          });
-        } catch (error) {
-          console.error("Error fetching user profile:", error);
-          setLoading(false);
-        }
-      } else {
+      setCurrentUser(user);
+      setAuthError(null);
+
+      if (!user) {
         setUserProfile(null);
         setLoading(false);
-        if (profileUnsubscribe) profileUnsubscribe();
+        return;
       }
+
+      setLoading(true);
+      const userDocRef = doc(db, 'users', user.uid);
+      const email = user.email || '';
+      const isBootstrapAdmin =
+        user.emailVerified && getBootstrapAdmins().includes(email.toLowerCase());
+
+      profileUnsubscribe = onSnapshot(
+        userDocRef,
+        async (userDoc) => {
+          if (!active) return;
+
+          if (userDoc.exists()) {
+            const data = userDoc.data() as UserProfile;
+            setUserProfile({
+              ...data,
+              avatarUrl: data.avatarUrl || data.photoURL || user.photoURL || '',
+            });
+            setLoading(false);
+          } else {
+            const initialRole: UserRole = isBootstrapAdmin ? 'admin' : 'student';
+            const newProfile: UserProfile = {
+              uid: user.uid,
+              name: (user.displayName || email.split('@')[0] || 'Usuário').slice(0, 120),
+              email,
+              role: initialRole,
+              avatarUrl: user.photoURL || '',
+              photoURL: user.photoURL || '',
+              createdAt: new Date().toISOString(),
+            };
+            try {
+              await setDoc(userDocRef, newProfile);
+              if (active) {
+                setUserProfile(newProfile);
+                setLoading(false);
+              }
+            } catch (err) {
+              console.error('Failed to create user profile:', err);
+              if (active) {
+                setAuthError('Não foi possível inicializar seu perfil no banco de dados.');
+                setLoading(false);
+              }
+            }
+          }
+        },
+        (error) => {
+          console.error('Error listening to user profile:', error);
+          if (active) {
+            setAuthError('Erro ao carregar seu perfil. Tente recarregar a página.');
+            setLoading(false);
+          }
+        }
+      );
     });
 
     return () => {
-      unsubscribe();
+      active = false;
+      unsubscribeAuth();
       if (profileUnsubscribe) profileUnsubscribe();
     };
   }, []);
 
   return (
-    <AuthContext.Provider value={{ currentUser, userProfile, loading }}>
+    <AuthContext.Provider value={{ currentUser, userProfile, loading, authError }}>
       {children}
     </AuthContext.Provider>
   );

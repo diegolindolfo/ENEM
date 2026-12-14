@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Filter, BookOpen, Quote, Film, ArrowLeft } from 'lucide-react';
+import { Search, BookOpen, Quote, Film, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const repertoires = [

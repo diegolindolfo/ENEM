@@ -2,13 +2,27 @@ import React, { useState, useEffect } from 'react';
 import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
+import type { Essay } from '../../types';
 import { Clock, FileText, CheckCircle, Search, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+
+function formatFirestoreDate(value: unknown): string {
+  if (!value) return '—';
+  if (typeof value === 'string') {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleDateString('pt-BR');
+  }
+  const maybeTimestamp = value as { toDate?: () => Date };
+  if (typeof maybeTimestamp.toDate === 'function') {
+    return maybeTimestamp.toDate().toLocaleDateString('pt-BR');
+  }
+  return '—';
+}
 
 export default function CorrectorHistory() {
   const { currentUser } = useAuth();
   const navigate = useNavigate();
-  const [essays, setEssays] = useState<any[]>([]);
+  const [essays, setEssays] = useState<Essay[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
@@ -23,7 +37,9 @@ export default function CorrectorHistory() {
           orderBy('gradedAt', 'desc')
         );
         const snapshot = await getDocs(q);
-        setEssays(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        setEssays(
+          snapshot.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Essay, 'id'>) }))
+        );
       } catch (err) {
         console.error('Error fetching history:', err);
       } finally {
@@ -33,15 +49,16 @@ export default function CorrectorHistory() {
     fetchHistory();
   }, [currentUser]);
 
-  const filtered = essays.filter(e =>
-    (e.studentName || '').toLowerCase().includes(search.toLowerCase()) ||
-    (e.themeTitle || '').toLowerCase().includes(search.toLowerCase())
+  const filtered = essays.filter(
+    (e) =>
+      (e.studentName || '').toLowerCase().includes(search.toLowerCase()) ||
+      (e.themeTitle || '').toLowerCase().includes(search.toLowerCase())
   );
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
       </div>
     );
   }
@@ -61,7 +78,7 @@ export default function CorrectorHistory() {
           type="text"
           placeholder="Buscar por aluno ou tema..."
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={(e) => setSearch(e.target.value)}
           className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
         />
       </div>
@@ -75,7 +92,7 @@ export default function CorrectorHistory() {
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map(essay => (
+          {filtered.map((essay) => (
             <div
               key={essay.id}
               className="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition-all cursor-pointer group"
@@ -97,7 +114,7 @@ export default function CorrectorHistory() {
                   <div className="text-right hidden sm:block">
                     <div className="flex items-center text-xs text-gray-400">
                       <Clock className="w-3.5 h-3.5 mr-1" />
-                      {essay.gradedAt?.toDate?.()?.toLocaleDateString('pt-BR') || '—'}
+                      {formatFirestoreDate(essay.gradedAt)}
                     </div>
                   </div>
                   <ChevronRight className="w-5 h-5 text-gray-300 group-hover:text-indigo-500 transition-colors" />

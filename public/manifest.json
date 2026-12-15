@@ -1,12 +1,26 @@
 {
-  "name": "Enem AI",
+  "name": "Enem AI — Redação ENEM",
   "short_name": "Enem AI",
-  "description": "Plataforma de correção de redação do ENEM com Inteligência Artificial",
+  "description": "Correção híbrida de redação do ENEM: Prof. de Língua Portuguesa + Motor Auditável INEP.",
+  "lang": "pt-BR",
+  "scope": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#4f46e5",
   "orientation": "portrait-primary",
+  "shortcuts": [
+    {
+      "name": "Nova Redação",
+      "short_name": "Escrever",
+      "url": "/student/new-essay"
+    },
+    {
+      "name": "Planos e Créditos",
+      "short_name": "Planos",
+      "url": "/planos"
+    }
+  ],
   "icons": [
     {
       "src": "/assets/icon-192.png",

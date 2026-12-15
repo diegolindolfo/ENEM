@@ -14,6 +14,8 @@ import {
   UserCheck,
   RefreshCw,
   Share2,
+  ArrowRight,
+  TrendingUp,
 } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { generateRewritePlan, createTutorChat } from '../../services/ai';
@@ -102,6 +104,7 @@ export default function ViewEssay() {
   const modalTitleId = useId();
 
   const [essay, setEssay] = useState<Essay | null>(null);
+  const [originalEssay, setOriginalEssay] = useState<Essay | null>(null);
   const [correction, setCorrection] = useState<Partial<Correction> | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -151,6 +154,19 @@ export default function ViewEssay() {
         setEssay(essayData);
         if (essayData.rewritePlan) {
           setRewritePlan(essayData.rewritePlan);
+        }
+
+        if (essayData.rewriteOf) {
+          try {
+            const origSnap = await getDoc(doc(db, 'essays', essayData.rewriteOf));
+            if (origSnap.exists()) {
+              setOriginalEssay({ id: origSnap.id, ...(origSnap.data() as Omit<Essay, 'id'>) });
+            }
+          } catch {
+            // Ignora falha silenciosamente se versão anterior estiver indisponível
+          }
+        } else {
+          setOriginalEssay(null);
         }
 
         if (essayData.themeId) {
@@ -408,6 +424,101 @@ export default function ViewEssay() {
       />
 
       <PageContainer className="space-y-6">
+        {essay.status === 'graded' &&
+          effectiveScores &&
+          originalEssay &&
+          originalEssay.status === 'graded' &&
+          (() => {
+            const currentTotalScore =
+              correction?.totalScore ??
+              essay.totalScore ??
+              effectiveScores.c1 +
+                effectiveScores.c2 +
+                effectiveScores.c3 +
+                effectiveScores.c4 +
+                effectiveScores.c5;
+            const prevTotal = originalEssay.totalScore ?? 0;
+            const delta = currentTotalScore - prevTotal;
+            const deltaLabel =
+              delta > 0 ? `+${delta} pts` : delta < 0 ? `${delta} pts` : '0 pts';
+
+            return (
+              <Card
+                padding="md"
+                className="border-emerald-200/80 bg-gradient-to-br from-emerald-50/60 via-white to-sky-50/40"
+              >
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                        <TrendingUp className="h-4 w-4 text-emerald-600" />
+                        Evolução na Reescrita
+                      </span>
+                      <Badge
+                        tone={delta > 0 ? 'emerald' : delta < 0 ? 'amber' : 'slate'}
+                      >
+                        {deltaLabel}
+                      </Badge>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                      <span>
+                        1ª versão:{' '}
+                        <strong className="font-bold text-slate-800 tabular-nums">
+                          {prevTotal}
+                        </strong>
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                      <span>
+                        Atual:{' '}
+                        <strong className="font-bold text-emerald-700 tabular-nums">
+                          {currentTotalScore}
+                        </strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(['c1', 'c2', 'c3', 'c4', 'c5'] as const).map((key, idx) => {
+                      const prevComp = originalEssay.scores?.[key];
+                      const currComp = effectiveScores[key];
+                      const compDelta =
+                        typeof prevComp === 'number' ? currComp - prevComp : null;
+                      const compDeltaText =
+                        compDelta === null
+                          ? `${currComp}`
+                          : compDelta > 0
+                            ? `+${compDelta}`
+                            : `${compDelta}`;
+
+                      return (
+                        <span
+                          key={key}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold tabular-nums ${
+                            compDelta !== null && compDelta > 0
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                              : compDelta !== null && compDelta < 0
+                                ? 'border-amber-200 bg-amber-50 text-amber-800'
+                                : 'border-slate-200 bg-white text-slate-700'
+                          }`}
+                        >
+                          <span>C{idx + 1}:</span>
+                          <span>{compDeltaText}</span>
+                        </span>
+                      );
+                    })}
+                    <Link
+                      to={`/student/essay/${originalEssay.id}`}
+                      className="ml-1 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-800 hover:underline"
+                    >
+                      Ver 1ª versão
+                      <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  </div>
+                </div>
+              </Card>
+            );
+          })()}
+
         {/* Espelho oficial na matriz INEP quando disponível */}
         {effectiveGradingResult && (
           <EssayMirror

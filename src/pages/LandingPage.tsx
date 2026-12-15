@@ -409,7 +409,7 @@ export default function LandingPage() {
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>Créditos de professor que não expiram</span>
+                      <span>Créditos de professor válidos por 12 meses</span>
                     </li>
                   </ul>
                 </div>
@@ -546,6 +546,61 @@ export default function LandingPage() {
                   </Link>
                 </div>
               </Card>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ Section */}
+        <section id="faq" aria-labelledby="landing-faq-heading" className="py-16 sm:py-20 bg-white border-t border-slate-200/80 scroll-mt-20">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center max-w-2xl mx-auto mb-10">
+              <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">
+                Dúvidas Frequentes
+              </p>
+              <h2 id="landing-faq-heading" className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                Tudo claro antes de você começar
+              </h2>
+            </div>
+
+            <div className="space-y-3">
+              {[
+                {
+                  q: 'Como funciona o pagamento via Pix ou Cartão?',
+                  a: 'O pagamento é processado com segurança pelo Mercado Pago. No Pix, o QR Code ou Pix Copia e Cola libera seus créditos automaticamente na hora; no cartão, você pode parcelar o Passe Anual ou pacotes em até 12x, sem renovação surpresa.',
+                },
+                {
+                  q: 'Qual a diferença entre IA Auditável e Correção Humana com o Prof. Diego Lindolfo?',
+                  a: 'Na IA Auditável, o motor analisa seu texto na hora pelas 5 competências da matriz INEP com foco em treino diário e plano de reescrita. Na Correção Humana, o Prof. Diego Lindolfo lê pessoalmente sua redação, marca trechos específicos e envia parecer detalhado.',
+                },
+                {
+                  q: 'Qual o prazo de entrega da correção humana?',
+                  a: 'O retorno da correção humana ocorre em até 48 horas úteis após o envio, com acompanhamento do SLA na fila e notificação por e-mail assim que o resultado ficar pronto.',
+                },
+                {
+                  q: 'Os créditos comprados expiram ou têm assinatura automática?',
+                  a: 'Não há cobrança recorrente automática no cartão. O Passe ENEM IA dura 30 dias (ou 12 meses no Passe Anual), e os créditos avulsos de Correção Humana têm validade ampla de 12 meses para você usar no seu ritmo.',
+                },
+                {
+                  q: 'Posso solicitar reembolso caso não fique satisfeito?',
+                  a: 'Sim. Conforme o Art. 49 do Código de Defesa do Consumidor, compras on-line possuem garantia de arrependimento em até 7 dias corridos (desde que os créditos não tenham sido consumidos), solicitável diretamente em /profile#suporte.',
+                },
+              ].map((item) => (
+                <details
+                  key={item.q}
+                  className="group rounded-2xl border border-slate-200/90 bg-slate-50/70 px-5 py-4 open:bg-white open:shadow-xs transition-colors"
+                >
+                  <summary className="cursor-pointer list-none font-bold text-sm sm:text-base text-slate-900 flex items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                    <span>{item.q}</span>
+                    <span
+                      className="text-indigo-600 text-lg font-bold transition-transform group-open:rotate-45 shrink-0"
+                      aria-hidden="true"
+                    >
+                      +
+                    </span>
+                  </summary>
+                  <p className="mt-3 text-sm text-slate-600 leading-relaxed">{item.a}</p>
+                </details>
+              ))}
             </div>
           </div>
         </section>

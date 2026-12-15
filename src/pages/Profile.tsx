@@ -23,6 +23,8 @@ import {
   Save,
   CheckCircle2,
   Key,
+  Copy,
+  Gift,
   ExternalLink,
   Shield,
   Pencil,
@@ -282,6 +284,45 @@ export default function Profile() {
                         <p className="text-xs text-emerald-900/70">créditos disponíveis</p>
                       </div>
                     </div>
+
+                    {userProfile?.uid && (
+                      <div className="rounded-xl border border-amber-200/80 bg-gradient-to-r from-amber-50/70 via-white to-indigo-50/50 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                          <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <Gift className="w-4 h-4" aria-hidden="true" />
+                          </div>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-sm font-bold text-slate-900">
+                                Indique amigos e ganhe créditos IA
+                              </p>
+                              <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 tabular-nums">
+                                {userProfile?.referralBonusCount || 0} / 10 indicações
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-600 mt-0.5">
+                              Cada colega que entrar pelo seu link ganha +1 crédito IA e você recebe +1 bônus.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const referralUrl = `${window.location.origin}/login?ref=${encodeURIComponent(userProfile.uid)}`;
+                            try {
+                              await navigator.clipboard.writeText(referralUrl);
+                              showToast('Link de convite copiado!', 'success');
+                            } catch {
+                              showToast('Não foi possível copiar o link.', 'error');
+                            }
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shrink-0 cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                          Copiar link de convite
+                        </button>
+                      </div>
+                    )}
 
                     {recentOrders.length > 0 && (
                       <div className="pt-3 border-t border-slate-100">

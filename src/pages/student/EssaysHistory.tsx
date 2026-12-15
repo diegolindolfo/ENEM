@@ -4,14 +4,13 @@ import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
 import type { Essay, EssayStatus } from '../../types';
 import { Link } from 'react-router-dom';
-import { FileText, RefreshCw, Plus, ArrowRight } from 'lucide-react';
+import { FileText, Plus, ArrowRight } from 'lucide-react';
 import { ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
 import { buttonStyles } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { SearchInput } from '../../components/ui/FormField';
-import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { EmptyState, LoadingState } from '../../components/ui/States';
+import { DEV_PREVIEW_ESSAYS, isDevStudentPreview } from '../../lib/devPreview';
 
 type FilterStatus = 'all' | EssayStatus;
 
@@ -32,6 +31,12 @@ export default function EssaysHistory() {
 
   useEffect(() => {
     if (!userProfile) return;
+
+    if (import.meta.env.DEV && isDevStudentPreview()) {
+      setEssays(DEV_PREVIEW_ESSAYS);
+      setLoading(false);
+      return;
+    }
 
     const q = query(
       collection(db, 'essays'),
@@ -66,12 +71,12 @@ export default function EssaysHistory() {
   return (
     <div>
       <PageHeader
-        title="Minhas Redações"
+        title="Minhas redações"
         subtitle={`${essays.length} redação(ões) enviada(s)`}
         actions={
           <Link to="/student/new-essay" className={buttonStyles({ variant: 'primary', size: 'sm' })}>
             <Plus className="w-4 h-4" aria-hidden="true" />
-            Nova Redação
+            Nova redação
           </Link>
         }
       >
@@ -83,19 +88,24 @@ export default function EssaysHistory() {
             ariaLabel="Buscar redações por tema"
           />
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <div
+            role="tablist"
+            aria-label="Filtrar redações por status"
+            className="flex items-center gap-5 overflow-x-auto border-b border-slate-200/80 no-scrollbar"
+          >
             {FILTER_OPTIONS.map((opt) => {
               const active = filter === opt.value;
               return (
                 <button
                   key={opt.value}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setFilter(opt.value)}
-                  aria-pressed={active}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  className={`py-2.5 text-[13px] sm:text-sm whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                     active
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-slate-900'
+                      ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                      : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
                   }`}
                 >
                   {opt.label}
@@ -141,62 +151,76 @@ export default function EssaysHistory() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="rounded-2xl bg-white border border-slate-200/90 divide-y divide-slate-200/80 overflow-hidden">
             {filteredEssays.map((essay) => {
               const statusMeta = ESSAY_STATUS_META[essay.status] || ESSAY_STATUS_META.pending;
+              const dotColor =
+                essay.status === 'graded'
+                  ? 'bg-emerald-600'
+                  : essay.status === 'grading'
+                  ? 'bg-sky-600'
+                  : essay.status === 'review_requested'
+                  ? 'bg-rose-600'
+                  : 'bg-amber-500';
+              const originLabel =
+                essay.status === 'graded'
+                  ? essay.gradedBy === 'ai'
+                    ? 'IA INEP'
+                    : essay.correctorName || 'Prof. Diego'
+                  : null;
+
               return (
                 <Link
                   key={essay.id}
                   to={`/student/essay/${essay.id}`}
-                  className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
                 >
-                  <Card interactive padding="md" className="h-full flex flex-col justify-between gap-4">
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge tone={statusMeta.badgeTone} dot>
-                            {statusMeta.label}
-                          </Badge>
-                          {essay.gradedBy === 'ai' && <Badge tone="indigo">IA 2025</Badge>}
-                          {essay.rewriteOf && (
-                            <Badge tone="sky" icon={<RefreshCw className="w-2.5 h-2.5" />}>
-                              Reescrita
-                            </Badge>
-                          )}
-                        </div>
-
-                        {essay.status === 'graded' && (
-                          <div className="bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-2.5 py-1 rounded-xl text-center shrink-0">
-                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                              Nota
-                            </span>
-                            <span className="font-extrabold text-base leading-none tabular-nums">
-                              {essay.totalScore || 0}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <h3 className="text-base font-semibold text-slate-900 line-clamp-2 leading-snug group-hover:text-indigo-700 transition-colors">
-                        {essay.themeTitle || 'Redação sem título'}
-                      </h3>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1.5">
-                        <FileText className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                  <div className="min-w-0 space-y-1">
+                    <h2 className="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug group-hover:text-[#1d4ed8] transition-colors">
+                      {essay.themeTitle || 'Redação sem título'}
+                    </h2>
+                    <p className="text-[13px] text-slate-600 tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                        <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
+                        {statusMeta.label}
+                      </span>
+                      {originLabel && <span>· {originLabel}</span>}
+                      {essay.rewriteOf && <span>· Reescrita</span>}
+                      <span>
+                        ·{' '}
                         {formatDatePtBr(essay.submittedAt, {
                           day: '2-digit',
                           month: 'short',
                           year: 'numeric',
                         })}
                       </span>
+                    </p>
+                  </div>
+
+                  <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-6 shrink-0">
+                    {essay.status === 'graded' && essay.scores && (
+                      <div className="hidden lg:flex items-center gap-3 text-[13px] text-slate-600 tabular-nums">
+                        <span>C1 {essay.scores.c1}</span>
+                        <span>C2 {essay.scores.c2}</span>
+                        <span>C3 {essay.scores.c3}</span>
+                        <span>C4 {essay.scores.c4}</span>
+                        <span>C5 {essay.scores.c5}</span>
+                      </div>
+                    )}
+                    <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-3">
+                      {essay.status === 'graded' && (
+                        <span className="text-2xl font-semibold text-slate-900 tabular-nums">
+                          {essay.totalScore || 0}
+                        </span>
+                      )}
                       <ArrowRight
-                        className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all"
+                        className={`w-4 h-4 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-[transform,color] duration-200 ${
+                          essay.status !== 'graded' ? 'ml-auto sm:ml-0' : ''
+                        }`}
                         aria-hidden="true"
                       />
                     </div>
-                  </Card>
+                  </div>
                 </Link>
               );
             })}

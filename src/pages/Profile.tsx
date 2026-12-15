@@ -15,6 +15,7 @@ import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_URL } from '../lib/support';
 import { formatBrl, getCatalogItem, getPlanLabel } from '../lib/billing/catalog';
 import { formatDatePtBr, ROLE_META } from '../lib/design/tokens';
 import type { BillingOrderSummary, UserBilling } from '../types';
+import { isDevStudentPreview } from '../lib/devPreview';
 import {
   Target,
   BookOpen,
@@ -80,7 +81,13 @@ export default function Profile() {
   }, [userProfile]);
 
   useEffect(() => {
-    if (!currentUser || userProfile?.role === 'corrector') return;
+    if (
+      !currentUser ||
+      userProfile?.role === 'corrector' ||
+      (import.meta.env.DEV && isDevStudentPreview())
+    ) {
+      return;
+    }
     let active = true;
     fetchBillingMe()
       .then((res) => {

@@ -11,7 +11,6 @@ import {
   Send as SendIcon,
   Target,
   Sparkles,
-  UserCheck,
   RefreshCw,
   Share2,
   ArrowRight,
@@ -30,9 +29,14 @@ import { ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
 import { buttonStyles, inputClassName } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState, LoadingState } from '../../components/ui/States';
+import {
+  DEV_PREVIEW_CORRECTION,
+  DEV_PREVIEW_ESSAYS,
+  DEV_PREVIEW_THEMES,
+  isDevStudentPreview,
+} from '../../lib/devPreview';
 import { AnnotatedEssayText } from '../../components/ui/AnnotatedEssayText';
 
 const COMPETENCY_DETAILS: Record<
@@ -144,6 +148,38 @@ export default function ViewEssay() {
   useEffect(() => {
     const fetchEssayAndCorrection = async () => {
       if (!id || !userProfile?.uid) return;
+      if (import.meta.env.DEV && isDevStudentPreview()) {
+        const found =
+          DEV_PREVIEW_ESSAYS.find((e) => e.id === id) || DEV_PREVIEW_ESSAYS[0] || null;
+        setEssay(found);
+        if (found?.rewriteOf) {
+          setOriginalEssay(DEV_PREVIEW_ESSAYS.find((e) => e.id === found.rewriteOf) || null);
+        } else {
+          setOriginalEssay(null);
+        }
+        if (found?.themeId) {
+          const th = DEV_PREVIEW_THEMES.find((t) => t.id === found.themeId);
+          setThemePrompt(th?.prompt || found.themeTitle);
+        }
+        if (found?.status === 'graded') {
+          if (found.id === DEV_PREVIEW_CORRECTION.essayId) {
+            setCorrection(DEV_PREVIEW_CORRECTION);
+          } else if (found.scores) {
+            setCorrection({
+              essayId: found.id,
+              correctorName: found.correctorName || 'Equipe Enem AI',
+              gradedBy: found.gradedBy || 'ai',
+              scores: found.scores,
+              totalScore: found.totalScore ?? 0,
+              feedback: found.feedback || '',
+              annotations: found.annotations || [],
+              gradingResult: found.gradingResult || found.aiAnalysis?.gradingResult,
+            });
+          }
+        }
+        setLoading(false);
+        return;
+      }
       try {
         const essayDoc = await getDoc(doc(db, 'essays', id));
         if (!essayDoc.exists()) {
@@ -391,22 +427,7 @@ export default function ViewEssay() {
         title={essay.themeTitle || 'Redação'}
         subtitle={`Enviada em ${formatDatePtBr(essay.submittedAt)}`}
         backTo="/student/essays"
-        backLabel="Voltar para Minhas Redações"
-        badge={
-          essay.status === 'graded' ? (
-            <Badge
-              tone={isInstantAI ? 'indigo' : 'emerald'}
-              size="md"
-              icon={isInstantAI ? <Sparkles className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
-            >
-              {isInstantAI ? 'Treino IA · Matriz INEP' : 'Correção Humana'}
-            </Badge>
-          ) : (
-            <Badge tone={statusMeta.badgeTone} size="md" dot>
-              {statusMeta.label}
-            </Badge>
-          )
-        }
+        backLabel="Voltar para Minhas redações"
         actions={
           essay.status === 'graded' && effectiveScores ? (
             <Button
@@ -417,7 +438,7 @@ export default function ViewEssay() {
               iconLeft={<Share2 className="w-4 h-4" />}
               onClick={handleShareScoreCard}
             >
-              Compartilhar Nota
+              Compartilhar nota
             </Button>
           ) : undefined
         }
@@ -445,73 +466,77 @@ export default function ViewEssay() {
             return (
               <Card
                 padding="md"
-                className="border-emerald-200/80 bg-gradient-to-br from-emerald-50/60 via-white to-sky-50/40"
+                className="border-l-4 border-l-emerald-600"
               >
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                        <TrendingUp className="h-4 w-4 text-emerald-600" />
-                        Evolução na Reescrita
-                      </span>
-                      <Badge
-                        tone={delta > 0 ? 'emerald' : delta < 0 ? 'amber' : 'slate'}
-                      >
-                        {deltaLabel}
-                      </Badge>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                    <h2 className="inline-flex items-center gap-2 text-base font-semibold text-slate-900">
+                      <TrendingUp className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                      Evolução na reescrita
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2.5 text-[15px] text-slate-600">
                       <span>
                         1ª versão:{' '}
-                        <strong className="font-bold text-slate-800 tabular-nums">
+                        <strong className="font-semibold text-slate-900 tabular-nums">
                           {prevTotal}
                         </strong>
                       </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                       <span>
                         Atual:{' '}
-                        <strong className="font-bold text-emerald-700 tabular-nums">
+                        <strong className="font-semibold text-slate-900 tabular-nums">
                           {currentTotalScore}
                         </strong>
+                      </span>
+                      <span
+                        className={`font-semibold tabular-nums ${
+                          delta > 0
+                            ? 'text-emerald-700'
+                            : delta < 0
+                              ? 'text-amber-700'
+                              : 'text-slate-600'
+                        }`}
+                      >
+                        ({deltaLabel})
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    {(['c1', 'c2', 'c3', 'c4', 'c5'] as const).map((key, idx) => {
-                      const prevComp = originalEssay.scores?.[key];
-                      const currComp = effectiveScores[key];
-                      const compDelta =
-                        typeof prevComp === 'number' ? currComp - prevComp : null;
-                      const compDeltaText =
-                        compDelta === null
-                          ? `${currComp}`
-                          : compDelta > 0
-                            ? `+${compDelta}`
-                            : `${compDelta}`;
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <div className="flex flex-wrap items-center divide-x divide-slate-200/80 text-[13px] font-medium tabular-nums">
+                      {(['c1', 'c2', 'c3', 'c4', 'c5'] as const).map((key, idx) => {
+                        const prevComp = originalEssay.scores?.[key];
+                        const currComp = effectiveScores[key];
+                        const compDelta =
+                          typeof prevComp === 'number' ? currComp - prevComp : null;
+                        const compDeltaText =
+                          compDelta === null
+                            ? `${currComp}`
+                            : compDelta > 0
+                              ? `+${compDelta}`
+                              : `${compDelta}`;
 
-                      return (
-                        <span
-                          key={key}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold tabular-nums ${
-                            compDelta !== null && compDelta > 0
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                              : compDelta !== null && compDelta < 0
-                                ? 'border-amber-200 bg-amber-50 text-amber-800'
-                                : 'border-slate-200 bg-white text-slate-700'
-                          }`}
-                        >
-                          <span>C{idx + 1}:</span>
-                          <span>{compDeltaText}</span>
-                        </span>
-                      );
-                    })}
+                        return (
+                          <span
+                            key={key}
+                            className={`px-2.5 first:pl-0 ${
+                              compDelta !== null && compDelta > 0
+                                ? 'text-emerald-700 font-semibold'
+                                : compDelta !== null && compDelta < 0
+                                  ? 'text-amber-700 font-semibold'
+                                  : 'text-slate-600'
+                            }`}
+                          >
+                            C{idx + 1} {compDeltaText}
+                          </span>
+                        );
+                      })}
+                    </div>
                     <Link
                       to={`/student/essay/${originalEssay.id}`}
-                      className="ml-1 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-800 hover:underline"
+                      className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#1d4ed8] hover:underline whitespace-nowrap"
                     >
-                      Ver 1ª versão
-                      <ArrowRight className="h-3 w-3" />
+                      Ver 1ª versão →
                     </Link>
                   </div>
                 </div>
@@ -533,18 +558,33 @@ export default function ViewEssay() {
           <div className="lg:col-span-7 space-y-6">
             <Card padding="sm" className="flex flex-wrap justify-between items-center gap-4">
               <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
-                  Status
+                <p className="text-[13px] font-medium text-slate-600 mb-0.5">
+                  Status e correção
                 </p>
-                <Badge tone={statusMeta.badgeTone} size="md" dot>
+                <p className="text-[15px] font-semibold text-slate-900 flex items-center gap-2">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      essay.status === 'graded'
+                        ? 'bg-emerald-600'
+                        : essay.status === 'grading'
+                        ? 'bg-sky-600'
+                        : 'bg-amber-500'
+                    }`}
+                    aria-hidden="true"
+                  />
                   {statusMeta.label}
-                </Badge>
+                  {essay.status === 'graded' && (
+                    <span className="font-normal text-slate-600">
+                      · {isInstantAI ? 'Treino IA (Matriz INEP)' : correction?.correctorName || 'Correção humana'}
+                    </span>
+                  )}
+                </p>
               </div>
               <div className="text-right">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                <p className="text-[13px] font-medium text-slate-600 mb-0.5">
                   Enviada em
                 </p>
-                <p className="text-sm font-bold text-slate-900 tabular-nums">
+                <p className="text-[14px] font-semibold text-slate-900 tabular-nums">
                   {formatDatePtBr(essay.submittedAt)}
                 </p>
               </div>
@@ -552,11 +592,11 @@ export default function ViewEssay() {
 
             {(!effectiveGradingResult || (correction?.annotations && correction.annotations.length > 0)) && (
               <Card padding="none" className="overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
-                  <h2 className="text-base font-bold text-slate-900">
-                    {correction?.annotations?.length ? 'Texto com Anotações do Corretor' : 'Seu Texto'}
+                <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3">
+                  <h2 className="text-base font-semibold text-slate-900">
+                    {correction?.annotations?.length ? 'Texto com anotações do corretor' : 'Seu texto'}
                   </h2>
-                  <span className="text-xs font-medium text-slate-500 tabular-nums">
+                  <span className="text-[13px] font-medium text-slate-600 tabular-nums">
                     {essay.text.length} caracteres
                   </span>
                 </div>
@@ -573,12 +613,12 @@ export default function ViewEssay() {
 
             {correction?.annotations && correction.annotations.length > 0 && (
               <Card padding="none" className="overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-100">
-                  <h2 className="text-sm font-bold text-slate-900">
-                    Comentários do Corretor ({correction.annotations.length})
+                <div className="px-5 py-4 border-b border-slate-200/80">
+                  <h2 className="text-[15px] font-semibold text-slate-900">
+                    Comentários do corretor ({correction.annotations.length})
                   </h2>
                 </div>
-                <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="divide-y divide-slate-200/80">
                   {correction.annotations.map((ann) => {
                     const isSelected = selectedAnnotationId === ann.id;
                     return (
@@ -586,14 +626,14 @@ export default function ViewEssay() {
                         key={ann.id}
                         type="button"
                         onClick={() => setSelectedAnnotationId(isSelected ? null : ann.id)}
-                        className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                        className={`w-full px-5 py-4 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8] ${
                           isSelected
-                            ? 'bg-amber-50 border-amber-300'
-                            : 'bg-slate-50 border-slate-200/80 hover:border-slate-300'
+                            ? 'bg-amber-50/70'
+                            : 'bg-white hover:bg-slate-50/90'
                         }`}
                       >
-                        <p className="text-xs text-slate-600 italic mb-1 line-clamp-2">“{ann.text}”</p>
-                        <p className="text-sm text-slate-900 font-medium">{ann.comment}</p>
+                        <p className="text-[13px] text-slate-600 italic mb-1 line-clamp-2">“{ann.text}”</p>
+                        <p className="text-[15px] text-slate-900 font-medium">{ann.comment}</p>
                       </button>
                     );
                   })}
@@ -607,13 +647,13 @@ export default function ViewEssay() {
             {essay.status === 'graded' && effectiveScores && (!effectiveGradingResult || effectiveFeedback) && (
               <Card padding="none" className="overflow-hidden">
                 {!effectiveGradingResult && (
-                  <div className="bg-indigo-600 px-5 py-7 text-center text-white">
-                    <p className="text-indigo-100 text-xs font-semibold uppercase tracking-wider mb-1">
-                      Nota Final
+                  <div className="bg-[#1d4ed8] px-5 py-7 text-center text-white">
+                    <p className="text-blue-100 text-[13px] font-medium mb-1">
+                      Nota final
                     </p>
-                    <p className="text-5xl font-black tracking-tight tabular-nums">
+                    <p className="text-5xl font-bold tracking-tight tabular-nums">
                       {correction?.totalScore ?? essay.totalScore ?? 0}
-                      <span className="text-base font-semibold text-indigo-200 ml-1">/1000</span>
+                      <span className="text-base font-medium text-blue-200 ml-1">/1000</span>
                     </p>
                   </div>
                 )}
@@ -621,7 +661,7 @@ export default function ViewEssay() {
                 <div className="p-5 sm:p-6 space-y-5">
                   {!effectiveGradingResult && (
                     <div>
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
+                      <p className="text-[13px] font-medium text-slate-600 mb-3">
                         Guia rápido por competência
                       </p>
                       <div className="grid grid-cols-5 gap-2">
@@ -631,10 +671,10 @@ export default function ViewEssay() {
                             key={c}
                             onClick={() => setSelectedComp(c)}
                             aria-label={`Ver detalhes da Competência ${c}: ${effectiveScores[`c${c}` as keyof Scores]} pontos`}
-                            className="bg-slate-50 rounded-xl p-2 text-center border border-slate-200/80 hover:bg-indigo-50 hover:border-indigo-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                            className="bg-slate-50 rounded-xl p-2 text-center border border-slate-200/80 hover:bg-[#eff6ff] hover:border-blue-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                           >
-                            <div className="text-xs font-bold text-slate-500 mb-0.5">C{c}</div>
-                            <div className="text-sm font-extrabold text-slate-900 tabular-nums">
+                            <div className="text-[13px] font-semibold text-slate-600 mb-0.5">C{c}</div>
+                            <div className="text-sm font-bold text-slate-900 tabular-nums">
                               {effectiveScores[`c${c}` as keyof Scores]}
                             </div>
                           </button>
@@ -644,17 +684,16 @@ export default function ViewEssay() {
                   )}
 
                   {effectiveFeedback && (
-                    <div>
-                      <h2 className="text-sm font-bold text-slate-900 mb-2.5 flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-indigo-600" aria-hidden="true" />
-                        Parecer Final
+                    <div className="space-y-2.5">
+                      <h2 className="text-[15px] font-semibold text-slate-900">
+                        Parecer final
                       </h2>
-                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80 text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
+                      <p className="text-[15px] text-slate-700 whitespace-pre-wrap leading-relaxed max-w-[65ch]">
                         {effectiveFeedback}
-                      </div>
+                      </p>
                       {correction?.correctorName && !isInstantAI && (
-                        <p className="mt-2.5 text-xs text-slate-500 text-right font-medium">
-                          Corrigido por: {correction.correctorName}
+                        <p className="pt-2 border-t border-slate-200/70 text-[13px] text-slate-600 font-medium">
+                          Corrigido por {correction.correctorName}
                         </p>
                       )}
                     </div>
@@ -665,25 +704,25 @@ export default function ViewEssay() {
 
             {essay.status === 'graded' && (
               <Card padding="none" className="overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
-                  <ListChecks className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-                  <h2 className="text-sm font-bold text-slate-900">Plano de Reescrita</h2>
+                <div className="px-5 py-4 border-b border-slate-200/80 flex items-center gap-2">
+                  <ListChecks className="h-4 w-4 text-[#1d4ed8]" aria-hidden="true" />
+                  <h2 className="text-[15px] font-semibold text-slate-900">Plano de reescrita</h2>
                 </div>
 
                 <div className="p-5 sm:p-6">
                   {!rewritePlan && !generatingPlan && (
                     <div className="space-y-4">
-                      <p className="text-sm text-slate-600 leading-relaxed">
+                      <p className="text-[15px] text-slate-600 leading-relaxed">
                         Receba um roteiro objetivo com o que ajustar em cada competência para elevar
                         sua nota na próxima versão.
                       </p>
                       <Button
                         variant="secondary"
                         fullWidth
-                        iconLeft={<Sparkles className="w-4 h-4 text-indigo-600" />}
+                        iconLeft={<Sparkles className="w-4 h-4 text-[#1d4ed8]" />}
                         onClick={handleGenerateRewritePlan}
                       >
-                        Gerar Plano com IA
+                        Gerar plano com IA
                       </Button>
                     </div>
                   )}
@@ -711,7 +750,7 @@ export default function ViewEssay() {
                   })
                 }
               >
-                Reescrever esta Redação
+                Reescrever esta redação
               </Button>
             )}
           </div>
@@ -731,13 +770,13 @@ export default function ViewEssay() {
             onClick={() => setSelectedComp(null)}
           />
           <div className="relative bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
-            <div className="bg-indigo-600 p-6 text-white shrink-0">
+            <div className="bg-[#1d4ed8] p-6 text-white shrink-0">
               <div className="flex justify-between items-start gap-3">
                 <div>
                   <h3 id={modalTitleId} className="text-xl font-bold tracking-tight">
                     {COMPETENCY_DETAILS[selectedComp].title}
                   </h3>
-                  <p className="text-indigo-100 text-sm font-medium mt-0.5">
+                  <p className="text-blue-100 text-sm font-medium mt-0.5">
                     {COMPETENCY_DETAILS[selectedComp].subtitle}
                   </p>
                 </div>
@@ -751,33 +790,33 @@ export default function ViewEssay() {
                 </button>
               </div>
               <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-4xl font-black tabular-nums">
+                <span className="text-4xl font-bold tabular-nums">
                   {effectiveScores[`c${selectedComp}` as keyof Scores]}
                 </span>
-                <span className="text-indigo-100 text-sm font-semibold">/ 200 pontos</span>
+                <span className="text-blue-100 text-sm font-semibold">/ 200 pontos</span>
               </div>
             </div>
 
             <div className="p-6 space-y-5 overflow-y-auto">
               <div>
-                <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                <h4 className="text-[13px] font-semibold text-slate-600 mb-1.5">
                   O que é avaliado
                 </h4>
-                <p className="text-slate-700 text-sm leading-relaxed">
+                <p className="text-slate-700 text-[15px] leading-relaxed">
                   {COMPETENCY_DETAILS[selectedComp].description}
                 </p>
               </div>
 
-              <div className="bg-indigo-50 rounded-xl p-4 border border-indigo-200/80">
-                <h4 className="text-xs font-semibold text-indigo-700 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+              <div className="bg-[#eff6ff] rounded-xl p-4 border border-blue-200/80">
+                <h4 className="text-[13px] font-semibold text-[#1d4ed8] mb-2.5 flex items-center gap-1.5">
                   <Target className="w-3.5 h-3.5" aria-hidden="true" />
                   Dicas para melhorar
                 </h4>
                 <ul className="space-y-2">
                   {COMPETENCY_DETAILS[selectedComp].tips.map((tip, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-indigo-950">
+                    <li key={i} className="flex items-start gap-2 text-[14px] text-slate-800">
                       <span
-                        className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-2 shrink-0"
+                        className="w-1.5 h-1.5 rounded-full bg-[#1d4ed8] mt-2 shrink-0"
                         aria-hidden="true"
                       />
                       <span>{tip}</span>
@@ -800,10 +839,10 @@ export default function ViewEssay() {
           type="button"
           onClick={handleOpenChat}
           aria-label="Abrir Tutor IA"
-          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-5 bg-indigo-600 text-white p-3.5 rounded-2xl shadow-lg hover:bg-indigo-700 transition-colors z-[60] flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 print:hidden"
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-5 bg-[#1d4ed8] text-white p-3.5 rounded-2xl shadow-lg hover:bg-[#1e40af] transition-colors z-[60] flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] focus-visible:ring-offset-2 print:hidden"
         >
           <MessageCircle className="w-5 h-5" aria-hidden="true" />
-          <span className="text-xs font-semibold hidden sm:inline">Tutor IA</span>
+          <span className="text-[13px] font-semibold hidden sm:inline">Tutor IA</span>
         </button>
       )}
 
@@ -814,7 +853,7 @@ export default function ViewEssay() {
           aria-label="Tutor IA"
           className="fixed bottom-0 right-0 w-full sm:w-96 sm:bottom-6 sm:right-6 bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 flex flex-col z-[60] h-[80vh] sm:h-[520px] overflow-hidden print:hidden"
         >
-          <div className="bg-indigo-600 px-4 py-3.5 flex justify-between items-center text-white">
+          <div className="bg-[#1d4ed8] px-4 py-3.5 flex justify-between items-center text-white">
             <div className="flex items-center gap-2">
               <MessageCircle className="w-5 h-5" aria-hidden="true" />
               <h2 className="font-bold text-sm">Tutor IA ENEM</h2>
@@ -823,13 +862,13 @@ export default function ViewEssay() {
               type="button"
               onClick={() => setIsChatOpen(false)}
               aria-label="Fechar Tutor IA"
-              className="p-1.5 -mr-1.5 rounded-lg text-indigo-100 hover:bg-white/15 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="p-1.5 -mr-1.5 rounded-lg text-blue-100 hover:bg-white/15 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="flex-1 p-4 overflow-y-auto bg-slate-50 flex flex-col space-y-3">
+          <div className="flex-1 p-4 overflow-y-auto bg-[#f7f8fa] flex flex-col space-y-3">
             {chatMessages.map((msg, idx) => (
               <div
                 key={idx}
@@ -838,7 +877,7 @@ export default function ViewEssay() {
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${
                     msg.role === 'user'
-                      ? 'bg-indigo-600 text-white rounded-br-xs'
+                      ? 'bg-[#1d4ed8] text-white rounded-br-xs'
                       : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs shadow-xs'
                   }`}
                 >
@@ -854,8 +893,8 @@ export default function ViewEssay() {
             ))}
             {isChatLoading && (
               <div className="flex justify-start">
-                <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs px-3.5 py-2.5 shadow-xs flex items-center gap-2 text-xs text-slate-600">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" aria-hidden="true" />
+                <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs px-3.5 py-2.5 shadow-xs flex items-center gap-2 text-[13px] text-slate-600">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1d4ed8]" aria-hidden="true" />
                   <span>Analisando dúvida...</span>
                 </div>
               </div>
@@ -877,7 +916,7 @@ export default function ViewEssay() {
                 type="submit"
                 disabled={!chatInput.trim() || isChatLoading}
                 aria-label="Enviar mensagem"
-                className="bg-indigo-600 text-white p-2.5 rounded-full hover:bg-indigo-700 disabled:opacity-50 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                className="bg-[#1d4ed8] text-white p-2.5 rounded-full hover:bg-[#1e40af] disabled:opacity-50 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] focus-visible:ring-offset-2"
               >
                 <SendIcon className="w-4 h-4" aria-hidden="true" />
               </button>

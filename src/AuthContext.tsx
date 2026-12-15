@@ -3,6 +3,7 @@ import { type User, onAuthStateChanged } from 'firebase/auth';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import type { UserProfile, UserRole } from './types';
+import { DEV_PREVIEW_PROFILE, isDevStudentPreview } from './lib/devPreview';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -38,6 +39,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (import.meta.env.DEV && isDevStudentPreview()) {
+      setCurrentUser({
+        uid: DEV_PREVIEW_PROFILE.uid,
+        displayName: DEV_PREVIEW_PROFILE.name,
+        email: DEV_PREVIEW_PROFILE.email,
+        emailVerified: true,
+      } as User);
+      setUserProfile(DEV_PREVIEW_PROFILE);
+      setAuthError(null);
+      setLoading(false);
+      return;
+    }
+
     let active = true;
     let profileUnsubscribe: (() => void) | undefined;
 

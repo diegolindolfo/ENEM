@@ -5,7 +5,6 @@ import {
   Lightbulb,
   Link as LinkIcon,
   ClipboardCheck,
-  FileText,
   ChevronRight,
   ChevronDown,
   Award,
@@ -15,7 +14,6 @@ import { useLocation, Link } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import { buttonStyles } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
-import { Card } from '../../components/ui/Card';
 
 const categories = [
   { id: 'estrutura', name: 'Estrutura', icon: Layers },
@@ -193,40 +191,40 @@ export default function Study() {
   return (
     <div>
       <PageHeader
-        title="Módulo de Estudos"
+        title="Módulo de estudos"
         subtitle="Domine a matriz oficial do ENEM por competência e estrutura textual."
         actions={
           <Link to="/student/repertoire" className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
             <BookOpen className="w-4 h-4" aria-hidden="true" />
-            Banco de Repertórios
+            Banco de repertórios
             <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         }
       >
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div
+          role="tablist"
+          aria-label="Categorias de estudo"
+          className="flex items-center gap-6 overflow-x-auto border-b border-slate-200/80 no-scrollbar"
+        >
           {categories.map((cat) => {
-            const Icon = cat.icon;
             const isActive = activeCategory === cat.id;
             return (
               <button
                 key={cat.id}
                 type="button"
-                aria-pressed={isActive}
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => {
                   setActiveCategory(cat.id);
                   setOpenLessonId(null);
                 }}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                className={`py-2.5 text-[13px] sm:text-sm whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                   isActive
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-slate-900'
+                    ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                    : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
                 }`}
               >
-                <Icon
-                  className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-100' : 'text-slate-500'}`}
-                  aria-hidden="true"
-                />
-                <span>{cat.name}</span>
+                {cat.name}
               </button>
             );
           })}
@@ -234,55 +232,48 @@ export default function Study() {
       </PageHeader>
 
       <PageContainer>
-        <section aria-label="Lições da categoria selecionada" className="max-w-4xl space-y-3">
-          {filteredLessons.map((lesson) => {
-            const isOpen = openLessonId === lesson.id;
-            const content = lessonContent[lesson.id];
-            const panelId = `study-lesson-panel-${lesson.id}`;
+        <section aria-label="Lições da categoria selecionada" className="max-w-4xl">
+          <div className="rounded-2xl bg-white border border-slate-200/90 divide-y divide-slate-200/80 overflow-hidden">
+            {filteredLessons.map((lesson) => {
+              const isOpen = openLessonId === lesson.id;
+              const content = lessonContent[lesson.id];
+              const panelId = `study-lesson-panel-${lesson.id}`;
 
-            return (
-              <Card key={lesson.id} padding="none" className="overflow-hidden">
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  aria-controls={panelId}
-                  onClick={() => setOpenLessonId(isOpen ? null : lesson.id)}
-                  className="w-full p-4 sm:p-5 flex items-start gap-4 hover:bg-slate-50/90 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
-                >
-                  <div
-                    className="p-2.5 rounded-xl shrink-0 bg-indigo-50 text-indigo-600"
-                    aria-hidden="true"
+              return (
+                <div key={lesson.id}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenLessonId(isOpen ? null : lesson.id)}
+                    className="w-full px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4 hover:bg-slate-50/90 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
                   >
-                    <FileText className="w-5 h-5" />
-                  </div>
+                    <div className="flex-1 min-w-0">
+                      <h2 className="text-[15px] sm:text-base font-semibold text-slate-900">
+                        {lesson.title}
+                      </h2>
+                      <p className="text-[14px] text-slate-600 mt-0.5 line-clamp-2">{lesson.desc}</p>
+                    </div>
 
-                  <div className="flex-1 min-w-0">
-                    <h2 className="text-sm sm:text-base font-semibold text-slate-900 mb-0.5">
-                      {lesson.title}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-600 line-clamp-2">{lesson.desc}</p>
-                  </div>
-
-                  <div className="shrink-0 self-center text-slate-400">
                     <ChevronDown
                       aria-hidden="true"
-                      className={`w-5 h-5 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180' : ''
+                      className={`w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-[#1d4ed8]' : ''
                       }`}
                     />
-                  </div>
-                </button>
+                  </button>
 
-                {isOpen && (
-                  <div id={panelId} className="px-5 pb-6 border-t border-slate-100 pt-4">
-                    <div className="prose prose-sm prose-slate max-w-[68ch] text-slate-700">
-                      <Markdown>{content}</Markdown>
+                  {isOpen && (
+                    <div id={panelId} className="px-5 sm:px-6 pb-6 border-t border-slate-200/70 pt-4 bg-[#f7f8fa]/50">
+                      <div className="prose prose-slate max-w-[65ch] text-[15px] leading-relaxed text-slate-700">
+                        <Markdown>{content}</Markdown>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </Card>
-            );
-          })}
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </section>
       </PageContainer>
     </div>

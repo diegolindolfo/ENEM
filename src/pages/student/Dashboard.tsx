@@ -7,30 +7,19 @@ import { Link } from 'react-router-dom';
 import {
   Plus,
   FileText,
-  RefreshCw,
   ArrowRight,
-  Sparkles,
   BookOpen,
   ChevronRight,
-  Target,
-  Trophy,
   Copy,
-  Flame,
-  Gift,
-  GraduationCap,
-  MessageCircle,
 } from 'lucide-react';
 import { COMPETENCIES, ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
-import { getPlanLabel } from '../../lib/billing/catalog';
 import { claimReferral, resolveClientBilling } from '../../services/billing';
 import { useToast } from '../../components/Toast';
 import { buttonStyles } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
-import { StatCard } from '../../components/ui/StatCard';
-import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/States';
+import { DEV_PREVIEW_ESSAYS, DEV_PREVIEW_THEMES, isDevStudentPreview } from '../../lib/devPreview';
 
 export default function StudentDashboard() {
   const { userProfile } = useAuth();
@@ -41,7 +30,13 @@ export default function StudentDashboard() {
   const [themesLoading, setThemesLoading] = useState(true);
 
   useEffect(() => {
-    if (!userProfile?.uid || userProfile.role !== 'student') return;
+    if (
+      !userProfile?.uid ||
+      userProfile.role !== 'student' ||
+      (import.meta.env.DEV && isDevStudentPreview())
+    ) {
+      return;
+    }
     let pendingRef = '';
     try {
       pendingRef = (localStorage.getItem('enem_pending_ref') || '').trim();
@@ -80,6 +75,14 @@ export default function StudentDashboard() {
 
   useEffect(() => {
     if (!userProfile) return;
+
+    if (import.meta.env.DEV && isDevStudentPreview()) {
+      setEssays(DEV_PREVIEW_ESSAYS);
+      setSuggestedThemes(DEV_PREVIEW_THEMES);
+      setLoading(false);
+      setThemesLoading(false);
+      return;
+    }
 
     const qAll = query(
       collection(db, 'essays'),
@@ -194,226 +197,182 @@ export default function StudentDashboard() {
   return (
     <div>
       <PageHeader
-        title={`Olá, ${firstName}!`}
+        title={`Olá, ${firstName}`}
         subtitle="Acompanhe seu desempenho nas 5 competências e envie sua próxima redação."
         sticky={false}
-        leading={
-          <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200 p-1.5 items-center justify-center">
-            <img
-              src="/assets/escritor.png"
-              alt="Mascote Escritor"
-              className="w-full h-full object-contain"
-              referrerPolicy="no-referrer"
-            />
-          </div>
-        }
         actions={
           <Link to="/student/new-essay" className={buttonStyles({ variant: 'primary' })}>
             <Plus className="w-4 h-4" aria-hidden="true" />
-            Nova Redação
+            Nova redação
           </Link>
         }
       />
 
       <PageContainer className="space-y-8">
-        {/* KPIs */}
+        {/* Faixa arquitetônica unificada de desempenho e meta */}
         <section aria-label="Resumo de desempenho">
           {loading ? (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="h-28 rounded-2xl bg-white border border-slate-200/80 animate-pulse"
-                />
-              ))}
-            </div>
+            <div className="h-32 rounded-2xl bg-white border border-slate-200/80 animate-pulse" />
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <StatCard
-                label="Redações"
-                value={essays.length}
-                tone="indigo"
-                icon={<FileText className="w-5 h-5" />}
-              />
-              <StatCard
-                label="Média Geral"
-                value={averageScore || '—'}
-                tone="sky"
-                icon={<Target className="w-5 h-5" />}
-              />
-              <StatCard
-                label="Maior Nota"
-                value={highestScore || '—'}
-                tone="emerald"
-                icon={<Trophy className="w-5 h-5" />}
-              />
-              <StatCard
-                label="Corrigidas"
-                value={gradedEssays.length}
-                tone="amber"
-                icon={<Sparkles className="w-5 h-5" />}
-              />
+            <div className="rounded-2xl bg-white border border-slate-200/90 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 grid grid-cols-1 md:grid-cols-3">
+              <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
+                <p className="text-[13px] font-medium text-slate-600">Desempenho geral</p>
+                <div className="flex items-baseline gap-6">
+                  <div>
+                    <span className="text-[13px] text-slate-600 block">Média</span>
+                    <span className="text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                      {averageScore || '—'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[13px] text-slate-600 block">Maior nota</span>
+                    <span className="text-3xl font-semibold tracking-tight text-[#1d4ed8] tabular-nums">
+                      {highestScore || '—'}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-[13px] text-slate-600 tabular-nums">
+                  {essays.length} {essays.length === 1 ? 'redação enviada' : 'redações enviadas'} ·{' '}
+                  {gradedEssays.length} {gradedEssays.length === 1 ? 'corrigida' : 'corrigidas'}
+                </p>
+              </div>
+
+              <div className="p-5 sm:p-6 flex flex-col justify-between gap-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-medium text-slate-600">
+                    {userProfile?.dreamCourse || 'Sua meta no ENEM'}
+                  </span>
+                  {targetScore > 0 && (
+                    <span className="text-[13px] font-semibold text-[#1d4ed8] tabular-nums">
+                      {highestScore || 0} / {targetScore}
+                    </span>
+                  )}
+                </div>
+                {targetScore > 0 ? (
+                  <>
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#1d4ed8] transition-[width] duration-300"
+                        style={{ width: `${goalProgress}%` }}
+                      />
+                    </div>
+                    <p className="text-[13px] text-slate-600 leading-relaxed">
+                      {highestScore >= targetScore
+                        ? 'Meta atingida. Mantenha a constância acima de 900.'
+                        : `Faltam ${Math.max(0, targetScore - highestScore)} pontos na melhor nota para alcançar seu objetivo.`}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-[13px] text-slate-600 leading-relaxed">
+                    Defina curso e nota desejada para medir sua evolução.{' '}
+                    <Link to="/profile" className="font-semibold text-[#1d4ed8] hover:underline">
+                      Configurar meta →
+                    </Link>
+                  </p>
+                )}
+              </div>
+
+              <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
+                <p className="text-[13px] font-medium text-slate-600">Ritmo e créditos</p>
+                <p className="text-lg font-semibold text-slate-900 tabular-nums">
+                  {weeklyCount === 0
+                    ? 'Envie 1 redação esta semana'
+                    : `${weeklyCount} ${weeklyCount === 1 ? 'redação em 7 dias' : 'redações em 7 dias'}`}
+                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                  <span className="text-slate-600 tabular-nums">
+                    IA: <strong className="font-semibold text-slate-900">{studentBilling.aiCreditsRemaining}</strong> ·{' '}
+                    Prof.: <strong className="font-semibold text-slate-900">{studentBilling.humanCreditsRemaining}</strong>
+                  </span>
+                  <Link
+                    to="/planos"
+                    className="font-semibold text-[#1d4ed8] hover:underline whitespace-nowrap"
+                  >
+                    Recarregar →
+                  </Link>
+                </div>
+              </div>
             </div>
           )}
         </section>
 
-        {/* Meta, Ritmo Semanal e Créditos */}
-        <section aria-label="Meta e ritmo de estudos">
-          <Card padding="md" className="grid grid-cols-1 md:grid-cols-3 gap-5 items-center">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 inline-flex items-center gap-1.5">
-                  <GraduationCap className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
-                  {userProfile?.dreamCourse || 'Sua Meta no ENEM'}
-                </span>
-                {targetScore > 0 && (
-                  <span className="text-xs font-bold text-indigo-700 tabular-nums">
-                    {highestScore || 0} / {targetScore}
-                  </span>
-                )}
-              </div>
-              {targetScore > 0 ? (
-                <div className="space-y-1">
-                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-indigo-600 transition-all duration-500"
-                      style={{ width: `${goalProgress}%` }}
-                    />
-                  </div>
-                  <p className="text-xs text-slate-600">
-                    {highestScore >= targetScore
-                      ? 'Meta atingida! Continue mantendo a consistência acima de 900.'
-                      : `Faltam ${Math.max(0, targetScore - highestScore)} pontos na melhor nota para alcançar seu objetivo.`}
-                  </p>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-600">
-                  Defina seu curso e nota-alvo para acompanhar sua distância até a vaga.{' '}
-                  <Link to="/profile" className="font-semibold text-indigo-600 hover:underline">
-                    Configurar meta →
-                  </Link>
-                </p>
-              )}
-            </div>
-
-            <div className="flex items-center gap-3 md:border-x md:border-slate-100 md:px-5">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <Flame className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Ritmo nos últimos 7 dias
-                </p>
-                <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                  {weeklyCount === 0
-                    ? 'Envie 1 redação esta semana'
-                    : `${weeklyCount} ${weeklyCount === 1 ? 'redação enviada' : 'redações enviadas'}`}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  {getPlanLabel(studentBilling.plan)}
-                </p>
-                <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
-                  IA: {studentBilling.aiCreditsRemaining} · Prof.: {studentBilling.humanCreditsRemaining}
-                </p>
-              </div>
-              <Link to="/planos" className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
-                Recarregar
-              </Link>
-            </div>
-          </Card>
-        </section>
-
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left column: Competencies & Suggested Themes */}
-          <div className="lg:col-span-8 space-y-8">
+          {/* Esquerda (7 cols): Competências e Temas */}
+          <div className="lg:col-span-7 space-y-8">
             <section aria-labelledby="comp-perf-heading">
-              <div className="flex flex-wrap items-end justify-between gap-2 mb-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
                 <div>
-                  <h2 id="comp-perf-heading" className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
-                    Desempenho por Competência
+                  <h2 id="comp-perf-heading" className="text-lg font-semibold tracking-tight text-slate-900">
+                    Desempenho por competência
                   </h2>
-                  <p className="text-sm text-slate-600 mt-0.5">
+                  <p className="text-[15px] text-slate-600 mt-0.5">
                     Média acumulada das suas redações corrigidas.
                   </p>
                 </div>
                 <Link
                   to="/student/study"
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700 rounded-lg px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#1d4ed8] hover:underline rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                 >
-                  Estudar
+                  Estudar competências
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
 
-              <Card padding="none" className="divide-y divide-slate-100 overflow-hidden">
+              <div className="rounded-2xl bg-white border border-slate-200/90 divide-y divide-slate-200/80 overflow-hidden">
                 {competencyAverages.map((comp) => {
                   const isWeakest = weakestId === comp.id;
                   return (
                     <Link
                       key={comp.id}
                       to="/student/evolution"
-                      className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
+                      className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
                     >
                       <div className="flex items-center gap-3 flex-1 min-w-0">
                         <span
-                          className={`w-2.5 h-2.5 rounded-full shrink-0 ${comp.dotClass}`}
+                          className={`w-2 h-2 rounded-full shrink-0 ${comp.dotClass}`}
                           aria-hidden="true"
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold text-slate-900">
-                              {comp.code} · {comp.name}
+                          <span className="text-[15px] font-medium text-slate-900">
+                            {comp.code} · {comp.name}
+                          </span>
+                          {isWeakest && (
+                            <span className="text-[13px] font-semibold text-amber-700 ml-2">
+                              · Foco prioritário
                             </span>
-                            {isWeakest && (
-                              <Badge tone="amber">Foco prioritário</Badge>
-                            )}
-                          </div>
+                          )}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 sm:w-56 shrink-0 pl-5 sm:pl-0">
-                        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="flex items-center gap-3 sm:w-52 shrink-0 pl-5 sm:pl-0">
+                        <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                           <div
-                            className={`h-full ${comp.barClass} transition-all duration-500`}
+                            className={`h-full ${comp.barClass} transition-[width] duration-300`}
                             style={{ width: `${comp.progress}%` }}
                           />
                         </div>
-                        <span className="text-xs font-bold text-slate-700 tabular-nums w-14 text-right">
+                        <span className="text-[13px] font-semibold text-slate-900 tabular-nums w-14 text-right">
                           {comp.avgLabel}
                         </span>
                       </div>
                     </Link>
                   );
                 })}
-              </Card>
+              </div>
             </section>
 
             <section aria-labelledby="themes-heading">
-              <div className="flex items-end justify-between gap-2 mb-4">
-                <div>
-                  <h2 id="themes-heading" className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
-                    Temas em Alta
-                  </h2>
-                  <p className="text-sm text-slate-600 mt-0.5">
-                    Pratique com propostas atualizadas no padrão oficial do ENEM.
-                  </p>
-                </div>
+              <div className="mb-4">
+                <h2 id="themes-heading" className="text-lg font-semibold tracking-tight text-slate-900">
+                  Temas em alta
+                </h2>
+                <p className="text-[15px] text-slate-600 mt-0.5">
+                  Propostas atualizadas no padrão oficial do ENEM.
+                </p>
               </div>
 
               {themesLoading ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {[1, 2].map((i) => (
-                    <div
-                      key={i}
-                      className="h-36 rounded-2xl bg-white border border-slate-200/80 animate-pulse"
-                    />
-                  ))}
-                </div>
+                <div className="h-56 rounded-2xl bg-white border border-slate-200/80 animate-pulse" />
               ) : suggestedThemes.length === 0 ? (
                 <EmptyState
                   icon={<BookOpen className="w-6 h-6" />}
@@ -429,34 +388,31 @@ export default function StudentDashboard() {
                   }
                 />
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-2xl bg-white border border-slate-200/90 divide-y divide-slate-200/80 overflow-hidden">
                   {suggestedThemes.map((theme) => (
                     <Link
                       key={theme.id}
                       to="/student/new-essay"
                       state={{ themeId: theme.id }}
-                      className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-2xl"
+                      className="group flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
                     >
-                      <Card interactive padding="md" className="h-full flex flex-col justify-between">
-                        <div>
-                          <div className="flex items-center justify-between gap-2 mb-3">
-                            <span className="bg-indigo-50 text-indigo-600 w-9 h-9 rounded-xl inline-flex items-center justify-center">
-                              <BookOpen className="w-4 h-4" aria-hidden="true" />
-                            </span>
-                            {theme.axis && <Badge tone="slate">{theme.axis}</Badge>}
-                          </div>
-                          <h3 className="text-base font-semibold text-slate-900 line-clamp-2 leading-snug mb-4 group-hover:text-indigo-700 transition-colors">
-                            {theme.title}
-                          </h3>
-                        </div>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600">
-                          Escrever agora
-                          <ArrowRight
-                            className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"
-                            aria-hidden="true"
-                          />
-                        </span>
-                      </Card>
+                      <div className="min-w-0 space-y-1">
+                        <p className="text-[13px] text-slate-600">
+                          {theme.axis || 'Tema atual'}
+                          {theme.source === 'oficial' && theme.year
+                            ? ` · ENEM ${theme.year}`
+                            : theme.source === 'inedito'
+                            ? ` · Inédito ${theme.year || 2026}`
+                            : ''}
+                        </p>
+                        <h3 className="text-[15px] font-semibold text-slate-900 leading-snug group-hover:text-[#1d4ed8] transition-colors">
+                          {theme.title}
+                        </h3>
+                      </div>
+                      <ArrowRight
+                        className="w-4 h-4 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-[transform,color] duration-200 shrink-0"
+                        aria-hidden="true"
+                      />
                     </Link>
                   ))}
                 </div>
@@ -464,131 +420,120 @@ export default function StudentDashboard() {
             </section>
           </div>
 
-          {/* Right column: Recent Activity */}
-          <aside className="lg:col-span-4 lg:sticky lg:top-8" aria-labelledby="activity-heading">
-            <div className="flex items-end justify-between gap-2 mb-4">
-              <div>
-                <h2 id="activity-heading" className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
-                  Atividade Recente
-                </h2>
-                <p className="text-sm text-slate-600 mt-0.5">Suas últimas redações enviadas.</p>
+          {/* Direita (5 cols): Atividade recente e Indicação */}
+          <aside className="lg:col-span-5 lg:sticky lg:top-8 space-y-6" aria-labelledby="activity-heading">
+            <section>
+              <div className="flex items-baseline justify-between gap-2 mb-4">
+                <div>
+                  <h2 id="activity-heading" className="text-lg font-semibold tracking-tight text-slate-900">
+                    Atividade recente
+                  </h2>
+                  <p className="text-[15px] text-slate-600 mt-0.5">Suas últimas redações enviadas.</p>
+                </div>
+                <Link
+                  to="/student/essays"
+                  className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#1d4ed8] hover:underline rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+                >
+                  Histórico
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
               </div>
-              <Link
-                to="/student/essays"
-                className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700 rounded-lg px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-              >
-                Histórico
-                <ChevronRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
 
-            {loading ? (
-              <div className="space-y-3">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="h-28 rounded-2xl bg-white border border-slate-200/80 animate-pulse"
-                  />
-                ))}
-              </div>
-            ) : recentEssays.length === 0 ? (
-              <EmptyState
-                icon={<FileText className="w-6 h-6" />}
-                title="Nenhuma redação ainda"
-                description="Envie sua primeira redação para treino instantâneo com IA ou revisão humana."
-                action={
-                  <Link to="/student/new-essay" className={buttonStyles({ variant: 'primary', size: 'sm' })}>
-                    <Plus className="w-4 h-4" aria-hidden="true" />
-                    Nova Redação
-                  </Link>
-                }
-              />
-            ) : (
-              <div className="space-y-3">
-                {recentEssays.map((essay) => {
-                  const statusMeta = ESSAY_STATUS_META[essay.status] || ESSAY_STATUS_META.pending;
-                  return (
-                    <Link
-                      key={essay.id}
-                      to={`/student/essay/${essay.id}`}
-                      className="block group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                    >
-                      <Card interactive padding="sm">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                              <Badge tone={statusMeta.badgeTone} dot>
-                                {statusMeta.label}
-                              </Badge>
-                              {essay.gradedBy === 'ai' && <Badge tone="indigo">IA INEP</Badge>}
-                              {essay.rewriteOf && (
-                                <Badge tone="sky" icon={<RefreshCw className="w-2.5 h-2.5" />}>
-                                  Reescrita
-                                </Badge>
-                              )}
-                            </div>
-                            <h3 className="text-sm font-semibold text-slate-900 line-clamp-2 leading-snug group-hover:text-indigo-700 transition-colors">
-                              {essay.themeTitle || 'Redação sem título'}
-                            </h3>
-                          </div>
+              {loading ? (
+                <div className="h-64 rounded-2xl bg-white border border-slate-200/80 animate-pulse" />
+              ) : recentEssays.length === 0 ? (
+                <EmptyState
+                  icon={<FileText className="w-6 h-6" />}
+                  title="Nenhuma redação ainda"
+                  description="Envie sua primeira redação para treino instantâneo com IA ou revisão humana."
+                  action={
+                    <Link to="/student/new-essay" className={buttonStyles({ variant: 'primary', size: 'sm' })}>
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      Nova redação
+                    </Link>
+                  }
+                />
+              ) : (
+                <div className="rounded-2xl bg-white border border-slate-200/90 divide-y divide-slate-200/80 overflow-hidden">
+                  {recentEssays.map((essay) => {
+                    const statusMeta = ESSAY_STATUS_META[essay.status] || ESSAY_STATUS_META.pending;
+                    const dotColor =
+                      essay.status === 'graded'
+                        ? 'bg-emerald-600'
+                        : essay.status === 'grading'
+                        ? 'bg-sky-600'
+                        : essay.status === 'review_requested'
+                        ? 'bg-rose-600'
+                        : 'bg-amber-500';
+                    const originLabel =
+                      essay.status === 'graded'
+                        ? essay.gradedBy === 'ai'
+                          ? 'IA INEP'
+                          : essay.correctorName || 'Prof. Diego'
+                        : null;
 
-                          {essay.status === 'graded' && (
-                            <div className="bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-2.5 py-1.5 rounded-xl text-center shrink-0">
-                              <span className="block text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                                Nota
-                              </span>
-                              <span className="text-base font-extrabold tabular-nums leading-none">
-                                {essay.totalScore || 0}
-                              </span>
-                            </div>
-                          )}
+                    return (
+                      <Link
+                        key={essay.id}
+                        to={`/student/essay/${essay.id}`}
+                        className="group flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <h3 className="text-[15px] font-semibold text-slate-900 line-clamp-2 leading-snug group-hover:text-[#1d4ed8] transition-colors">
+                            {essay.themeTitle || 'Redação sem título'}
+                          </h3>
+                          <p className="text-[13px] text-slate-600 tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                              <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
+                              {statusMeta.label}
+                            </span>
+                            {originLabel && <span>· {originLabel}</span>}
+                            {essay.rewriteOf && <span>· Reescrita</span>}
+                            <span>
+                              ·{' '}
+                              {formatDatePtBr(essay.submittedAt, {
+                                day: '2-digit',
+                                month: 'short',
+                              })}
+                            </span>
+                          </p>
                         </div>
 
-                        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                          <span>
-                            {formatDatePtBr(essay.submittedAt, {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
+                        {essay.status === 'graded' ? (
+                          <span className="text-xl font-semibold text-slate-900 tabular-nums shrink-0">
+                            {essay.totalScore || 0}
                           </span>
+                        ) : (
                           <ArrowRight
-                            className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all"
+                            className="w-4 h-4 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-[transform,color] duration-200 shrink-0"
                             aria-hidden="true"
                           />
-                        </div>
-                      </Card>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
 
             {referralUrl && (
-              <Card padding="md" className="mt-6 space-y-3 bg-indigo-50/50 border-indigo-200/80">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
-                    <Gift className="w-4 h-4" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Indique um amigo (+1 crédito IA)
-                    </h3>
-                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                      Quem entrar pelo seu link ganha +1 correção IA de boas-vindas e você também
-                      recebe +1 crédito bônus (até 10 convites).
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
+              <div className="rounded-2xl bg-[#f1f4f9] p-5 space-y-3">
+                <h3 className="text-[15px] font-semibold text-slate-900">
+                  Indique amigos e ganhe créditos IA
+                </h3>
+                <p className="text-[14px] text-slate-700 leading-relaxed">
+                  Quem entrar pelo seu link recebe +1 correção IA de boas-vindas e você ganha +1
+                  crédito bônus (até 10 convites).
+                </p>
+                <div className="flex flex-wrap items-center gap-4 pt-1">
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="primary"
                     size="sm"
                     iconLeft={<Copy className="w-3.5 h-3.5" />}
                     onClick={handleCopyReferral}
                   >
-                    Copiar link
+                    Copiar link de convite
                   </Button>
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(
@@ -596,13 +541,12 @@ export default function StudentDashboard() {
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={buttonStyles({ variant: 'primary', size: 'sm' })}
+                    className="text-[13px] font-semibold text-[#1d4ed8] hover:underline"
                   >
-                    <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                    Enviar no WhatsApp
+                    Compartilhar no WhatsApp →
                   </a>
                 </div>
-              </Card>
+              </div>
             )}
           </aside>
         </div>
@@ -611,7 +555,7 @@ export default function StudentDashboard() {
       <Link
         to="/student/new-essay"
         aria-label="Escrever nova redação"
-        className="md:hidden fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] right-5 bg-indigo-600 text-white w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg hover:bg-indigo-700 transition-colors z-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+        className="md:hidden fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] right-5 bg-[#1d4ed8] text-white w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg hover:bg-[#1e40af] transition-colors z-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] focus-visible:ring-offset-2"
       >
         <Plus className="w-6 h-6" aria-hidden="true" />
       </Link>

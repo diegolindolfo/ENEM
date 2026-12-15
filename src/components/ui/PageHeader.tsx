@@ -33,18 +33,18 @@ export function PageHeader({
 
   return (
     <header
-      className={`bg-white border-b border-slate-200/90 print:hidden ${
+      className={`bg-[#f7f8fa]/95 backdrop-blur-xs border-b border-slate-200/80 print:hidden ${
         sticky ? 'sticky top-0 z-20' : ''
       }`}
     >
-      <div className={`${maxWidthClass} mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5`}>
+      <div className={`${maxWidthClass} mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6`}>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
             {backTo ? (
               <Link
                 to={backTo}
                 aria-label={backLabel}
-                className="inline-flex items-center justify-center w-10 h-10 -ml-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="inline-flex items-center justify-center w-10 h-10 -ml-2 rounded-xl text-slate-600 hover:bg-white hover:text-slate-900 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </Link>
@@ -53,7 +53,7 @@ export function PageHeader({
                 type="button"
                 onClick={onBack}
                 aria-label={backLabel}
-                className="inline-flex items-center justify-center w-10 h-10 -ml-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="inline-flex items-center justify-center w-10 h-10 -ml-2 rounded-xl text-slate-600 hover:bg-white hover:text-slate-900 transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 <ArrowLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -63,13 +63,13 @@ export function PageHeader({
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 truncate">
+                <h1 className="font-serif text-2xl sm:text-[1.875rem] font-semibold tracking-[-0.025em] text-slate-900 break-words leading-tight">
                   {title}
                 </h1>
                 {badge && <div className="shrink-0">{badge}</div>}
               </div>
               {subtitle && (
-                <p className="mt-0.5 text-sm text-slate-600 line-clamp-2">{subtitle}</p>
+                <p className="mt-1 text-[15px] text-slate-600 line-clamp-2 max-w-[65ch]">{subtitle}</p>
               )}
             </div>
           </div>
@@ -92,7 +92,7 @@ interface PageContainerProps {
 export function PageContainer({ wide = false, className = '', children }: PageContainerProps) {
   const maxWidthClass = wide ? 'max-w-7xl' : 'max-w-6xl';
   return (
-    <div className={`${maxWidthClass} mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 ${className}`}>
+    <div className={`w-full ${maxWidthClass} mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 ${className}`}>
       {children}
     </div>
   );

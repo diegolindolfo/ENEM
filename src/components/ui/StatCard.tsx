@@ -30,12 +30,12 @@ export function StatCard({
   active = false,
 }: StatCardProps) {
   const cardClasses = [
-    'rounded-2xl bg-white border p-4 sm:p-5 text-left shadow-xs transition-all',
+    'rounded-2xl bg-white border p-4 sm:p-5 text-left shadow-xs transition-[border-color,box-shadow] duration-200',
     active
-      ? 'border-indigo-500 ring-2 ring-indigo-500/20'
+      ? 'border-[#1d4ed8] ring-2 ring-[#1d4ed8]/20'
       : 'border-slate-200/90',
     onClick
-      ? 'w-full cursor-pointer hover:border-indigo-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2'
+      ? 'w-full cursor-pointer hover:border-blue-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] focus-visible:ring-offset-2'
       : '',
   ]
     .filter(Boolean)
@@ -44,13 +44,13 @@ export function StatCard({
   const inner = (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 truncate">
+        <p className="text-[13px] font-medium text-slate-600 truncate">
           {label}
         </p>
-        <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">
+        <p className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
           {value}
         </p>
-        {sublabel && <p className="mt-1 text-xs text-slate-500 truncate">{sublabel}</p>}
+        {sublabel && <p className="mt-1 text-[13px] text-slate-600 truncate">{sublabel}</p>}
       </div>
       <div
         className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${ICON_TONE_MAP[tone]}`}

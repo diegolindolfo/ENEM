@@ -18,14 +18,14 @@ import {
   PolarRadiusAxis,
   Radar,
 } from 'recharts';
-import { TrendingUp, AlertTriangle, Target, Trophy, FileText, Plus } from 'lucide-react';
+import { TrendingUp, Plus } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 import { COMPETENCIES } from '../../lib/design/tokens';
 import { buttonStyles } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
-import { StatCard } from '../../components/ui/StatCard';
 import { Card } from '../../components/ui/Card';
 import { EmptyState, LoadingState } from '../../components/ui/States';
+import { DEV_PREVIEW_ESSAYS, isDevStudentPreview } from '../../lib/devPreview';
 
 export default function Evolution() {
   const { userProfile } = useAuth();
@@ -36,6 +36,16 @@ export default function Evolution() {
   useEffect(() => {
     const fetchEssays = async () => {
       if (!userProfile) return;
+      if (import.meta.env.DEV && isDevStudentPreview()) {
+        const gradedAsc = [...DEV_PREVIEW_ESSAYS]
+          .filter((e) => e.status === 'graded')
+          .sort(
+            (a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime()
+          );
+        setEssays(gradedAsc);
+        setLoading(false);
+        return;
+      }
       try {
         const q = query(
           collection(db, 'essays'),
@@ -110,7 +120,7 @@ export default function Evolution() {
   return (
     <div>
       <PageHeader
-        title="Sua Evolução"
+        title="Sua evolução"
         subtitle="Acompanhe seu histórico de notas e o domínio em cada competência."
       />
 
@@ -131,60 +141,59 @@ export default function Evolution() {
           />
         ) : (
           <>
-            {/* Quick Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <StatCard
-                label="Corrigidas"
-                value={totalEssays}
-                tone="indigo"
-                icon={<FileText className="w-5 h-5" />}
-              />
-              <StatCard
-                label="Média Geral"
-                value={averageScore}
-                tone="sky"
-                icon={<TrendingUp className="w-5 h-5" />}
-              />
-              <StatCard
-                label="Maior Nota"
-                value={highestScore}
-                tone="emerald"
-                icon={<Trophy className="w-5 h-5" />}
-              />
+            {/* Faixa horizontal unificada */}
+            <div className="rounded-2xl bg-white border border-slate-200/90 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 grid grid-cols-1 sm:grid-cols-3">
+              <div className="p-5 sm:p-6">
+                <p className="text-[13px] font-medium text-slate-600">Redações corrigidas</p>
+                <p className="mt-1.5 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                  {totalEssays}
+                </p>
+              </div>
+              <div className="p-5 sm:p-6">
+                <p className="text-[13px] font-medium text-slate-600">Média geral</p>
+                <p className="mt-1.5 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                  {averageScore}
+                </p>
+              </div>
+              <div className="p-5 sm:p-6">
+                <p className="text-[13px] font-medium text-slate-600">Maior nota</p>
+                <p className="mt-1.5 text-3xl font-semibold tracking-tight text-[#1d4ed8] tabular-nums">
+                  {highestScore}
+                </p>
+              </div>
             </div>
 
-            {/* Charts */}
+            {/* Gráficos */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card padding="md" className="h-full">
                 <div className="mb-5">
-                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-indigo-600" aria-hidden="true" />
-                    Histórico de Notas
+                  <h2 className="text-lg font-semibold text-slate-900">
+                    Histórico de notas
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-[14px] text-slate-600 mt-0.5">
                     Progressão da nota total ao longo das redações corrigidas.
                   </p>
                 </div>
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={chartData}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e7ef" />
                       <XAxis
                         dataKey="name"
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fontSize: 12, fill: '#64748b' }}
+                        tick={{ fontSize: 13, fill: '#475569' }}
                       />
                       <YAxis
                         domain={[0, 1000]}
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fontSize: 12, fill: '#64748b' }}
+                        tick={{ fontSize: 13, fill: '#475569' }}
                       />
                       <Tooltip
                         contentStyle={{
                           borderRadius: '12px',
-                          border: '1px solid #e2e8f0',
+                          border: '1px solid #e2e7ef',
                           boxShadow: '0 4px 12px -2px rgb(15 23 42 / 0.08)',
                         }}
                         labelStyle={{ fontWeight: 'bold', color: '#0f172a' }}
@@ -192,10 +201,10 @@ export default function Evolution() {
                       <Line
                         type="monotone"
                         dataKey="nota"
-                        stroke="#4f46e5"
-                        strokeWidth={3}
-                        dot={{ r: 4, strokeWidth: 2, fill: '#ffffff' }}
-                        activeDot={{ r: 6, strokeWidth: 0, fill: '#4f46e5' }}
+                        stroke="#1d4ed8"
+                        strokeWidth={2.5}
+                        dot={{ r: 4, strokeWidth: 2, fill: '#ffffff', stroke: '#1d4ed8' }}
+                        activeDot={{ r: 6, strokeWidth: 0, fill: '#1d4ed8' }}
                       />
                     </LineChart>
                   </ResponsiveContainer>
@@ -204,39 +213,38 @@ export default function Evolution() {
 
               <Card padding="md" className="h-full">
                 <div className="mb-5">
-                  <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <Target className="w-4 h-4 text-indigo-600" aria-hidden="true" />
-                    Equilíbrio das Competências
+                  <h2 className="text-lg font-semibold text-slate-900">
+                    Equilíbrio das competências
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Média acumulada em cada competência (escala 0–200).
+                  <p className="text-[14px] text-slate-600 mt-0.5">
+                    Média acumulada em cada competência (escala 0 a 200).
                   </p>
                 </div>
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
-                      <PolarGrid stroke="#e2e8f0" />
+                      <PolarGrid stroke="#e2e7ef" />
                       <PolarAngleAxis
                         dataKey="subject"
-                        tick={{ fill: '#475569', fontSize: 11, fontWeight: 600 }}
+                        tick={{ fill: '#475569', fontSize: 12, fontWeight: 600 }}
                       />
                       <PolarRadiusAxis
                         angle={30}
                         domain={[0, 200]}
-                        tick={{ fontSize: 10, fill: '#64748b' }}
+                        tick={{ fontSize: 11, fill: '#64748b' }}
                         tickCount={6}
                       />
                       <Radar
                         name="Média"
                         dataKey="A"
-                        stroke="#4f46e5"
-                        fill="#4f46e5"
-                        fillOpacity={0.3}
+                        stroke="#1d4ed8"
+                        fill="#1d4ed8"
+                        fillOpacity={0.22}
                       />
                       <Tooltip
                         contentStyle={{
                           borderRadius: '12px',
-                          border: '1px solid #e2e8f0',
+                          border: '1px solid #e2e7ef',
                           boxShadow: '0 4px 12px -2px rgb(15 23 42 / 0.08)',
                         }}
                       />
@@ -246,66 +254,53 @@ export default function Evolution() {
               </Card>
             </div>
 
-            {/* Weakness + Breakdown */}
+            {/* Foco prioritário + Detalhamento */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
               {competencyStats?.weakest && (
-                <Card padding="md" className="border-rose-200/90">
-                  <div className="flex items-start gap-4">
-                    <div
-                      className="bg-rose-50 text-rose-600 p-3 rounded-xl shrink-0"
-                      aria-hidden="true"
+                <Card padding="md" className="border-l-4 border-l-amber-500 space-y-3">
+                  <h2 className="text-lg font-semibold text-slate-900 leading-snug">
+                    Onde você ganha mais pontos: {competencyStats.weakest.code} ·{' '}
+                    {competencyStats.weakest.name}
+                  </h2>
+                  <p className="text-[15px] text-slate-700 leading-relaxed max-w-[65ch]">
+                    Sua média atual nesta competência é de{' '}
+                    <strong className="font-semibold text-slate-900 tabular-nums">
+                      {competencyStats.weakest.avg} pontos
+                    </strong>
+                    . Revisar essa matriz traz o ganho mais rápido para sua próxima redação.
+                  </p>
+                  <div className="pt-1">
+                    <Link
+                      to="/student/study"
+                      state={{ categoryId: 'competencias' }}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1d4ed8] hover:underline"
                     >
-                      <AlertTriangle className="w-6 h-6" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-rose-700">
-                        Maior Ponto de Atenção
-                      </p>
-                      <h2 className="text-lg font-bold text-slate-900 mt-0.5">
-                        {competencyStats.weakest.code} · {competencyStats.weakest.name}
-                      </h2>
-                      <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
-                        Sua média atual nesta competência é de{' '}
-                        <strong className="font-bold text-slate-900 tabular-nums">
-                          {competencyStats.weakest.avg} pontos
-                        </strong>
-                        . Recomendamos revisar os materiais desta competência no módulo de estudos.
-                      </p>
-                      <div className="mt-4">
-                        <Link
-                          to="/student/study"
-                          state={{ categoryId: 'competencias' }}
-                          className={buttonStyles({ variant: 'secondary', size: 'sm' })}
-                        >
-                          Revisar competências
-                        </Link>
-                      </div>
-                    </div>
+                      Revisar competência no módulo de estudos →
+                    </Link>
                   </div>
                 </Card>
               )}
 
               <Card padding="md">
-                <h2 className="text-base font-bold text-slate-900 mb-5 flex items-center gap-2">
-                  <Target className="w-4 h-4 text-indigo-600" aria-hidden="true" />
-                  Detalhamento por Competência
+                <h2 className="text-lg font-semibold text-slate-900 mb-5">
+                  Detalhamento por competência
                 </h2>
                 <div className="space-y-4">
                   {competencyStats?.list.map((comp) => {
                     const percentage = (comp.avg / 200) * 100;
                     return (
                       <div key={comp.id}>
-                        <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
+                        <div className="flex items-center justify-between text-[13px] font-medium mb-1.5">
                           <span className="text-slate-700">
                             {comp.code} · {comp.name}
                           </span>
-                          <span className="text-slate-900 font-bold tabular-nums">
+                          <span className="text-slate-900 font-semibold tabular-nums">
                             {comp.avg}/200
                           </span>
                         </div>
-                        <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                        <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${comp.barClass} transition-all duration-500`}
+                            className={`h-full rounded-full ${comp.barClass} transition-[width] duration-300`}
                             style={{ width: `${percentage}%` }}
                           />
                         </div>

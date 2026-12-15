@@ -17,7 +17,6 @@ import type { Scores } from '../types';
 import { RadarChart } from './RadarChart';
 import { HighlightedText } from './HighlightedText';
 import { Card } from './ui/Card';
-import { Badge } from './ui/Badge';
 import { Button } from './ui/Button';
 import { Alert } from './ui/States';
 
@@ -347,18 +346,22 @@ export function EssayMirror({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Espelho Oficial ENEM
+              <p className="text-[13px] font-medium text-slate-600">
+                Espelho oficial ENEM
               </p>
               {result.copia_percentual !== undefined && result.copia_percentual > 0 && (
-                <Badge tone={result.copia_percentual >= 25 ? 'amber' : 'slate'}>
-                  {result.copia_percentual}% cópia dos motivadores
-                </Badge>
+                <span
+                  className={`text-[13px] font-medium tabular-nums ${
+                    result.copia_percentual >= 25 ? 'text-amber-700' : 'text-slate-600'
+                  }`}
+                >
+                  · {result.copia_percentual}% cópia dos motivadores
+                </span>
               )}
             </div>
-            <p className={`text-4xl sm:text-5xl font-black tracking-tight leading-none mt-2 tabular-nums ${corNota}`}>
+            <p className={`text-4xl sm:text-5xl font-bold tracking-tight leading-none mt-2 tabular-nums ${corNota}`}>
               {nota}
-              <span className="text-base font-semibold text-slate-500 ml-1">/1000</span>
+              <span className="text-base font-medium text-slate-500 ml-1">/1000</span>
             </p>
           </div>
 
@@ -403,20 +406,20 @@ export function EssayMirror({
                         .getElementById(panelDomId)
                         ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     }}
-                    className="text-left group cursor-pointer rounded-xl p-2 -m-2 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    className="text-left group cursor-pointer rounded-xl p-2 -m-2 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                   >
-                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
                       <div
-                        className={`h-full ${comp.barClass} transition-all duration-300`}
+                        className={`h-full ${comp.barClass} transition-[width] duration-300`}
                         style={{ width: `${(pts / 200) * 100}%` }}
                       />
                     </div>
                     <div className="mt-1.5 flex items-baseline justify-between gap-1">
-                      <span className="text-xs font-bold text-slate-600 group-hover:text-slate-900">
+                      <span className="text-[13px] font-semibold text-slate-600 group-hover:text-slate-900">
                         {comp.code}
                       </span>
                       <span
-                        className={`text-sm font-extrabold tabular-nums ${
+                        className={`text-sm font-bold tabular-nums ${
                           pts <= 80 ? 'text-rose-700' : pts < 200 ? 'text-amber-700' : 'text-slate-900'
                         }`}
                       >
@@ -451,8 +454,8 @@ export function EssayMirror({
         <section className="rounded-2xl border border-rose-200 bg-rose-50 p-4 flex items-start gap-3">
           <ShieldAlert className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-sm">
-            <p className="font-bold text-rose-900">Redação Anulada (Nota Zero)</p>
-            <p className="text-rose-800 text-xs sm:text-sm mt-0.5 leading-relaxed">
+            <p className="font-bold text-rose-900">Redação anulada (nota zero)</p>
+            <p className="text-rose-800 text-[13px] sm:text-sm mt-0.5 leading-relaxed">
               {result.motivo_anulacao?.replace(/_/g, ' ').toLowerCase()}
               {result.justificativa_anulacao && `: ${result.justificativa_anulacao}`}
             </p>
@@ -461,7 +464,7 @@ export function EssayMirror({
       )}
 
       {/* Acordeão das 5 competências */}
-      <Card as="section" padding="none" className="divide-y divide-slate-100 overflow-hidden">
+      <Card as="section" padding="none" className="divide-y divide-slate-200/80 overflow-hidden">
         {COMPETENCIES.map((comp) => {
           const item = result[comp.id];
           const aberta = openComps.has(comp.id);
@@ -478,22 +481,22 @@ export function EssayMirror({
                 aria-expanded={aberta}
                 aria-controls={regionId}
                 onClick={() => toggleComp(comp.id)}
-                className="w-full flex items-center gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-slate-50/90 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
+                className="w-full flex items-center gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-slate-50/90 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
               >
-                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${comp.dotClass}`} aria-hidden="true" />
+                <span className={`w-2 h-2 rounded-full shrink-0 ${comp.dotClass}`} aria-hidden="true" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-slate-900">
-                    <span className="text-slate-500 font-semibold mr-1.5">{comp.code}</span>
+                  <p className="text-[15px] font-semibold text-slate-900">
+                    <span className="text-slate-600 font-semibold mr-1.5">{comp.code}</span>
                     {comp.name}
                   </p>
-                  <p className="text-xs text-slate-600 truncate">{resumoComp(comp.id, item)}</p>
+                  <p className="text-[13px] text-slate-600 truncate">{resumoComp(comp.id, item)}</p>
                 </div>
                 {perdeu > 0 && (
-                  <span className="text-xs font-bold text-amber-700 shrink-0 tabular-nums">
+                  <span className="text-[13px] font-semibold text-amber-700 shrink-0 tabular-nums">
                     -{perdeu}
                   </span>
                 )}
-                <span className="text-sm font-extrabold tabular-nums text-slate-900 w-9 text-right shrink-0">
+                <span className="text-[15px] font-bold tabular-nums text-slate-900 w-9 text-right shrink-0">
                   {item.pontos}
                 </span>
                 <ChevronDown
@@ -533,11 +536,11 @@ export function EssayMirror({
       {/* Texto com destaques ou parágrafos numerados */}
       {showTextSection && essayText && (
         <Card as="section" padding="none" className="overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 border-b border-slate-200/80">
             <div
               role="tablist"
               aria-label="Modo de visualização do texto"
-              className="inline-flex p-1 bg-slate-100 rounded-xl text-xs font-semibold print:hidden"
+              className="flex items-center gap-5 text-[13px] print:hidden"
             >
               <button
                 type="button"
@@ -546,10 +549,10 @@ export function EssayMirror({
                 aria-selected={textTab === 'destaques'}
                 aria-controls={`${instanceId}-tabpanel`}
                 onClick={() => setTextTab('destaques')}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                className={`py-3 border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                   textTab === 'destaques'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                    : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
                 }`}
               >
                 Destaques IA
@@ -561,16 +564,16 @@ export function EssayMirror({
                 aria-selected={textTab === 'paragrafos'}
                 aria-controls={`${instanceId}-tabpanel`}
                 onClick={() => setTextTab('paragrafos')}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                className={`py-3 border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                   textTab === 'paragrafos'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                    : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
                 }`}
               >
                 Parágrafos ({paragrafos.length})
               </button>
             </div>
-            <span className="text-xs font-medium text-slate-500 tabular-nums">
+            <span className="text-[13px] font-medium text-slate-600 tabular-nums py-2.5">
               {essayText.length} caracteres
             </span>
           </div>

@@ -15,7 +15,7 @@ export function BrandLogo({
   size = 'md',
   inverted = false,
   showWordmark = true,
-  ariaLabel = 'Enem AI — Página inicial',
+  ariaLabel = 'Enem AI · Página inicial',
 }: BrandLogoProps) {
   const iconBoxClasses =
     size === 'sm'
@@ -29,16 +29,16 @@ export function BrandLogo({
 
   const textClasses =
     size === 'sm'
-      ? 'text-base font-extrabold tracking-tight'
+      ? 'text-[17px] font-extrabold tracking-tight'
       : size === 'lg'
       ? 'text-2xl font-black tracking-tight'
-      : 'text-lg font-extrabold tracking-tight';
+      : 'text-[19px] font-extrabold tracking-tight';
 
   const content = (
     <span className="inline-flex items-center gap-2.5 select-none">
       <span
-        className={`inline-flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${iconBoxClasses} ${
-          inverted ? 'bg-white text-indigo-600' : 'bg-indigo-600 text-white'
+        className={`inline-flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${iconBoxClasses} ${
+          inverted ? 'bg-white text-[#1d4ed8]' : 'bg-[#1d4ed8] text-white'
         }`}
       >
         <BookOpen className={iconClasses} aria-hidden="true" />
@@ -56,7 +56,7 @@ export function BrandLogo({
       <Link
         to={to}
         aria-label={!showWordmark ? ariaLabel : undefined}
-        className="group inline-flex items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+        className="group inline-flex items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] focus-visible:ring-offset-2"
       >
         {content}
       </Link>

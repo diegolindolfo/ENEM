@@ -5,8 +5,6 @@ import { THEME_AXES } from '../../lib/design/tokens';
 import { useToast } from '../../components/Toast';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { SearchInput } from '../../components/ui/FormField';
-import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/States';
 
 const FAVORITES_STORAGE_KEY = 'enem_favorite_repertoires';
@@ -14,7 +12,7 @@ const FAVORITES_STORAGE_KEY = 'enem_favorite_repertoires';
 const repertoires = [
   {
     id: 1,
-    title: 'Zygmunt Bauman — Modernidade Líquida',
+    title: 'Zygmunt Bauman · Modernidade Líquida',
     type: 'Citação Filosófica',
     axis: 'Sociedade e Cidadania',
     content:
@@ -62,7 +60,7 @@ const repertoires = [
   },
   {
     id: 5,
-    title: 'Hannah Arendt — A banalidade do mal',
+    title: 'Hannah Arendt · A banalidade do mal',
     type: 'Citação Filosófica',
     axis: 'Direitos Humanos',
     content:
@@ -74,7 +72,7 @@ const repertoires = [
   },
   {
     id: 6,
-    title: 'Paulo Freire — Pedagogia do Oprimido',
+    title: 'Paulo Freire · Pedagogia do Oprimido',
     type: 'Citação Filosófica',
     axis: 'Educação',
     content:
@@ -86,7 +84,7 @@ const repertoires = [
   },
   {
     id: 7,
-    title: 'SUS — Sistema Único de Saúde (Lei nº 8.080/1990)',
+    title: 'SUS · Sistema Único de Saúde (Lei nº 8.080/1990)',
     type: 'Alusão Histórica/Legal',
     axis: 'Saúde',
     content:
@@ -98,7 +96,7 @@ const repertoires = [
   },
   {
     id: 8,
-    title: 'O Cortiço — Aluísio Azevedo',
+    title: 'O Cortiço · Aluísio Azevedo',
     type: 'Referência Literária',
     axis: 'Sociedade e Cidadania',
     content:
@@ -110,7 +108,7 @@ const repertoires = [
   },
   {
     id: 9,
-    title: 'Byung-Chul Han — Sociedade do Cansaço',
+    title: 'Byung-Chul Han · Sociedade do Cansaço',
     type: 'Citação Filosófica',
     axis: 'Saúde',
     content:
@@ -134,7 +132,7 @@ const repertoires = [
   },
   {
     id: 11,
-    title: 'Milton Santos — Cidadania Mutilada e Globalização Perversa',
+    title: 'Milton Santos · Cidadania Mutilada e Globalização Perversa',
     type: 'Geografia/Sociologia',
     axis: 'Sociedade e Cidadania',
     content:
@@ -146,7 +144,7 @@ const repertoires = [
   },
   {
     id: 12,
-    title: 'Sérgio Buarque de Holanda — O Homem Cordial',
+    title: 'Sérgio Buarque de Holanda · O Homem Cordial',
     type: 'Sociologia/História',
     axis: 'Sociedade e Cidadania',
     content:
@@ -158,7 +156,7 @@ const repertoires = [
   },
   {
     id: 13,
-    title: 'Pierre Bourdieu — Capital Cultural',
+    title: 'Pierre Bourdieu · Capital Cultural',
     type: 'Sociologia',
     axis: 'Educação',
     content:
@@ -170,7 +168,7 @@ const repertoires = [
   },
   {
     id: 14,
-    title: 'Immanuel Kant — Imperativo Categórico',
+    title: 'Immanuel Kant · Imperativo Categórico',
     type: 'Filosofia',
     axis: 'Direitos Humanos',
     content:
@@ -182,7 +180,7 @@ const repertoires = [
   },
   {
     id: 15,
-    title: 'Aristóteles — Eudaimonia e Papel da Pólis',
+    title: 'Aristóteles · Eudaimonia e Papel da Pólis',
     type: 'Filosofia',
     axis: 'Sociedade e Cidadania',
     content:
@@ -194,7 +192,7 @@ const repertoires = [
   },
   {
     id: 16,
-    title: 'Ailton Krenak — Ideias para adiar o fim do mundo',
+    title: 'Ailton Krenak · Ideias para adiar o fim do mundo',
     type: 'Literatura/Pensamento Contemporâneo',
     axis: 'Meio Ambiente',
     content:
@@ -218,7 +216,7 @@ const repertoires = [
   },
   {
     id: 18,
-    title: 'Robert Bullard — Conceito de Racismo Ambiental',
+    title: 'Robert Bullard · Conceito de Racismo Ambiental',
     type: 'Sociologia Ambiental',
     axis: 'Meio Ambiente',
     content:
@@ -230,11 +228,11 @@ const repertoires = [
   },
   {
     id: 19,
-    title: 'Antonio Candido — O Direito à Literatura',
+    title: 'Antonio Candido · O Direito à Literatura',
     type: 'Crítica Literária/Sociologia',
     axis: 'Cultura',
     content:
-      'A literatura e a arte são bens incompressíveis — tão indispensáveis quanto moradia e alimentação — pois organizam o pensamento e humanizam.',
+      'A literatura e a arte são bens incompressíveis, tão indispensáveis quanto moradia e alimentação, pois organizam o pensamento e humanizam.',
     application:
       'Temas sobre democratização de bibliotecas públicas, incentivo à leitura, acesso à cultura e formação crítica.',
     icon: Quote,
@@ -242,7 +240,7 @@ const repertoires = [
   },
   {
     id: 20,
-    title: 'Lei nº 10.639/2003 — Ensino da História e Cultura Afro-Brasileira',
+    title: 'Lei nº 10.639/2003 · Ensino da História e Cultura Afro-Brasileira',
     type: 'Legislação Brasileira',
     axis: 'Cultura',
     content:
@@ -254,7 +252,7 @@ const repertoires = [
   },
   {
     id: 21,
-    title: 'Conceição Evaristo — Conceito de Escrevivência',
+    title: 'Conceição Evaristo · Conceito de Escrevivência',
     type: 'Literatura Brasileira Contemporânea',
     axis: 'Cultura',
     content:
@@ -290,7 +288,7 @@ const repertoires = [
   },
   {
     id: 24,
-    title: 'LGPD — Lei Geral de Proteção de Dados (Lei nº 13.709/2018)',
+    title: 'LGPD · Lei Geral de Proteção de Dados (Lei nº 13.709/2018)',
     type: 'Legislação Digital',
     axis: 'Segurança',
     content:
@@ -314,7 +312,7 @@ const repertoires = [
   },
   {
     id: 26,
-    title: 'Josué de Castro — Geografia da Fome',
+    title: 'Josué de Castro · Geografia da Fome',
     type: 'Sociologia/Geografia Brasileira',
     axis: 'Sociedade e Cidadania',
     content:
@@ -399,7 +397,7 @@ export default function Repertoire() {
   return (
     <div>
       <PageHeader
-        title="Banco de Repertórios"
+        title="Banco de repertórios"
         subtitle={`${repertoires.length} citações, legislações e alusões nos 9 eixos do ENEM para a Competência 2.`}
         backTo="/student/study"
         backLabel="Voltar ao módulo de estudos"
@@ -412,7 +410,11 @@ export default function Repertoire() {
             ariaLabel="Buscar repertórios"
           />
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <div
+            role="tablist"
+            aria-label="Filtrar repertórios por eixo temático"
+            className="flex items-center md:flex-wrap gap-x-5 gap-y-1 overflow-x-auto border-b border-slate-200/80 no-scrollbar"
+          >
             {axes.map((axis) => {
               const active = selectedAxis === axis;
               const label =
@@ -421,12 +423,13 @@ export default function Repertoire() {
                 <button
                   key={axis}
                   type="button"
-                  aria-pressed={active}
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setSelectedAxis(axis)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  className={`py-2.5 text-[13px] whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                     active
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-slate-900'
+                      ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                      : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
                   }`}
                 >
                   {label}
@@ -461,68 +464,61 @@ export default function Repertoire() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {filteredRepertoires.map((rep) => {
-              const Icon = rep.icon;
               const isFav = favorites.includes(rep.id);
               return (
-                <Card key={rep.id} padding="md" className="h-full flex flex-col justify-between gap-4">
-                  <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-3 min-w-0">
-                        <div className={`p-2.5 rounded-xl shrink-0 ${rep.iconStyle}`} aria-hidden="true">
-                          <Icon className="w-5 h-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <h2 className="text-base font-bold text-slate-900 leading-snug">
-                            {rep.title}
-                          </h2>
-                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                            <Badge tone="slate">{rep.type}</Badge>
-                            <Badge tone="indigo">{rep.axis}</Badge>
-                          </div>
-                        </div>
-                      </div>
+                <article
+                  key={rep.id}
+                  className="rounded-2xl bg-white border border-slate-200/90 p-6 flex flex-col justify-between gap-5 shadow-xs"
+                >
+                  <div className="space-y-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-[13px] font-medium text-slate-600">
+                        {rep.type} · {rep.axis}
+                      </p>
 
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => toggleFavorite(rep.id)}
-                          aria-label={isFav ? `Remover ${rep.title} dos favoritos` : `Favoritar ${rep.title}`}
-                          aria-pressed={isFav}
-                          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                            isFav
-                              ? 'text-amber-500 bg-amber-50 hover:bg-amber-100'
-                              : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
-                          }`}
-                        >
-                          <Bookmark className="w-4 h-4" fill={isFav ? 'currentColor' : 'none'} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(rep.title, rep.content)}
-                          aria-label={`Copiar repertório ${rep.title}`}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
-                        >
-                          <Copy className="w-4 h-4" aria-hidden="true" />
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleFavorite(rep.id)}
+                        aria-label={isFav ? `Remover ${rep.title} dos favoritos` : `Favoritar ${rep.title}`}
+                        aria-pressed={isFav}
+                        className={`p-1.5 -m-1.5 rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                          isFav
+                            ? 'text-amber-600 bg-amber-50 hover:bg-amber-100'
+                            : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        <Bookmark className="w-4 h-4" fill={isFav ? 'currentColor' : 'none'} aria-hidden="true" />
+                      </button>
                     </div>
 
-                    <blockquote className="pl-3.5 border-l-2 border-indigo-200 font-serif italic text-sm text-slate-700 leading-relaxed">
+                    <h2 className="font-serif text-lg font-semibold text-slate-900 leading-snug">
+                      {rep.title}
+                    </h2>
+
+                    <blockquote className="pl-4 border-l-2 border-[#1d4ed8]/35 text-[15px] text-slate-700 leading-relaxed max-w-[65ch]">
                       “{rep.content}”
                     </blockquote>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                      Como usar na redação
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  <div className="pt-4 border-t border-slate-200/80 space-y-3">
+                    <p className="text-[14px] text-slate-700 leading-relaxed max-w-[65ch]">
+                      <span className="font-semibold text-slate-900">Como aplicar na redação: </span>
                       {rep.application}
                     </p>
+                    <div className="flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(rep.title, rep.content)}
+                        className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1d4ed8] hover:underline cursor-pointer rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+                      >
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        Copiar citação
+                      </button>
+                    </div>
                   </div>
-                </Card>
+                </article>
               );
             })}
           </div>

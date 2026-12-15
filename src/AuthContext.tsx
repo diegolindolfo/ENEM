@@ -28,7 +28,7 @@ function getBootstrapAdmins(): string[] {
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean);
   }
-  return ['diegolindolfo100@gmail.com'];
+  return [];
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

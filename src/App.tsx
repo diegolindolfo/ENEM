@@ -28,6 +28,7 @@ import { BrandLogo } from './components/ui/BrandLogo';
 import { buttonStyles } from './lib/design/styles';
 import Terms from './pages/Terms';
 import Privacy from './pages/Privacy';
+import Pricing from './pages/Pricing';
 
 const ProtectedRoute = ({
   children,
@@ -89,6 +90,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/planos" element={<Pricing />} />
               <Route path="/termos" element={<Terms />} />
               <Route path="/privacidade" element={<Privacy />} />
 

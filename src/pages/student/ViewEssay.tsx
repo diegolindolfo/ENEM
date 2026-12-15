@@ -16,9 +16,11 @@ import {
 } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { generateRewritePlan, createTutorChat } from '../../services/ai';
+import { ApiQuotaError, resolveClientBilling } from '../../services/billing';
 import { useAuth } from '../../AuthContext';
 import { useToast } from '../../components/Toast';
 import { EssayMirror } from '../../components/EssayMirror';
+import { UpgradeModal } from '../../components/UpgradeModal';
 import type { Correction, Essay, Scores } from '../../types';
 import { ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
 import { buttonStyles, inputClassName } from '../../lib/design/styles';
@@ -106,6 +108,7 @@ export default function ViewEssay() {
   const [themePrompt, setThemePrompt] = useState('');
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [selectedComp, setSelectedComp] = useState<number | null>(null);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'model'; text: string }[]>([]);
@@ -143,6 +146,9 @@ export default function ViewEssay() {
         }
         const essayData = { id: essayDoc.id, ...(essayDoc.data() as Omit<Essay, 'id'>) };
         setEssay(essayData);
+        if (essayData.rewritePlan) {
+          setRewritePlan(essayData.rewritePlan);
+        }
 
         if (essayData.themeId) {
           const themeDoc = await getDoc(doc(db, 'themes', essayData.themeId));
@@ -224,7 +230,8 @@ export default function ViewEssay() {
         themePrompt || essay.themeTitle,
         effectiveFeedback,
         effectiveScores,
-        travas
+        travas,
+        essay.id
       );
       const finalPlan = plan || 'Não foi possível gerar o plano.';
       setRewritePlan(finalPlan);
@@ -235,6 +242,9 @@ export default function ViewEssay() {
       }
     } catch (error) {
       console.error('Failed to generate rewrite plan:', error);
+      if (error instanceof ApiQuotaError) {
+        setUpgradeOpen(true);
+      }
       showToast(
         error instanceof Error ? error.message : 'Erro ao gerar plano de reescrita.',
         'error'
@@ -260,7 +270,7 @@ export default function ViewEssay() {
       setChatMessages([
         {
           role: 'model',
-          text: 'Olá! Sou seu tutor de redação ENEM 2025. Vi sua correção e posso tirar dúvidas sobre cada competência ou ajudar a planejar sua reescrita!',
+          text: 'Olá! Sou seu tutor de redação ENEM. Vi sua correção e posso tirar dúvidas sobre cada competência ou ajudar a planejar sua reescrita!',
         },
       ]);
     }
@@ -281,6 +291,9 @@ export default function ViewEssay() {
       setChatMessages((prev) => [...prev, { role: 'model', text: response.text }]);
     } catch (error) {
       console.error('Chat error:', error);
+      if (error instanceof ApiQuotaError) {
+        setUpgradeOpen(true);
+      }
       setChatMessages((prev) => [
         ...prev,
         {
@@ -710,6 +723,13 @@ export default function ViewEssay() {
           </div>
         </div>
       )}
+
+      <UpgradeModal
+        isOpen={upgradeOpen}
+        onClose={() => setUpgradeOpen(false)}
+        reason="daily_limit"
+        billing={resolveClientBilling(userProfile?.billing)}
+      />
     </div>
   );
 }

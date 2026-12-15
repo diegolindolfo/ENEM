@@ -14,6 +14,28 @@ const ROLE_OPTIONS: Array<{ role: UserRole; label: string; icon: React.Component
   { role: 'admin', label: 'Admin', icon: ShieldAlert },
 ];
 
+function isDevAdminEligible(email: string | null | undefined, role: UserRole | undefined): boolean {
+  if (role === 'admin') {
+    try {
+      window.sessionStorage.setItem('enem_dev_role_switcher', '1');
+    } catch {
+      // Ignore storage error
+    }
+    return true;
+  }
+  const normalized = (email || '').trim().toLowerCase();
+  const configured = ((import.meta.env.VITE_ADMIN_EMAILS as string | undefined) || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  if (normalized && configured.includes(normalized)) return true;
+  try {
+    return window.sessionStorage.getItem('enem_dev_role_switcher') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export default function RoleSwitcher() {
   const { userProfile, currentUser } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -40,7 +62,7 @@ export default function RoleSwitcher() {
     };
   }, [isOpen]);
 
-  if (!import.meta.env.DEV || !currentUser || currentUser.email !== 'diegolindolfo100@gmail.com') {
+  if (!import.meta.env.DEV || !currentUser || !isDevAdminEligible(currentUser.email, userProfile?.role)) {
     return null;
   }
 

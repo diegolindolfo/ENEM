@@ -10,10 +10,13 @@ import {
   LayoutDashboard,
   ClipboardList,
   Users,
+  Sparkles,
 } from 'lucide-react';
 import { logOut } from '../firebase';
 import { useAuth } from '../AuthContext';
 import { ROLE_META } from '../lib/design/tokens';
+import { getPlanLabel } from '../lib/billing/catalog';
+import { resolveClientBilling } from '../services/billing';
 import { BrandLogo } from './ui/BrandLogo';
 import { Avatar } from './ui/Avatar';
 
@@ -42,6 +45,7 @@ export default function AppLayout() {
       case 'admin':
         return [
           { path: '/admin', icon: LayoutDashboard, label: 'Painel', exact: true },
+          { path: '/corrector', icon: ClipboardList, label: 'Fila', exact: false },
           { path: '/admin/themes', icon: BookOpen, label: 'Temas', exact: false },
           { path: '/admin/users', icon: Users, label: 'Usuários', exact: false },
           { path: '/profile', icon: User, label: 'Perfil', exact: false },
@@ -61,6 +65,8 @@ export default function AppLayout() {
   };
 
   const roleMeta = userProfile?.role ? ROLE_META[userProfile.role] : null;
+  const studentBilling =
+    userProfile?.role === 'student' ? resolveClientBilling(userProfile.billing) : null;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
@@ -96,6 +102,25 @@ export default function AppLayout() {
         </nav>
 
         <div className="p-4 border-t border-slate-200/80 space-y-3">
+          {studentBilling && (
+            <Link
+              to="/planos"
+              className="block rounded-xl bg-indigo-50/80 border border-indigo-200/80 p-3 hover:border-indigo-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" aria-hidden="true" />
+                  {getPlanLabel(studentBilling.plan)}
+                </span>
+                <span className="text-[11px] font-bold text-indigo-700 underline">Planos</span>
+              </div>
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-700 tabular-nums">
+                <span>IA: {studentBilling.aiCreditsRemaining} créd.</span>
+                <span>Prof.: {studentBilling.humanCreditsRemaining} créd.</span>
+              </div>
+            </Link>
+          )}
+
           <Link
             to="/profile"
             className="flex items-center gap-3 rounded-xl bg-slate-50 border border-slate-200/80 p-3 hover:border-indigo-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"

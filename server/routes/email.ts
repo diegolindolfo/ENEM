@@ -1,5 +1,4 @@
 import { Router, type Request, type Response } from 'express';
-import nodemailer from 'nodemailer';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import {
@@ -7,6 +6,12 @@ import {
   buildNewThemeEmail,
   chunkArray,
 } from '../lib/emailTemplates';
+import {
+  getAppBaseUrl,
+  getEmailFrom,
+  sendTransactionalEmail,
+  type EmailSenderFn,
+} from '../lib/emailSender';
 import { requireRole } from '../middleware/auth';
 
 const emailPayloadSchema = z.discriminatedUnion('type', [
@@ -26,54 +31,13 @@ const emailPayloadSchema = z.discriminatedUnion('type', [
 ]);
 
 export interface EmailRouterDeps {
-  sendMail?: (options: {
-    from: string;
-    to?: string;
-    bcc?: string[];
-    subject: string;
-    html: string;
-  }) => Promise<{ messageId: string }>;
+  sendMail?: EmailSenderFn;
   enableRateLimit?: boolean;
-}
-
-async function defaultSendMail(options: {
-  from: string;
-  to?: string;
-  bcc?: string[];
-  subject: string;
-  html: string;
-}) {
-  let transporter;
-  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
-    transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT) || 587,
-      secure: Number(process.env.SMTP_PORT) === 465,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
-  } else {
-    const testAccount = await nodemailer.createTestAccount();
-    transporter = nodemailer.createTransport({
-      host: 'smtp.ethereal.email',
-      port: 587,
-      secure: false,
-      auth: {
-        user: testAccount.user,
-        pass: testAccount.pass,
-      },
-    });
-  }
-
-  const info = await transporter.sendMail(options);
-  return { messageId: info.messageId };
 }
 
 export function createEmailRouter(deps: EmailRouterDeps = {}) {
   const router = Router();
-  const sendMail = deps.sendMail ?? defaultSendMail;
+  const sendMail = deps.sendMail ?? sendTransactionalEmail;
   const useRateLimit = deps.enableRateLimit ?? true;
 
   const emailLimiter = useRateLimit
@@ -100,8 +64,8 @@ export function createEmailRouter(deps: EmailRouterDeps = {}) {
       }
 
       const payload = parsed.data;
-      const appUrl = process.env.APP_URL || 'http://localhost:3000';
-      const from = process.env.SMTP_FROM || '"Enem AI" <noreply@enemai.com>';
+      const appUrl = getAppBaseUrl();
+      const from = getEmailFrom();
 
       try {
         if (payload.type === 'new_theme') {
@@ -144,10 +108,17 @@ export function createEmailRouter(deps: EmailRouterDeps = {}) {
           to: payload.to,
           subject,
           html,
+          idempotencyKey: `essay-graded/${payload.essayId}`,
         });
 
         return res.json({ success: true, messageId: info.messageId });
       } catch (error) {
+        const msg = error instanceof Error ? error.message : '';
+        if (msg === 'EMAIL_PROVIDER_NOT_CONFIGURED') {
+          return res.status(503).json({
+            error: 'Serviço de e-mail não configurado no servidor (defina RESEND_API_KEY).',
+          });
+        }
         console.error('Error sending email:', error);
         return res.status(500).json({ error: 'Falha ao enviar notificação por e-mail.' });
       }

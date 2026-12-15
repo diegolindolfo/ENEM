@@ -4,12 +4,16 @@ import { createAuthMiddleware, type AuthMiddlewareDeps } from './middleware/auth
 import { createAiRouter, type AiRoutesDeps } from './routes/ai';
 import { createGrammarRouter, type GrammarRouterDeps } from './routes/grammar';
 import { createEmailRouter, type EmailRouterDeps } from './routes/email';
+import { createBillingRouters, type BillingRouterDeps } from './routes/billing';
+import { createEssaysRouter, type EssaysRouterDeps } from './routes/essays';
 
 export interface CreateAppOptions {
   authDeps?: AuthMiddlewareDeps;
   aiDeps?: AiRoutesDeps;
   grammarDeps?: GrammarRouterDeps;
   emailDeps?: EmailRouterDeps;
+  billingDeps?: BillingRouterDeps;
+  essaysDeps?: EssaysRouterDeps;
 }
 
 function getAllowedOrigins(): string[] {
@@ -63,8 +67,15 @@ export function createApp(options: CreateAppOptions = {}) {
     });
   });
 
+  const { webhookRouter, protectedRouter } = createBillingRouters(options.billingDeps);
+
+  // Webhook público (verificado por assinatura HMAC do Mercado Pago)
+  app.use('/api/billing/webhook', webhookRouter);
+
   const requireAuth = createAuthMiddleware(options.authDeps);
 
+  app.use('/api/billing', requireAuth, protectedRouter);
+  app.use('/api/essays', requireAuth, createEssaysRouter(options.essaysDeps));
   app.use('/api/ai', requireAuth, createAiRouter(options.aiDeps));
   app.use('/api/grammar', requireAuth, createGrammarRouter(options.grammarDeps));
   app.use('/api/send-email', requireAuth, createEmailRouter(options.emailDeps));

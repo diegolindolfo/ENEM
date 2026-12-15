@@ -1,6 +1,30 @@
 import type { GradingResult } from './lib/enem/rubricTypes';
+import type { BillingSku, PlanTier } from './lib/billing/catalog';
 
 export type UserRole = 'student' | 'corrector' | 'admin';
+
+export interface UserBilling {
+  plan: PlanTier;
+  status: 'active' | 'expired';
+  aiCreditsRemaining: number;
+  aiCreditsMonthlyLimit: number;
+  humanCreditsRemaining: number;
+  passExpiresAt?: string | null;
+  nextMonthlyResetAt?: string | null;
+  updatedAt?: string;
+}
+
+export interface BillingOrderSummary {
+  id: string;
+  uid: string;
+  sku: BillingSku;
+  amountCents: number;
+  status: 'pending' | 'approved' | 'refunded' | 'canceled';
+  provider: 'mercadopago';
+  paymentId?: string | null;
+  createdAt: string;
+  paidAt?: string | null;
+}
 
 export interface UserProfile {
   uid: string;
@@ -11,6 +35,7 @@ export interface UserProfile {
   photoURL?: string | null;
   dreamCourse?: string;
   goalScore?: string;
+  billing?: UserBilling;
   createdAt: string;
   updatedAt?: string;
 }
@@ -84,6 +109,7 @@ export interface Essay {
   scores?: Scores;
   feedback?: string;
   annotations?: Annotation[];
+  rewritePlan?: string;
   correctorId?: string;
   correctorName?: string;
   gradedAt?: string;

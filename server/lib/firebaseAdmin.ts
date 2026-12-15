@@ -99,5 +99,5 @@ export function getBootstrapAdminEmails(): string[] {
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean);
   }
-  return ['diegolindolfo100@gmail.com'];
+  return [];
 }

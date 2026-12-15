@@ -1,10 +1,12 @@
 import type { Request, Response } from 'express';
 import { GoogleGenAI, type GenerateContentParameters, type GenerateContentResponse } from '@google/genai';
 import type { TokenUsage } from '../../src/lib/enem/rubricTypes';
+import { getAdminDb, hasServiceAccountCredentials } from './firebaseAdmin';
 
-export const MODEL_PRIMARY = process.env.GEMINI_MODEL_PRIMARY || 'gemini-2.5-pro';
+export const MODEL_PRIMARY = process.env.GEMINI_MODEL_PRIMARY || 'gemini-2.5-flash';
 export const MODEL_FAST = process.env.GEMINI_MODEL_FAST || 'gemini-2.5-flash';
 export const MODEL_FALLBACK = process.env.GEMINI_MODEL_FALLBACK || 'gemini-2.5-flash';
+export const DEFAULT_AI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 24_000;
 
 export function getGeminiClient(req?: Request): GoogleGenAI {
   const role = req?.authUser?.role;
@@ -37,6 +39,7 @@ function isTransientError(error: unknown): boolean {
   return (
     status === 503 ||
     status === 429 ||
+    msg === 'AI_TIMEOUT' ||
     msg.includes('503') ||
     msg.includes('429') ||
     msg.includes('UNAVAILABLE') ||
@@ -46,29 +49,55 @@ function isTransientError(error: unknown): boolean {
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    return promise;
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('AI_TIMEOUT')), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export async function generateWithRetry(
   genai: GoogleGenAI,
   params: Omit<GenerateContentParameters, 'model'>,
-  preferredModels: string[] = [MODEL_PRIMARY, MODEL_FALLBACK]
+  preferredModels: string[] = [MODEL_PRIMARY, MODEL_FALLBACK],
+  timeoutMs: number = DEFAULT_AI_TIMEOUT_MS
 ): Promise<{ response: GenerateContentResponse; modelUsed: string }> {
   const uniqueModels = Array.from(new Set(preferredModels.filter(Boolean)));
   let lastError: unknown = null;
+  let attemptsLeft = 2;
 
   for (const model of uniqueModels) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const triesForModel = uniqueModels.length === 1 ? 2 : 1;
+    for (let attempt = 0; attempt < triesForModel && attemptsLeft > 0; attempt++) {
+      attemptsLeft -= 1;
       try {
-        const response = await genai.models.generateContent({
-          ...params,
-          model,
-        });
+        const response = await withTimeout(
+          genai.models.generateContent({
+            ...params,
+            model,
+          }),
+          timeoutMs
+        );
         return { response, modelUsed: model };
       } catch (err) {
         lastError = err;
-        if (isTransientError(err)) {
-          await delay((attempt + 1) * 1000);
+        if (isTransientError(err) && attemptsLeft > 0) {
+          await delay(800);
           continue;
         }
-        throw err;
+        if (!isTransientError(err)) {
+          throw err;
+        }
       }
     }
   }
@@ -86,6 +115,46 @@ export function extractTokenUsage(response: GenerateContentResponse): TokenUsage
   };
 }
 
+export function estimateGeminiCostUsd(model: string, usage: TokenUsage | null): number {
+  if (!usage) return 0;
+  const normalized = (model || '').toLowerCase();
+  // Taxas de referência USD por 1M tokens (Flash vs Pro/3.8-Flash)
+  const isProTier = normalized.includes('pro') || normalized.includes('3.8');
+  const inputRatePerMillion = isProTier ? 1.5 : 0.3;
+  const outputRatePerMillion = isProTier ? 7.5 : 2.5;
+  const cost =
+    (usage.promptTokens * inputRatePerMillion + usage.candidatesTokens * outputRatePerMillion) /
+    1_000_000;
+  return Number(cost.toFixed(6));
+}
+
+export async function logAiUsage(params: {
+  uid: string;
+  endpoint: string;
+  model: string;
+  usage: TokenUsage | null;
+  latencyMs: number;
+  canUseDb?: boolean;
+}): Promise<void> {
+  if (params.canUseDb === false || !hasServiceAccountCredentials()) return;
+  try {
+    const db = getAdminDb();
+    await db.collection('aiUsageLogs').add({
+      uid: params.uid,
+      endpoint: params.endpoint,
+      model: params.model,
+      promptTokens: params.usage?.promptTokens ?? 0,
+      candidatesTokens: params.usage?.candidatesTokens ?? 0,
+      totalTokens: params.usage?.totalTokens ?? 0,
+      estimatedCostUsd: estimateGeminiCostUsd(params.model, params.usage),
+      latencyMs: Math.round(params.latencyMs),
+      createdAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.warn('Could not log AI usage:', err);
+  }
+}
+
 export function handleAIError(error: unknown, res: Response, context: string) {
   const message = error instanceof Error ? error.message : '';
   const status = (error as { status?: number })?.status;
@@ -93,6 +162,12 @@ export function handleAIError(error: unknown, res: Response, context: string) {
   if (message === 'GEMINI_API_KEY_MISSING') {
     return res.status(503).json({
       error: 'Serviço de IA temporariamente indisponível: chave de API do servidor não configurada.',
+    });
+  }
+
+  if (message === 'AI_TIMEOUT') {
+    return res.status(504).json({
+      error: 'A análise da IA demorou mais que o esperado. Tente novamente em instantes.',
     });
   }
 

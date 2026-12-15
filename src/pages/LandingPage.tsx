@@ -42,9 +42,9 @@ export default function LandingPage() {
 
   const features = [
     {
-      title: 'Correção Híbrida',
+      title: 'Correção com Professor',
       description:
-        'A sensibilidade pedagógica de corretores humanos combinada à auditoria instantânea pela matriz oficial INEP 2025.',
+        'Professor de Língua Portuguesa avalia seu texto com marcações precisas, somado à auditoria determinística na matriz INEP.',
       icon: <Zap className="w-5 h-5 text-amber-600" aria-hidden="true" />,
       iconBg: 'bg-amber-50',
     },
@@ -80,12 +80,12 @@ export default function LandingPage() {
     {
       step: '02',
       title: 'Auditoria neuro-simbólica imediata',
-      desc: 'O motor ENEM 2025 valida desvios, repertórios, conectivos e elementos da proposta sem alucinações.',
+      desc: 'O motor ENEM valida desvios, repertórios, conectivos e elementos da proposta sem alucinações.',
     },
     {
       step: '03',
-      title: 'Validação de corretor ou treino IA',
-      desc: 'Opte pela fila de correção humana certificada ou faça treinos com nota instantânea no mesmo espelho oficial.',
+      title: 'Validação de professor ou treino IA',
+      desc: 'Opte pela correção por professor de Língua Portuguesa ou faça treinos com nota instantânea no mesmo espelho oficial.',
     },
     {
       step: '04',
@@ -118,10 +118,10 @@ export default function LandingPage() {
               Como funciona
             </a>
             <a
-              href="#preview"
+              href="#pricing"
               className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              Espelho INEP
+              Planos
             </a>
           </div>
 
@@ -374,6 +374,121 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Pricing Preview Section */}
+        <section id="pricing" className="py-16 sm:py-24 bg-slate-50/80 border-t border-slate-200/80 scroll-mt-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-12">
+              <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">
+                Planos transparentes · Pix ou Cartão em até 12x
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+                Comece grátis e pague só pelo ritmo que você precisa.
+              </h2>
+              <p className="mt-3 text-sm sm:text-base text-slate-600">
+                Treino rápido com o Motor Auditável INEP ou correção detalhada por professor de
+                Língua Portuguesa, sem assinatura surpresa.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+              <Card padding="lg" className="flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <h3 className="text-lg font-bold text-slate-900">Grátis para testar</h3>
+                    <Badge tone="slate">Sem cartão</Badge>
+                  </div>
+                  <p className="text-3xl font-black text-slate-950 tabular-nums mt-3">R$ 0</p>
+                  <p className="text-xs text-slate-500 mt-1">2 correções completas com IA</p>
+                  <ul className="mt-5 space-y-2 text-sm text-slate-700">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>Espelho completo nas 5 competências</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>Guia de estudo e banco de repertórios</span>
+                    </li>
+                  </ul>
+                </div>
+                <div className="mt-7">
+                  <Button variant="secondary" size="lg" fullWidth onClick={handleCTA}>
+                    Criar conta grátis
+                  </Button>
+                </div>
+              </Card>
+
+              <Card padding="lg" className="flex flex-col justify-between border-indigo-500 ring-2 ring-indigo-100 shadow-md">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <h3 className="text-lg font-bold text-slate-900">Passe ENEM IA</h3>
+                    <Badge tone="indigo">Mais escolhido</Badge>
+                  </div>
+                  <p className="text-3xl font-black text-slate-950 tabular-nums mt-3">
+                    R$ 24,90
+                    <span className="text-sm font-semibold text-slate-500 ml-1">/ 30 dias</span>
+                  </p>
+                  <p className="text-xs text-indigo-700 font-semibold mt-1">
+                    Ou R$ 149,90 no Passe Anual 2027 (50% OFF)
+                  </p>
+                  <ul className="mt-5 space-y-2 text-sm text-slate-700">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>30 correções IA/mês com plano de reescrita</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>Tutor IA e OCR manuscrito por foto/PDF</span>
+                    </li>
+                  </ul>
+                </div>
+                <div className="mt-7">
+                  <Link
+                    to="/planos"
+                    className={buttonStyles({ variant: 'primary', size: 'lg', fullWidth: true })}
+                  >
+                    Ver passes via Pix / Cartão
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              </Card>
+
+              <Card padding="lg" className="flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <h3 className="text-lg font-bold text-slate-900">Professor Humano</h3>
+                    <Badge tone="emerald">Letras</Badge>
+                  </div>
+                  <p className="text-3xl font-black text-slate-950 tabular-nums mt-3">
+                    <span className="text-sm font-semibold text-slate-500 mr-1">a partir de</span>
+                    R$ 19,90
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Pacotes de 1, 5 (R$ 79,90) ou 12 créditos (R$ 159,90)
+                  </p>
+                  <ul className="mt-5 space-y-2 text-sm text-slate-700">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>Correção por professor de Língua Portuguesa</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>Devolutiva comentada em até 24h úteis</span>
+                    </li>
+                  </ul>
+                </div>
+                <div className="mt-7">
+                  <Link
+                    to="/planos"
+                    className={buttonStyles({ variant: 'secondary', size: 'lg', fullWidth: true })}
+                  >
+                    Conhecer pacotes humanos
+                  </Link>
+                </div>
+              </Card>
+            </div>
+          </div>
+        </section>
+
         {/* CTA Section */}
         <section className="py-16 sm:py-24 bg-white">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -382,8 +497,8 @@ export default function LandingPage() {
                 Pronto para elevar sua nota na redação do ENEM?
               </h2>
               <p className="text-indigo-100 text-base sm:text-lg mb-8 max-w-xl mx-auto leading-relaxed">
-                Entre com sua conta Google, escolha um tema oficial e receba seu diagnóstico
-                detalhado por competência.
+                Entre com sua conta Google, receba 2 correções gratuitas com o motor INEP e
+                acompanhe sua evolução por competência.
               </p>
               <Button variant="inverted" size="lg" onClick={handleCTA}>
                 {currentUser ? 'Ir para o meu painel' : 'Criar minha conta grátis'}

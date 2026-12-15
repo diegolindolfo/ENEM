@@ -13,10 +13,8 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    function isBootstrapAdmin() {
-      return isAuthenticated() &&
-             request.auth.token.email == "diegolindolfo100@gmail.com" &&
-             request.auth.token.email_verified == true;
+    function isClaimAdmin() {
+      return isAuthenticated() && request.auth.token.admin == true;
     }
 
     function userDocExists() {
@@ -28,7 +26,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isBootstrapAdmin() ||
+      return isClaimAdmin() ||
              (isAuthenticated() && userDocExists() && getUserData().role == 'admin');
     }
 
@@ -63,6 +61,7 @@ service cloud.firestore {
              (!('photoURL' in data) || data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 1000)) &&
              (!('dreamCourse' in data) || data.dreamCourse == null || (data.dreamCourse is string && data.dreamCourse.size() <= 150)) &&
              (!('goalScore' in data) || data.goalScore == null || (data.goalScore is string && data.goalScore.size() <= 50)) &&
+             (!('billing' in data) || data.billing is map) &&
              (!('updatedAt' in data) || data.updatedAt is string) &&
              data.createdAt is string;
     }
@@ -100,21 +99,9 @@ service cloud.firestore {
              (!('correctorName' in data) || data.correctorName is string) &&
              (!('feedback' in data) || (data.feedback is string && data.feedback.size() <= 15000)) &&
              (!('annotations' in data) || data.annotations is list) &&
+             (!('rewritePlan' in data) || data.rewritePlan == null || (data.rewritePlan is string && data.rewritePlan.size() <= 20000)) &&
              (!('gradedAt' in data) || data.gradedAt is string) &&
              data.submittedAt is string;
-    }
-
-    function isValidEssayCreate(data) {
-      return isValidEssayBase(data) &&
-             data.status == 'pending' &&
-             !('scores' in data) &&
-             !('totalScore' in data) &&
-             !('correctorId' in data) &&
-             !('correctorName' in data) &&
-             !('gradedAt' in data) &&
-             !('gradedBy' in data) &&
-             !('feedback' in data) &&
-             !('annotations' in data);
     }
 
     function isValidCorrection(data) {
@@ -138,9 +125,11 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isOwner(userId) || isCorrector() || isAdmin();
 
+      // Aluno não pode auto-atribuir billing nem role elevada na criação
       allow create: if isOwner(userId) &&
                     isValidUser(request.resource.data) &&
                     request.resource.data.uid == userId &&
+                    !('billing' in request.resource.data) &&
                     (request.resource.data.role == 'student' || isAdmin());
 
       allow update: if isValidUser(request.resource.data) &&
@@ -169,34 +158,16 @@ service cloud.firestore {
     match /essays/{essayId} {
       allow read: if isAuthenticated() && (isOwner(resource.data.studentId) || isCorrector() || isAdmin());
 
-      allow create: if isAuthenticated() &&
-                    isOwner(request.resource.data.studentId) &&
-                    isValidEssayCreate(request.resource.data);
+      // Envios de alunos passam exclusivamente pelo backend (/api/essays/*) via Admin SDK com controle de créditos
+      allow create: if (isAdmin() || isCorrector()) && isValidEssayBase(request.resource.data);
 
+      // Notas e pareceres não podem ser alterados pelo próprio aluno no client
       allow update: if isAuthenticated() &&
                     isValidEssayBase(request.resource.data) &&
                     request.resource.data.studentId == resource.data.studentId &&
                     request.resource.data.submittedAt == resource.data.submittedAt &&
                     (!('gradingMode' in resource.data) || request.resource.data.gradingMode == resource.data.gradingMode) &&
-                    (
-                      isCorrector() ||
-                      isAdmin() ||
-                      (
-                        isOwner(resource.data.studentId) &&
-                        'gradingMode' in resource.data &&
-                        resource.data.gradingMode == 'ai_instant' &&
-                        resource.data.status == 'pending' &&
-                        request.resource.data.status == 'graded' &&
-                        request.resource.data.gradedBy == 'ai' &&
-                        request.resource.data.text == resource.data.text &&
-                        request.resource.data.themeId == resource.data.themeId &&
-                        request.resource.data.themeTitle == resource.data.themeTitle &&
-                        !('correctorId' in request.resource.data) &&
-                        'scores' in request.resource.data &&
-                        'totalScore' in request.resource.data &&
-                        request.resource.data.totalScore == sumScores(request.resource.data.scores)
-                      )
-                    );
+                    (isCorrector() || isAdmin());
 
       allow delete: if isAdmin();
     }
@@ -215,13 +186,44 @@ service cloud.firestore {
                     request.resource.data.correctorId == request.auth.uid;
 
       allow update: if isAuthenticated() &&
-                    isCorrector() &&
                     isValidCorrection(request.resource.data) &&
-                    request.resource.data.correctorId == resource.data.correctorId &&
-                    request.resource.data.correctorId == request.auth.uid &&
-                    request.resource.data.createdAt == resource.data.createdAt;
+                    request.resource.data.createdAt == resource.data.createdAt &&
+                    (
+                      isAdmin() ||
+                      (
+                        isCorrector() &&
+                        request.resource.data.correctorId == resource.data.correctorId &&
+                        request.resource.data.correctorId == request.auth.uid
+                      )
+                    );
 
       allow delete: if isAdmin();
+    }
+
+    // Coleções financeiras e de auditoria: escrita exclusiva do servidor (Admin SDK)
+    match /billingOrders/{orderId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /billingTransactions/{txId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /creditLedger/{entryId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /aiUsageLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /rateLimits/{limitId} {
+      allow read: if false;
+      allow write: if false;
     }
   }
 }

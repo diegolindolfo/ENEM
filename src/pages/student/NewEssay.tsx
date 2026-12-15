@@ -2,11 +2,9 @@ import React, { useState, useEffect, useRef, useId } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   collection,
-  addDoc,
   getDocs,
   getDoc,
   doc,
-  updateDoc,
   query,
   where,
 } from 'firebase/firestore';
@@ -16,13 +14,18 @@ import {
   transcribeMedia,
   analyzeEssayDraft,
   checkGrammar,
-  evaluateEssay,
 } from '../../services/ai';
+import {
+  ApiQuotaError,
+  fetchBillingMe,
+  resolveClientBilling,
+  submitHumanEssay,
+  submitInstantEssay,
+} from '../../services/billing';
 import { estimateEnemLines, prepareMediaForUpload } from '../../lib/enem/mediaUtils';
-import type { Correction, Essay, GrammarMatch, Theme } from '../../types';
+import type { Correction, Essay, GrammarMatch, Theme, UserBilling } from '../../types';
 import {
   Send,
-  Loader2,
   Camera,
   RefreshCw,
   CheckSquare,
@@ -36,9 +39,11 @@ import {
   Trash2,
   Check,
   PanelRightOpen,
+  SpellCheck,
 } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 import { PdfPreview } from '../../components/PdfPreview';
+import { UpgradeModal } from '../../components/UpgradeModal';
 import { buttonStyles, selectClassName } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
@@ -66,6 +71,11 @@ export default function NewEssay() {
   const [text, setText] = useState('');
   const [submittingMode, setSubmittingMode] = useState<'human' | 'ai_instant' | null>(null);
   const [isTranscribing, setIsTranscribing] = useState(false);
+
+  const [billing, setBilling] = useState<UserBilling>(() =>
+    resolveClientBilling(userProfile?.billing)
+  );
+  const [upgradeReason, setUpgradeReason] = useState<'ai' | 'human' | 'daily_limit' | null>(null);
 
   const [mediaPreview, setMediaPreview] = useState<{
     dataUrl: string;
@@ -97,6 +107,7 @@ export default function NewEssay() {
   const [estimatedLines, setEstimatedLines] = useState(0);
   const [repeatedWords, setRepeatedWords] = useState<Record<string, number>>({});
   const [grammarErrors, setGrammarErrors] = useState<GrammarMatch[]>([]);
+  const [isCheckingGrammar, setIsCheckingGrammar] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<{
     isAppropriate?: boolean;
     checklist?: {
@@ -112,6 +123,25 @@ export default function NewEssay() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const draftRestoredRef = useRef<string>('');
+
+  useEffect(() => {
+    setBilling(resolveClientBilling(userProfile?.billing));
+  }, [userProfile?.billing]);
+
+  useEffect(() => {
+    if (!userProfile?.uid) return;
+    let active = true;
+    fetchBillingMe()
+      .then((res) => {
+        if (active) setBilling(res.billing);
+      })
+      .catch(() => {
+        // Fallback silencioso
+      });
+    return () => {
+      active = false;
+    };
+  }, [userProfile?.uid]);
 
   useEffect(() => {
     const fetchThemes = async () => {
@@ -162,7 +192,7 @@ export default function NewEssay() {
     return () => clearTimeout(timer);
   }, [text, userProfile?.uid, selectedTheme, step]);
 
-  // Métricas locais + verificação gramatical + análise de estrutura com AbortController e cleanup
+  // Métricas locais instantâneas e gratuitas (sem disparos automáticos de API durante a digitação)
   useEffect(() => {
     const words = text.trim().split(/\s+/).filter((w) => w.length > 0);
     setWordCount(words.length);
@@ -185,58 +215,7 @@ export default function NewEssay() {
     setRepeatedWords(
       Object.fromEntries(Object.entries(wordCounts).filter(([, count]) => count > 3))
     );
-
-    if (step !== 'write') return;
-
-    const ltController = new AbortController();
-    const ltTimer = setTimeout(async () => {
-      if (text.trim().length > 15) {
-        try {
-          const data = await checkGrammar(text, ltController.signal);
-          setGrammarErrors(data.matches || []);
-        } catch (err) {
-          if ((err as { name?: string })?.name !== 'AbortError') {
-            console.error('Grammar check error:', err);
-          }
-        }
-      } else {
-        setGrammarErrors([]);
-      }
-    }, 1500);
-
-    const aiController = new AbortController();
-    const aiTimer = setTimeout(async () => {
-      if (text.trim().length > 60) {
-        setIsAnalyzing(true);
-        try {
-          const activeThemeData = themes.find((t) => t.id === selectedTheme);
-          const analysis = await analyzeEssayDraft(
-            text,
-            activeThemeData?.prompt || '',
-            aiController.signal
-          );
-          if (analysis) {
-            setAiAnalysis(analysis);
-          }
-        } catch (err) {
-          if ((err as { name?: string })?.name !== 'AbortError') {
-            console.error('Draft analysis error:', err);
-          }
-        } finally {
-          setIsAnalyzing(false);
-        }
-      } else {
-        setAiAnalysis(null);
-      }
-    }, 4000);
-
-    return () => {
-      clearTimeout(ltTimer);
-      clearTimeout(aiTimer);
-      ltController.abort();
-      aiController.abort();
-    };
-  }, [text, selectedTheme, themes, step]);
+  }, [text]);
 
   // Busca da redação original em modo Reescrita
   useEffect(() => {
@@ -406,6 +385,9 @@ export default function NewEssay() {
       }
     } catch (error) {
       console.error('Transcription failed:', error);
+      if (error instanceof ApiQuotaError) {
+        setUpgradeReason('daily_limit');
+      }
       showToast(
         error instanceof Error ? error.message : 'Erro ao processar arquivo.',
         'error'
@@ -413,6 +395,50 @@ export default function NewEssay() {
     } finally {
       setIsTranscribing(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleRunDraftAnalysis = async () => {
+    if (text.trim().length <= 60) {
+      showToast('Escreva pelo menos 60 caracteres para analisar a estrutura.', 'info');
+      return;
+    }
+    setIsAnalyzing(true);
+    try {
+      const activeThemeData = themes.find((t) => t.id === selectedTheme);
+      const analysis = await analyzeEssayDraft(text, activeThemeData?.prompt || '');
+      if (analysis) {
+        setAiAnalysis(analysis);
+        showToast('Análise de estrutura concluída!', 'success');
+      }
+    } catch (err) {
+      if (err instanceof ApiQuotaError) {
+        setUpgradeReason('daily_limit');
+      }
+      showToast(err instanceof Error ? err.message : 'Erro na análise do rascunho.', 'error');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleRunGrammarCheck = async () => {
+    if (text.trim().length <= 15) {
+      showToast('Escreva um trecho maior para revisar a gramática.', 'info');
+      return;
+    }
+    setIsCheckingGrammar(true);
+    try {
+      const data = await checkGrammar(text);
+      setGrammarErrors(data.matches || []);
+      if (data.degraded) {
+        showToast('Revisor gramatical externo indisponível no momento.', 'info');
+      } else if ((data.matches || []).length === 0) {
+        showToast('Nenhum desvio gramatical detectado pelo revisor.', 'success');
+      }
+    } catch {
+      showToast('Erro ao consultar o revisor gramatical.', 'error');
+    } finally {
+      setIsCheckingGrammar(false);
     }
   };
 
@@ -438,59 +464,53 @@ export default function NewEssay() {
       return;
     }
 
+    const isStudent = userProfile.role === 'student';
+    if (isStudent && mode === 'human' && billing.humanCreditsRemaining < 1) {
+      setUpgradeReason('human');
+      return;
+    }
+    if (isStudent && mode === 'ai_instant' && billing.aiCreditsRemaining < 1) {
+      setUpgradeReason('ai');
+      return;
+    }
+
     setSubmittingMode(mode);
     setIsTimerRunning(false);
 
     try {
-      const docRef = await addDoc(collection(db, 'essays'), {
-        studentId: userProfile.uid,
-        studentName: userProfile.name,
-        themeId: theme.id,
-        themeTitle: theme.title,
-        text: text.trim(),
-        status: 'pending',
-        gradingMode: mode,
-        submittedAt: new Date().toISOString(),
-        rewriteOf,
-        timeSpent: timeElapsed,
-      });
-
       if (mode === 'human') {
+        const res = await submitHumanEssay({
+          themeId: theme.id,
+          themeTitle: theme.title,
+          text: text.trim(),
+          rewriteOf,
+          timeSpent: timeElapsed,
+        });
+        setBilling(res.billing);
         clearDraftStorage();
         setStep('success');
         return;
       }
 
-      const evalRes = await evaluateEssay({
-        essayId: docRef.id,
-        modalidade: 'text',
-        text: text.trim(),
+      const evalRes = await submitInstantEssay({
+        themeId: theme.id,
         themeTitle: theme.title,
         themePrompt: theme.prompt,
         motivatingTexts: theme.motivatingTexts || '',
-        mode: 'instant',
+        text: text.trim(),
+        rewriteOf,
+        timeSpent: timeElapsed,
       });
 
-      if (!evalRes.persistedByServer) {
-        const cleanAiAnalysis = JSON.parse(JSON.stringify(evalRes.legacyAnalysis));
-        const cleanGradingResult = JSON.parse(JSON.stringify(evalRes.resultado));
-        await updateDoc(doc(db, 'essays', docRef.id), {
-          status: 'graded',
-          gradedBy: 'ai',
-          scores: evalRes.legacyAnalysis.competencies,
-          totalScore: evalRes.resultado.nota_total,
-          feedback: evalRes.legacyAnalysis.feedback,
-          aiAnalysis: cleanAiAnalysis,
-          gradingResult: cleanGradingResult,
-          gradedAt: new Date().toISOString(),
-        });
-      }
-
+      setBilling(evalRes.billing);
       clearDraftStorage();
       showToast('Correção instantânea concluída!', 'success');
-      navigate(`/student/essay/${docRef.id}`);
+      navigate(`/student/essay/${evalRes.essayId}`);
     } catch (error) {
       console.error('Error submitting essay:', error);
+      if (error instanceof ApiQuotaError) {
+        setUpgradeReason(error.status === 402 ? (mode === 'human' ? 'human' : 'ai') : 'daily_limit');
+      }
       showToast(
         error instanceof Error ? error.message : 'Erro ao enviar redação.',
         'error'
@@ -985,19 +1005,41 @@ export default function NewEssay() {
 
                     {showInspector && (
                       <aside
-                        aria-label="Análise em tempo real"
-                        className="border-t md:border-t-0 md:border-l border-slate-200 bg-slate-50/80 p-4 md:w-72 shrink-0 space-y-5 overflow-y-auto"
+                        aria-label="Assistente de revisão"
+                        className="border-t md:border-t-0 md:border-l border-slate-200 bg-slate-50/80 p-4 md:w-72 shrink-0 space-y-4 overflow-y-auto"
                       >
-                        <div className="flex items-center justify-between gap-2">
+                        <div>
                           <h2 className="font-bold text-slate-900 text-sm">
-                            Análise em Tempo Real
+                            Assistente de Escrita
                           </h2>
-                          {isAnalyzing && (
-                            <Loader2
-                              className="w-3.5 h-3.5 animate-spin text-indigo-600"
-                              aria-label="Analisando estrutura"
-                            />
-                          )}
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Métricas locais gratuitas e revisão sob demanda.
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            fullWidth
+                            loading={isAnalyzing}
+                            disabled={isAnalyzing || submittingMode !== null || text.trim().length <= 60}
+                            iconLeft={<Sparkles className="w-3.5 h-3.5 text-indigo-600" />}
+                            onClick={handleRunDraftAnalysis}
+                          >
+                            {isAnalyzing ? 'Analisando...' : 'Analisar estrutura (IA)'}
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            fullWidth
+                            loading={isCheckingGrammar}
+                            disabled={isCheckingGrammar || submittingMode !== null || text.trim().length <= 15}
+                            iconLeft={<SpellCheck className="w-3.5 h-3.5 text-indigo-600" />}
+                            onClick={handleRunGrammarCheck}
+                          >
+                            {isCheckingGrammar ? 'Verificando...' : 'Revisar gramática'}
+                          </Button>
                         </div>
 
                         {inappropriateLanguage && (
@@ -1006,29 +1048,31 @@ export default function NewEssay() {
                           </Alert>
                         )}
 
-                        <div>
-                          <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">
-                            Estrutura Detectada
-                          </h3>
-                          <div className="space-y-2">
-                            {[
-                              { label: 'Tema', ok: Boolean(aiChecklist?.hasTheme) },
-                              { label: 'Tese', ok: Boolean(aiChecklist?.hasThesis) },
-                              { label: 'Argumentos', ok: Boolean(aiChecklist?.hasArguments) },
-                              { label: 'Intervenção', ok: Boolean(aiChecklist?.hasProposal) },
-                            ].map((row) => (
-                              <div
-                                key={row.label}
-                                className={`flex items-center gap-2 text-sm ${
-                                  row.ok ? 'text-emerald-700 font-semibold' : 'text-slate-500'
-                                }`}
-                              >
-                                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                                <span>{row.label}</span>
-                              </div>
-                            ))}
+                        {aiChecklist && (
+                          <div>
+                            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">
+                              Estrutura Detectada
+                            </h3>
+                            <div className="space-y-2">
+                              {[
+                                { label: 'Tema', ok: Boolean(aiChecklist.hasTheme) },
+                                { label: 'Tese', ok: Boolean(aiChecklist.hasThesis) },
+                                { label: 'Argumentos', ok: Boolean(aiChecklist.hasArguments) },
+                                { label: 'Intervenção', ok: Boolean(aiChecklist.hasProposal) },
+                              ].map((row) => (
+                                <div
+                                  key={row.label}
+                                  className={`flex items-center gap-2 text-sm ${
+                                    row.ok ? 'text-emerald-700 font-semibold' : 'text-slate-500'
+                                  }`}
+                                >
+                                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                  <span>{row.label}</span>
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                        </div>
+                        )}
 
                         {Object.keys(repeatedWords).length > 0 && (
                           <div>
@@ -1080,32 +1124,48 @@ export default function NewEssay() {
                   </div>
 
                   {/* Dual Submit Bar */}
-                  <div className="p-4 border-t border-slate-200/80 bg-slate-50/90 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Button
-                      variant="subtle"
-                      size="lg"
-                      fullWidth
-                      loading={submittingMode === 'ai_instant'}
-                      disabled={submittingMode !== null || !text.trim() || isTranscribing}
-                      iconLeft={<Sparkles className="w-4 h-4" />}
-                      onClick={() => handleSubmitEssay('ai_instant')}
-                    >
-                      {submittingMode === 'ai_instant'
-                        ? 'Avaliando (ENEM 2025)...'
-                        : 'Corrigir Agora com IA'}
-                    </Button>
+                  <div className="p-4 border-t border-slate-200/80 bg-slate-50/90 space-y-3">
+                    {userProfile?.role === 'student' && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 px-1">
+                        <span className="tabular-nums">
+                          Saldo disponível: <strong className="text-indigo-700">{billing.aiCreditsRemaining} IA</strong> ·{' '}
+                          <strong className="text-emerald-700">{billing.humanCreditsRemaining} Professor</strong>
+                        </span>
+                        <Link
+                          to="/planos"
+                          className="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
+                        >
+                          Adquirir créditos (Pix / Cartão)
+                        </Link>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Button
+                        variant="subtle"
+                        size="lg"
+                        fullWidth
+                        loading={submittingMode === 'ai_instant'}
+                        disabled={submittingMode !== null || !text.trim() || isTranscribing}
+                        iconLeft={<Sparkles className="w-4 h-4" />}
+                        onClick={() => handleSubmitEssay('ai_instant')}
+                      >
+                        {submittingMode === 'ai_instant'
+                          ? 'Avaliando (Matriz ENEM)...'
+                          : 'Corrigir Agora com IA'}
+                      </Button>
 
-                    <Button
-                      variant="primary"
-                      size="lg"
-                      fullWidth
-                      loading={submittingMode === 'human'}
-                      disabled={submittingMode !== null || !text.trim() || isTranscribing}
-                      iconLeft={<Send className="w-4 h-4" />}
-                      onClick={() => handleSubmitEssay('human')}
-                    >
-                      {submittingMode === 'human' ? 'Enviando...' : 'Enviar para Corretor'}
-                    </Button>
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        fullWidth
+                        loading={submittingMode === 'human'}
+                        disabled={submittingMode !== null || !text.trim() || isTranscribing}
+                        iconLeft={<Send className="w-4 h-4" />}
+                        onClick={() => handleSubmitEssay('human')}
+                      >
+                        {submittingMode === 'human' ? 'Enviando...' : 'Enviar para Professor'}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1190,6 +1250,13 @@ export default function NewEssay() {
           </div>
         )}
       </PageContainer>
+
+      <UpgradeModal
+        isOpen={upgradeReason !== null}
+        onClose={() => setUpgradeReason(null)}
+        reason={upgradeReason || 'ai'}
+        billing={billing}
+      />
     </div>
   );
 }

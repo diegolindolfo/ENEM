@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { signInWithGoogle } from '../firebase';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
@@ -23,16 +23,25 @@ function GoogleGlyph() {
 export default function Login() {
   const { currentUser, userProfile, loading, authError } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { showToast } = useToast();
   const [signingIn, setSigningIn] = useState(false);
 
+  const rawRedirect = searchParams.get('redirect') || '';
+  const safeRedirect =
+    rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '';
+
   useEffect(() => {
     if (!loading && currentUser && userProfile) {
+      if (safeRedirect) {
+        navigate(safeRedirect, { replace: true });
+        return;
+      }
       if (userProfile.role === 'student') navigate('/student');
       else if (userProfile.role === 'corrector') navigate('/corrector');
       else if (userProfile.role === 'admin') navigate('/admin');
     }
-  }, [currentUser, userProfile, loading, navigate]);
+  }, [currentUser, userProfile, loading, navigate, safeRedirect]);
 
   const handleLogin = async () => {
     setSigningIn(true);

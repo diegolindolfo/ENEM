@@ -1,6 +1,7 @@
 import { auth } from '../firebase';
 import type { EvaluateApiResponse } from '../lib/enem/rubricTypes';
 import type { GrammarMatch, RepertoireSource, Scores } from '../types';
+import { parseApiError } from './billing';
 
 const SESSION_KEY_STORAGE = 'enem_ai_session_gemini_key';
 
@@ -73,8 +74,7 @@ export async function evaluateEssay(params: {
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.error || 'Falha ao avaliar redação.');
+    throw await parseApiError(response, 'Falha ao avaliar redação.');
   }
 
   return response.json();
@@ -109,8 +109,7 @@ export async function verifyRepertoire(
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.error || 'Falha ao verificar repertório.');
+    throw await parseApiError(response, 'Falha ao verificar repertório.');
   }
 
   const data = await response.json();
@@ -129,8 +128,7 @@ export async function generateQuickComment(text: string, issue: string): Promise
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.error || 'Falha ao gerar comentário.');
+    throw await parseApiError(response, 'Falha ao gerar comentário.');
   }
   const data = await response.json();
   return data.comment || '';
@@ -150,8 +148,7 @@ export async function analyzeEssayDraft(
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.error || 'Falha na análise do rascunho.');
+    throw await parseApiError(response, 'Falha na análise do rascunho.');
   }
   return response.json();
 }
@@ -165,8 +162,7 @@ export async function transcribeMedia(base64Data: string, mimeType: string): Pro
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.error || 'Falha ao transcrever arquivo.');
+    throw await parseApiError(response, 'Falha ao transcrever arquivo.');
   }
   const data = await response.json();
   return data.text || '';
@@ -195,18 +191,18 @@ export async function generateRewritePlan(
   themePrompt: string,
   feedback: string,
   scores: Scores,
-  travas: string[] = []
+  travas: string[] = [],
+  essayId?: string
 ): Promise<string> {
   const headers = await getAuthHeaders();
   const response = await fetch('/api/ai/rewrite-plan', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ text, themePrompt, feedback, scores, travas }),
+    body: JSON.stringify({ essayId, text, themePrompt, feedback, scores, travas }),
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.error || 'Falha ao gerar plano de reescrita.');
+    throw await parseApiError(response, 'Falha ao gerar plano de reescrita.');
   }
   const data = await response.json();
   return data.plan || '';
@@ -231,8 +227,7 @@ export function createTutorChat(
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
-        throw new Error(errorData?.error || 'Falha no Tutor IA.');
+        throw await parseApiError(response, 'Falha no Tutor IA.');
       }
       const data = await response.json();
 

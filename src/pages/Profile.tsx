@@ -1,8 +1,13 @@
 import React, { useState, useEffect, useId } from 'react';
+import { Link } from 'react-router-dom';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db, logOut } from '../firebase';
 import { useAuth } from '../AuthContext';
 import { getSessionApiKey, setSessionApiKey } from '../services/ai';
+import { fetchBillingMe, resolveClientBilling } from '../services/billing';
+import { formatBrl, getCatalogItem, getPlanLabel } from '../lib/billing/catalog';
+import { formatDatePtBr, ROLE_META } from '../lib/design/tokens';
+import type { BillingOrderSummary, UserBilling } from '../types';
 import {
   Target,
   BookOpen,
@@ -14,9 +19,11 @@ import {
   ExternalLink,
   Shield,
   Pencil,
+  Sparkles,
+  ArrowRight,
+  Receipt,
 } from 'lucide-react';
 import { useToast } from '../components/Toast';
-import { ROLE_META } from '../lib/design/tokens';
 import { buttonStyles, inputClassName } from '../lib/design/styles';
 import { PageHeader, PageContainer } from '../components/ui/PageHeader';
 import { Card } from '../components/ui/Card';
@@ -37,6 +44,11 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const [billing, setBilling] = useState<UserBilling>(() =>
+    resolveClientBilling(userProfile?.billing)
+  );
+  const [recentOrders, setRecentOrders] = useState<BillingOrderSummary[]>([]);
+
   const canConfigureByok =
     userProfile?.role === 'corrector' || userProfile?.role === 'admin';
   const [customKey, setCustomKey] = useState(() => getSessionApiKey());
@@ -47,7 +59,25 @@ export default function Profile() {
     if (!userProfile) return;
     setDreamCourse(userProfile.dreamCourse || '');
     setGoalScore(userProfile.goalScore || '');
+    setBilling(resolveClientBilling(userProfile.billing));
   }, [userProfile]);
+
+  useEffect(() => {
+    if (!currentUser || userProfile?.role === 'corrector') return;
+    let active = true;
+    fetchBillingMe()
+      .then((res) => {
+        if (!active) return;
+        setBilling(res.billing);
+        setRecentOrders(res.recentOrders);
+      })
+      .catch(() => {
+        // Fallback silencioso para dados do AuthContext
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentUser, userProfile?.role]);
 
   const handleSaveCustomKey = (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,7 +119,7 @@ export default function Profile() {
     <div>
       <PageHeader
         title="Meu Perfil"
-        subtitle="Gerencie suas metas acadêmicas, preferências de sessão e informações da conta."
+        subtitle="Gerencie suas metas acadêmicas, plano, créditos e informações da conta."
       />
 
       <PageContainer>
@@ -129,6 +159,111 @@ export default function Profile() {
           </Card>
 
           <div className="lg:col-span-2 space-y-6">
+            {/* Plan & Credits (Students & Admins) */}
+            {(userProfile?.role === 'student' || userProfile?.role === 'admin') && (
+              <section aria-labelledby="billing-heading">
+                <Card padding="none" className="overflow-hidden">
+                  <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                      <h2 id="billing-heading" className="text-base font-bold text-slate-900">
+                        Meu Plano e Créditos
+                      </h2>
+                    </div>
+                    <Link
+                      to="/planos"
+                      className={buttonStyles({ variant: 'primary', size: 'sm' })}
+                    >
+                      Adquirir créditos
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+
+                  <div className="p-5 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                          Plano atual
+                        </p>
+                        <p className="text-sm font-bold text-slate-900 mt-1">
+                          {getPlanLabel(billing.plan)}
+                        </p>
+                        {billing.passExpiresAt && (
+                          <p className="text-xs text-slate-500 mt-1">
+                            Válido até {formatDatePtBr(billing.passExpiresAt)}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3.5">
+                        <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wider">
+                          Correções IA
+                        </p>
+                        <p className="text-2xl font-black text-indigo-700 tabular-nums mt-0.5">
+                          {billing.aiCreditsRemaining}
+                        </p>
+                        <p className="text-xs text-indigo-900/70">créditos disponíveis</p>
+                      </div>
+
+                      <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-3.5">
+                        <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">
+                          Professor Humano
+                        </p>
+                        <p className="text-2xl font-black text-emerald-700 tabular-nums mt-0.5">
+                          {billing.humanCreditsRemaining}
+                        </p>
+                        <p className="text-xs text-emerald-900/70">créditos disponíveis</p>
+                      </div>
+                    </div>
+
+                    {recentOrders.length > 0 && (
+                      <div className="pt-3 border-t border-slate-100">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+                          <Receipt className="w-3.5 h-3.5" aria-hidden="true" />
+                          Pedidos recentes
+                        </p>
+                        <div className="space-y-2">
+                          {recentOrders.slice(0, 4).map((ord) => {
+                            const item = getCatalogItem(ord.sku);
+                            return (
+                              <div
+                                key={ord.id}
+                                className="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 border border-slate-200/70 rounded-xl px-3.5 py-2"
+                              >
+                                <span className="font-semibold text-slate-800">
+                                  {item?.name || ord.sku} · {formatBrl(ord.amountCents)}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-slate-500">
+                                    {formatDatePtBr(ord.createdAt)}
+                                  </span>
+                                  <Badge
+                                    tone={
+                                      ord.status === 'approved'
+                                        ? 'emerald'
+                                        : ord.status === 'refunded'
+                                        ? 'rose'
+                                        : 'amber'
+                                    }
+                                  >
+                                    {ord.status === 'approved'
+                                      ? 'Aprovado'
+                                      : ord.status === 'refunded'
+                                      ? 'Reembolsado'
+                                      : 'Pendente'}
+                                  </Badge>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              </section>
+            )}
+
             {/* Academic Goals (Students & Admins) */}
             {(userProfile?.role === 'student' || userProfile?.role === 'admin') && (
               <section aria-labelledby="goals-heading">

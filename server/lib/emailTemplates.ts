@@ -32,11 +32,11 @@ export function buildEssayGradedEmail(params: {
   return {
     subject: `Sua redação sobre "${params.themeTitle}" foi corrigida!`,
     html: `
-      <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1f2937; background-color: #f9fafb; border-radius: 16px;">
+      <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px;">
         <h2 style="color: #4f46e5; margin-top: 0;">Olá, ${safeName}!</h2>
         <p style="line-height: 1.6;">Sua redação sobre o tema <strong>"${safeTheme}"</strong> acabou de ser corrigida.</p>
-        <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; text-align: center; margin: 20px 0;">
-          <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; font-weight: 700;">Nota Final</div>
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; text-align: center; margin: 20px 0;">
+          <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; font-weight: 700;">Nota Final</div>
           <div style="font-size: 40px; font-weight: 900; color: #4f46e5; margin-top: 4px;">${safeScore}</div>
         </div>
         <p style="line-height: 1.6;">Acesse a plataforma para conferir o espelho detalhado por competência, anotações no texto e o seu plano de reescrita.</p>
@@ -57,14 +57,59 @@ export function buildNewThemeEmail(params: {
   return {
     subject: `Novo Tema de Redação Disponível: ${params.themeTitle}`,
     html: `
-      <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1f2937; background-color: #f9fafb; border-radius: 16px;">
+      <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px;">
         <h2 style="color: #4f46e5; margin-top: 0;">Novo Tema Disponível!</h2>
         <p style="line-height: 1.6;">Um novo tema de redação acabou de ser liberado na plataforma:</p>
         <div style="background: #ffffff; border-left: 4px solid #4f46e5; padding: 16px; border-radius: 8px; margin: 16px 0;">
-          <strong style="font-size: 17px; color: #111827;">"${safeTheme}"</strong>
+          <strong style="font-size: 17px; color: #0f172a;">"${safeTheme}"</strong>
         </div>
         <p style="line-height: 1.6;">Acesse o Enem AI para ler a proposta completa, consultar os textos motivadores e enviar sua redação.</p>
         <a href="${writeUrl}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Escrever Redação</a>
+      </div>
+    `,
+  };
+}
+
+export function buildPaymentConfirmedEmail(params: {
+  studentName: string;
+  productName: string;
+  amountFormatted: string;
+  aiCreditsAdded: number;
+  humanCreditsAdded: number;
+  appUrl: string;
+}): { subject: string; html: string } {
+  const safeName = escapeHtml(params.studentName || 'Estudante');
+  const safeProduct = escapeHtml(params.productName);
+  const safeAmount = escapeHtml(params.amountFormatted);
+  const safeBaseUrl = (params.appUrl || 'http://localhost:3000').replace(/\/+$/, '');
+  const writeUrl = `${safeBaseUrl}/student/new-essay`;
+
+  const creditLines: string[] = [];
+  if (params.aiCreditsAdded > 0) {
+    creditLines.push(`<strong>+${params.aiCreditsAdded}</strong> correções com IA auditável`);
+  }
+  if (params.humanCreditsAdded > 0) {
+    creditLines.push(
+      `<strong>+${params.humanCreditsAdded}</strong> ${
+        params.humanCreditsAdded === 1
+          ? 'correção com professor de Língua Portuguesa'
+          : 'correções com professor de Língua Portuguesa'
+      }`
+    );
+  }
+
+  return {
+    subject: `Pagamento confirmado: ${params.productName} — Enem AI`,
+    html: `
+      <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px;">
+        <h2 style="color: #4f46e5; margin-top: 0;">Pagamento confirmado, ${safeName}!</h2>
+        <p style="line-height: 1.6;">Recebemos a confirmação da sua compra de <strong>${safeProduct}</strong> (${safeAmount}).</p>
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 18px 0;">
+          <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; font-weight: 700; margin-bottom: 6px;">Saldo liberado na sua conta</div>
+          <p style="margin: 0; font-size: 15px; color: #0f172a; line-height: 1.6;">${creditLines.join(' · ') || 'Acesso atualizado com sucesso.'}</p>
+        </div>
+        <p style="line-height: 1.6;">Seus créditos já estão prontos para uso.</p>
+        <a href="${writeUrl}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Escrever Agora</a>
       </div>
     `,
   };

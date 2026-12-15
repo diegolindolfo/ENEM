@@ -5,4 +5,4 @@ Disallow: /corrector/
 Disallow: /admin/
 Disallow: /api/
 
-Sitemap: https://enemai.com/sitemap.xml
+Sitemap: https://enem-delta.vercel.app/sitemap.xml

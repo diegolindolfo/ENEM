@@ -1,5 +1,7 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { LegalPageLayout } from '../components/ui/LegalPageLayout';
+import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_URL } from '../lib/support';
 
 export default function Privacy() {
   return (
@@ -24,7 +26,12 @@ export default function Privacy() {
             correção;
           </li>
           <li>
-            <strong>Dados de uso:</strong> interações com a plataforma para melhoria do serviço.
+            <strong>Registros de compra:</strong> identificador do pedido, plano adquirido e status
+            de pagamento retornados pelo Mercado Pago (não armazenamos números de cartão de crédito
+            ou senhas bancárias);
+          </li>
+          <li>
+            <strong>Dados de uso e segurança:</strong> registros de consumo de cotas e créditos.
           </li>
         </ul>
       </section>
@@ -34,69 +41,114 @@ export default function Privacy() {
         <p>Seus dados são utilizados para:</p>
         <ul>
           <li>Autenticar seu acesso à plataforma;</li>
-          <li>Processar, corrigir e auditar suas redações na matriz oficial INEP 2025;</li>
-          <li>Gerar análises, espelhos de avaliação e acompanhar sua evolução;</li>
-          <li>Enviar notificações sobre correções e novos temas;</li>
-          <li>Melhorar a qualidade e segurança do serviço.</li>
+          <li>Processar, corrigir e auditar suas redações na matriz oficial INEP;</li>
+          <li>Liberar e conciliar créditos e passes adquiridos via Pix ou Cartão;</li>
+          <li>Enviar notificações sobre correções, compras confirmadas e novos temas;</li>
+          <li>Prevenir abusos, fraudes e garantir a segurança do serviço.</li>
         </ul>
       </section>
 
       <section>
-        <h2>3. Armazenamento</h2>
+        <h2>3. Armazenamento e Operadores de Serviço</h2>
         <p>
-          Seus dados são armazenados no Google Cloud Firestore, seguindo os padrões de segurança do
-          Google Cloud Platform. Rascunhos temporários no editor podem ser salvos localmente no seu
-          navegador para evitar perda acidental de texto.
+          Seus dados ficam armazenados no <strong>Google Cloud Firestore / Firebase</strong>. Para
+          executar os recursos da plataforma, compartilhamos apenas o necessário com:
         </p>
+        <ul>
+          <li>
+            <strong>Google Gemini API:</strong> extração de evidências da redação, transcrição OCR
+            e tutor educacional;
+          </li>
+          <li>
+            <strong>LanguageTool:</strong> revisão ortográfica e gramatical sob demanda no editor;
+          </li>
+          <li>
+            <strong>Mercado Pago:</strong> processamento seguro de pagamentos via Pix e Cartão;
+          </li>
+          <li>
+            <strong>Resend:</strong> envio de e-mails transacionais de confirmação e avisos de
+            correção.
+          </li>
+        </ul>
       </section>
 
       <section>
-        <h2>4. Processamento por IA e Gramática</h2>
+        <h2>4. Crianças e Adolescentes (LGPD Art. 14)</h2>
         <p>
-          As redações enviadas são processadas via servidor pela API Gemini (Google) para extração
-          de evidências segundo os critérios do ENEM, transcrição de manuscritos, checagem de
-          repertório e tutoria educacional. Durante a escrita no editor, trechos de rascunho podem
-          ser verificados pelo serviço de análise gramatical LanguageTool exclusivamente para
-          apontamento ortográfico e gramatical em tempo real. Não vendemos nem utilizamos seus
-          textos para treinar modelos próprios de publicidade.
+          Estudantes menores de 18 anos devem utilizar a Plataforma sob ciência e supervisão de seus
+          pais ou responsáveis legais, inclusive para eventuais contratações de planos pagos.
         </p>
       </section>
 
       <section>
         <h2>5. Compartilhamento</h2>
         <p>
-          Suas redações são visíveis apenas para você, os corretores da plataforma e administradores
-          autorizados. Não vendemos, alugamos ou compartilhamos seus dados pessoais com terceiros
-          para fins de marketing.
+          Suas redações são visíveis apenas para você, o professor corretor e administradores
+          autorizados. Não vendemos, alugamos ou cedemos seus dados pessoais ou textos para fins de
+          marketing de terceiros.
         </p>
       </section>
 
       <section>
         <h2>6. Seus Direitos (LGPD)</h2>
-        <p>De acordo com a Lei Geral de Proteção de Dados, você tem direito a:</p>
+        <p>De acordo com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), você pode:</p>
         <ul>
-          <li>Acessar seus dados pessoais;</li>
-          <li>Corrigir dados incompletos ou desatualizados;</li>
-          <li>Solicitar a exclusão dos seus dados;</li>
-          <li>Revogar o consentimento a qualquer momento;</li>
-          <li>Solicitar a portabilidade dos seus dados.</li>
+          <li>Exportar uma cópia estruturada dos seus dados pessoais e redações em JSON;</li>
+          <li>Corrigir dados incompletos ou desatualizados em seu perfil;</li>
+          <li>Solicitar a exclusão da conta e dos dados associados ou revogar consentimento.</li>
         </ul>
-      </section>
-
-      <section>
-        <h2>7. Cookies e Armazenamento Local</h2>
         <p>
-          A plataforma utiliza armazenamento essencial do navegador para manter sua sessão
-          autenticada e salvar rascunhos de redação. Não utilizamos cookies de rastreamento de
-          terceiros.
+          Você pode exercer esses direitos diretamente em{' '}
+          <Link to="/profile#suporte" className="text-indigo-600 font-semibold hover:underline">
+            Meu Perfil → Privacidade (LGPD) e Suporte
+          </Link>
+          .
         </p>
       </section>
 
       <section>
-        <h2>8. Contato</h2>
+        <h2>7. Armazenamento Local</h2>
         <p>
-          Para exercer seus direitos ou esclarecer dúvidas sobre privacidade, entre em contato pelo
-          email <a href="mailto:contato@enemai.com">contato@enemai.com</a>.
+          Utilizamos armazenamento essencial do navegador para manter sua sessão autenticada e salvar
+          rascunhos locais de redação, sem cookies de rastreamento publicitário de terceiros.
+        </p>
+      </section>
+
+      <section>
+        <h2>8. Contato do Encarregado / Suporte</h2>
+        <p>
+          Para dúvidas sobre privacidade ou pedidos formais via LGPD, utilize o formulário em{' '}
+          <Link to="/profile#suporte" className="text-indigo-600 font-semibold hover:underline">
+            Meu Perfil → Suporte
+          </Link>
+          {SUPPORT_EMAIL && (
+            <>
+              {' '}
+              ou envie e-mail para{' '}
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="text-indigo-600 font-semibold hover:underline"
+              >
+                {SUPPORT_EMAIL}
+              </a>
+            </>
+          )}
+          {SUPPORT_WHATSAPP_URL && (
+            <>
+              {' '}
+              (ou{' '}
+              <a
+                href={SUPPORT_WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-indigo-600 font-semibold hover:underline"
+              >
+                WhatsApp comercial
+              </a>
+              )
+            </>
+          )}
+          .
         </p>
       </section>
     </LegalPageLayout>

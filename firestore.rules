@@ -72,6 +72,8 @@ service cloud.firestore {
              data.active is bool &&
              (!('difficulty' in data) || (data.difficulty is string && data.difficulty.size() <= 50)) &&
              (!('axis' in data) || data.axis == null || (data.axis is string && data.axis.size() <= 100)) &&
+             (!('year' in data) || data.year == null || (data.year is number && data.year >= 1998 && data.year <= 2035)) &&
+             (!('source' in data) || data.source == null || data.source in ['oficial', 'inedito']) &&
              (!('motivatingTexts' in data) || data.motivatingTexts == null || (data.motivatingTexts is string && data.motivatingTexts.size() <= 15000)) &&
              (!('updatedAt' in data) || data.updatedAt is string) &&
              data.createdAt is string;
@@ -223,6 +225,11 @@ service cloud.firestore {
 
     match /rateLimits/{limitId} {
       allow read: if false;
+      allow write: if false;
+    }
+
+    match /supportRequests/{reqId} {
+      allow read: if isAdmin();
       allow write: if false;
     }
   }

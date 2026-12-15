@@ -1,5 +1,5 @@
-import type { GradingResult } from './lib/enem/rubricTypes';
-import type { BillingSku, PlanTier } from './lib/billing/catalog';
+import type { GradingResult } from './lib/enem/rubricTypes.js';
+import type { BillingSku, PlanTier } from './lib/billing/catalog.js';
 
 export type UserRole = 'student' | 'corrector' | 'admin';
 
@@ -46,6 +46,8 @@ export interface Theme {
   prompt: string;
   motivatingTexts?: string;
   axis?: string;
+  year?: number;
+  source?: 'oficial' | 'inedito';
   active: boolean;
   difficulty?: string;
   createdAt: string;

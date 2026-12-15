@@ -13,13 +13,30 @@ import {
   ChevronRight,
   User,
 } from 'lucide-react';
-import { ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
+import { ESSAY_STATUS_META, formatDatePtBr, type BadgeTone } from '../../lib/design/tokens';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { SearchInput } from '../../components/ui/FormField';
 import { EmptyState, LoadingState } from '../../components/ui/States';
+
+const SLA_HOURS = 48;
+
+function getSlaMeta(submittedAt?: string): { label: string; tone: BadgeTone } {
+  if (!submittedAt) return { label: 'SLA 48h', tone: 'slate' };
+  const submittedMs = new Date(submittedAt).getTime();
+  if (Number.isNaN(submittedMs)) return { label: 'SLA 48h', tone: 'slate' };
+  const deadlineMs = submittedMs + SLA_HOURS * 60 * 60 * 1000;
+  const remainingHours = Math.round((deadlineMs - Date.now()) / (60 * 60 * 1000));
+  if (remainingHours < 0) {
+    return { label: `SLA estourado (+${Math.abs(remainingHours)}h)`, tone: 'rose' };
+  }
+  if (remainingHours <= 12) {
+    return { label: `Urgente · ${remainingHours}h restantes`, tone: 'amber' };
+  }
+  return { label: `SLA: ${remainingHours}h restantes`, tone: 'emerald' };
+}
 
 type QueueFilter = 'all' | 'pending' | 'grading' | 'review_requested';
 
@@ -196,6 +213,7 @@ export default function CorrectorDashboard() {
               {filteredQueue.map((essay) => {
                 const statusMeta =
                   ESSAY_STATUS_META[essay.status as EssayStatus] || ESSAY_STATUS_META.pending;
+                const slaMeta = getSlaMeta(essay.submittedAt);
                 return (
                   <Link
                     key={essay.id}
@@ -215,9 +233,12 @@ export default function CorrectorDashboard() {
                           <h3 className="text-sm sm:text-base font-semibold text-slate-900 truncate group-hover:text-indigo-700 transition-colors">
                             {essay.themeTitle || 'Redação sem tema'}
                           </h3>
-                          <Badge tone={statusMeta.badgeTone} dot>
-                            {statusMeta.label}
-                          </Badge>
+                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <Badge tone={slaMeta.tone}>{slaMeta.label}</Badge>
+                            <Badge tone={statusMeta.badgeTone} dot>
+                              {statusMeta.label}
+                            </Badge>
+                          </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">

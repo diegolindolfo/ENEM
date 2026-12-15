@@ -194,6 +194,15 @@ export interface FulfillResult {
   humanAdded: number;
 }
 
+export interface AdminGrantInput {
+  uid: string;
+  adminUid: string;
+  aiCreditsDelta?: number;
+  humanCreditsDelta?: number;
+  activateSku?: BillingSku;
+  reason: string;
+}
+
 export interface EntitlementStore {
   getBilling(uid: string): Promise<UserBilling>;
   getRecentOrders(uid: string, limit?: number): Promise<BillingOrderSummary[]>;
@@ -224,6 +233,7 @@ export interface EntitlementStore {
     rawAmountCents: number;
   }): Promise<FulfillResult>;
   handleRefundedPayment(params: { paymentId: string; orderId?: string }): Promise<void>;
+  adminGrantCredits(input: AdminGrantInput): Promise<UserBilling>;
 }
 
 function todayKeyUtc(now = new Date()): string {
@@ -459,6 +469,34 @@ export class InMemoryEntitlementStore implements EntitlementStore {
       );
     }
     this.users.set(tx.uid, next);
+  }
+
+  async adminGrantCredits(input: AdminGrantInput): Promise<UserBilling> {
+    const now = new Date();
+    const current = normalizeBillingState(this.users.get(input.uid), now);
+    let next: UserBilling = { ...current };
+
+    if (input.activateSku) {
+      const granted = applySkuGrant(next, input.activateSku, now);
+      next = granted.next;
+    }
+
+    if (typeof input.aiCreditsDelta === 'number' && Number.isFinite(input.aiCreditsDelta)) {
+      next.aiCreditsRemaining = Math.max(
+        0,
+        next.aiCreditsRemaining + Math.trunc(input.aiCreditsDelta)
+      );
+    }
+    if (typeof input.humanCreditsDelta === 'number' && Number.isFinite(input.humanCreditsDelta)) {
+      next.humanCreditsRemaining = Math.max(
+        0,
+        next.humanCreditsRemaining + Math.trunc(input.humanCreditsDelta)
+      );
+    }
+
+    next.updatedAt = now.toISOString();
+    this.users.set(input.uid, next);
+    return next;
   }
 }
 
@@ -802,6 +840,53 @@ export class FirestoreEntitlementStore implements EntitlementStore {
         { status: 'refunded' },
         { merge: true }
       );
+    });
+  }
+
+  async adminGrantCredits(input: AdminGrantInput): Promise<UserBilling> {
+    const userRef = this.db.collection('users').doc(input.uid);
+    const ledgerRef = this.db.collection('creditLedger').doc(`grant_${randomUUID()}`);
+
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(userRef);
+      if (!snap.exists) {
+        throw new EntitlementError(404, 'ORDER_NOT_FOUND', 'Usuário não encontrado.');
+      }
+
+      const data = snap.data() as { billing?: UserBilling } | undefined;
+      const now = new Date();
+      let next = normalizeBillingState(data?.billing, now);
+
+      if (input.activateSku) {
+        next = applySkuGrant(next, input.activateSku, now).next;
+      }
+      if (typeof input.aiCreditsDelta === 'number' && Number.isFinite(input.aiCreditsDelta)) {
+        next.aiCreditsRemaining = Math.max(
+          0,
+          next.aiCreditsRemaining + Math.trunc(input.aiCreditsDelta)
+        );
+      }
+      if (typeof input.humanCreditsDelta === 'number' && Number.isFinite(input.humanCreditsDelta)) {
+        next.humanCreditsRemaining = Math.max(
+          0,
+          next.humanCreditsRemaining + Math.trunc(input.humanCreditsDelta)
+        );
+      }
+
+      next.updatedAt = now.toISOString();
+      tx.set(userRef, { billing: next }, { merge: true });
+      tx.set(ledgerRef, {
+        type: 'admin_grant',
+        uid: input.uid,
+        adminUid: input.adminUid,
+        aiCreditsDelta: Math.trunc(input.aiCreditsDelta || 0),
+        humanCreditsDelta: Math.trunc(input.humanCreditsDelta || 0),
+        activateSku: input.activateSku || null,
+        reason: input.reason,
+        createdAt: now.toISOString(),
+      });
+
+      return next;
     });
   }
 }

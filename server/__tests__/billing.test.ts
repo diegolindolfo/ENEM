@@ -24,6 +24,22 @@ function makeBillingTestApp(options: {
   shouldAiFail?: boolean;
   webhookSecret?: string;
   mailShouldSucceed?: boolean;
+  adminEmails?: string[];
+  mailRejects?: boolean;
+  adminOverview?: {
+    approvedRevenueCents: number;
+    approvedOrdersCount: number;
+    pendingOrdersCount: number;
+    refundedOrdersCount: number;
+    pendingHumanQueueCount: number;
+    revenueBySku: Record<string, { count: number; revenueCents: number }>;
+    aiUsage: {
+      totalCalls: number;
+      totalTokens: number;
+      estimatedCostUsd: number;
+      estimatedCostBrl: number;
+    };
+  };
 } = {}) {
   const store = new InMemoryEntitlementStore(
     options.initialUsers ?? {
@@ -32,6 +48,7 @@ function makeBillingTestApp(options: {
     }
   );
   const savedEssays = new Map<string, Record<string, unknown>>();
+  const savedSupportRequests = new Map<string, Record<string, unknown>>();
   const sendMailSpy = vi.fn(async () => ({ messageId: 'mail-1' }));
 
   const webhookSecret = options.webhookSecret ?? 'mp-test-secret';
@@ -148,6 +165,12 @@ function makeBillingTestApp(options: {
       saveEssay: async (id, data) => {
         savedEssays.set(id, data);
       },
+      sendMail: options.mailRejects
+        ? vi.fn(async () => {
+            throw new Error('SMTP_DOWN');
+          })
+        : sendMailSpy,
+      getAdminEmails: () => options.adminEmails ?? [],
       getAiClient: () =>
         ({
           models: { generateContent: generateContentMock },
@@ -156,7 +179,19 @@ function makeBillingTestApp(options: {
     billingDeps: {
       getStore: () => store,
       getPaymentProvider: () => mockProvider,
-      sendMail: sendMailSpy,
+      sendMail: options.mailRejects
+        ? vi.fn(async () => {
+            throw new Error('SMTP_DOWN');
+          })
+        : sendMailSpy,
+      getAdminEmails: () => options.adminEmails ?? [],
+      enableRateLimit: false,
+      saveSupportRequest: async (id, data) => {
+        savedSupportRequests.set(id, data);
+      },
+      ...(options.adminOverview
+        ? { getAdminOverview: async () => options.adminOverview! }
+        : {}),
       getStudentProfile: async (uid) => ({
         name: uid === 'u-student' ? 'Maria Estudante' : 'Outro Aluno',
         email: uid === 'u-student' ? 'aluno@example.com' : 'outro@example.com',
@@ -177,6 +212,7 @@ function makeBillingTestApp(options: {
     app,
     store,
     savedEssays,
+    savedSupportRequests,
     sendMailSpy,
     generateContentMock,
     webhookSecret,
@@ -478,5 +514,175 @@ describe('Billing, Entitlements, Mercado Pago Webhook & Resend Email', () => {
         themeTitle: 'Tema',
       });
     expect(emailRes.status).toBe(503);
+  });
+
+  it('POST /api/essays/submit-human envia alerta por e-mail ao professor sem bloquear resposta se o envio falhar', async () => {
+    const okApp = makeBillingTestApp({
+      initialUsers: { 'u-student': { aiCreditsRemaining: 2, humanCreditsRemaining: 2 } },
+      adminEmails: ['prof@example.com', 'admin2@example.com'],
+    });
+
+    const res = await request(okApp.app)
+      .post('/api/essays/submit-human')
+      .set('Authorization', 'Bearer token-student')
+      .send({
+        themeId: 't1',
+        themeTitle: 'Desafios da educação',
+        text: 'Minha redação completa com introdução, desenvolvimento e conclusão.',
+      });
+
+    expect(res.status).toBe(201);
+    expect(okApp.sendMailSpy).toHaveBeenCalledTimes(1);
+    const mailCall = (
+      okApp.sendMailSpy.mock.calls as unknown as Array<
+        [{ to: string; bcc?: string[]; subject: string; html: string }]
+      >
+    )[0]?.[0];
+    expect(mailCall.to).toBe('prof@example.com');
+    expect(mailCall.bcc).toEqual(['admin2@example.com']);
+    expect(mailCall.subject).toContain('Desafios da educação');
+    expect(mailCall.html).toContain(`/corrector/grade/${res.body.essayId}`);
+
+    const failingMailApp = makeBillingTestApp({
+      initialUsers: { 'u-student': { aiCreditsRemaining: 2, humanCreditsRemaining: 1 } },
+      adminEmails: ['prof@example.com'],
+      mailRejects: true,
+    });
+
+    const resWhenMailFails = await request(failingMailApp.app)
+      .post('/api/essays/submit-human')
+      .set('Authorization', 'Bearer token-student')
+      .send({
+        themeId: 't1',
+        themeTitle: 'Desafios da educação',
+        text: 'Texto dissertativo argumentativo completo para correção humana.',
+      });
+
+    expect(resWhenMailFails.status).toBe(201);
+    expect(resWhenMailFails.body.billing.humanCreditsRemaining).toBe(0);
+  });
+
+  it('GET /api/billing/admin/overview exige role admin (403 para aluno, 200 para admin)', async () => {
+    const { app } = makeBillingTestApp({
+      adminOverview: {
+        approvedRevenueCents: 12980,
+        approvedOrdersCount: 2,
+        pendingOrdersCount: 1,
+        refundedOrdersCount: 0,
+        pendingHumanQueueCount: 3,
+        revenueBySku: {
+          pack_human_5: { count: 1, revenueCents: 7990 },
+          pass_ai_30d: { count: 1, revenueCents: 4990 },
+        },
+        aiUsage: {
+          totalCalls: 14,
+          totalTokens: 28000,
+          estimatedCostUsd: 0.042,
+          estimatedCostBrl: 0.24,
+        },
+      },
+    });
+
+    const forbiddenRes = await request(app)
+      .get('/api/billing/admin/overview')
+      .set('Authorization', 'Bearer token-student');
+    expect(forbiddenRes.status).toBe(403);
+
+    const adminRes = await request(app)
+      .get('/api/billing/admin/overview')
+      .set('Authorization', 'Bearer token-admin');
+    expect(adminRes.status).toBe(200);
+    expect(adminRes.body.approvedRevenueCents).toBe(12980);
+    expect(adminRes.body.pendingHumanQueueCount).toBe(3);
+    expect(adminRes.body.aiUsage.totalCalls).toBe(14);
+  });
+
+  it('POST /api/billing/admin/grant restringe a admin (403), valida entrada (400) e concede créditos/passe (200)', async () => {
+    const { app, store } = makeBillingTestApp({
+      initialUsers: { 'u-student': { aiCreditsRemaining: 2, humanCreditsRemaining: 1 } },
+    });
+
+    const forbidden = await request(app)
+      .post('/api/billing/admin/grant')
+      .set('Authorization', 'Bearer token-student')
+      .send({ uid: 'u-student', humanCreditsDelta: 2, reason: 'Cortesia aluno' });
+    expect(forbidden.status).toBe(403);
+
+    const badPayload = await request(app)
+      .post('/api/billing/admin/grant')
+      .set('Authorization', 'Bearer token-admin')
+      .send({ uid: 'u-student', reason: 'ab' });
+    expect(badPayload.status).toBe(400);
+
+    const ok = await request(app)
+      .post('/api/billing/admin/grant')
+      .set('Authorization', 'Bearer token-admin')
+      .send({
+        uid: 'u-student',
+        aiCreditsDelta: 5,
+        humanCreditsDelta: 3,
+        activateSku: 'pass_ai_30d',
+        reason: 'Cortesia para aluno bolsista',
+      });
+    expect(ok.status).toBe(200);
+    expect(ok.body.billing.plan).toBe('ai_30d');
+    expect(ok.body.billing.aiCreditsRemaining).toBe(37);
+    expect(ok.body.billing.humanCreditsRemaining).toBe(4);
+    expect((await store.getBilling('u-student')).humanCreditsRemaining).toBe(4);
+  });
+
+  it('GET /api/billing/export-data retorna snapshot completo dos dados do aluno (LGPD)', async () => {
+    const { app } = makeBillingTestApp({
+      initialUsers: { 'u-student': { aiCreditsRemaining: 4, humanCreditsRemaining: 1 } },
+    });
+
+    const res = await request(app)
+      .get('/api/billing/export-data')
+      .set('Authorization', 'Bearer token-student');
+
+    expect(res.status).toBe(200);
+    expect(res.body.uid).toBe('u-student');
+    expect(res.body.exportedAt).toEqual(expect.any(String));
+    expect(res.body.billing.aiCreditsRemaining).toBe(4);
+    expect(res.body.billing.humanCreditsRemaining).toBe(1);
+    expect(Array.isArray(res.body.recentOrders)).toBe(true);
+    expect(Array.isArray(res.body.essays)).toBe(true);
+    expect(Array.isArray(res.body.corrections)).toBe(true);
+  });
+
+  it('POST /api/billing/support-request valida entrada (400), registra solicitação (201) e notifica administradores', async () => {
+    const { app, savedSupportRequests, sendMailSpy } = makeBillingTestApp({
+      adminEmails: ['prof@example.com'],
+    });
+
+    const invalid = await request(app)
+      .post('/api/billing/support-request')
+      .set('Authorization', 'Bearer token-student')
+      .send({ category: 'reembolso', message: 'curta' });
+    expect(invalid.status).toBe(400);
+    expect(savedSupportRequests.size).toBe(0);
+
+    const valid = await request(app)
+      .post('/api/billing/support-request')
+      .set('Authorization', 'Bearer token-student')
+      .send({
+        category: 'reembolso',
+        message: 'Gostaria de solicitar cancelamento dentro dos 7 dias do CDC Art. 49.',
+      });
+
+    expect(valid.status).toBe(201);
+    expect(valid.body.received).toBe(true);
+    expect(valid.body.ticketId).toMatch(/^sup_/);
+    expect(savedSupportRequests.size).toBe(1);
+    const savedTicket = savedSupportRequests.get(valid.body.ticketId);
+    expect(savedTicket?.category).toBe('reembolso');
+    expect(savedTicket?.uid).toBe('u-student');
+    expect(sendMailSpy).toHaveBeenCalledTimes(1);
+    const mailCall = (
+      sendMailSpy.mock.calls as unknown as Array<[{ to: string; subject: string; html: string }]>
+    )[0]?.[0];
+    expect(mailCall.to).toBe('prof@example.com');
+    expect(mailCall.subject).toContain('reembolso');
+    expect(mailCall.html).toContain(valid.body.ticketId);
   });
 });

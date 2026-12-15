@@ -44,13 +44,14 @@ import {
 import { useToast } from '../../components/Toast';
 import { PdfPreview } from '../../components/PdfPreview';
 import { UpgradeModal } from '../../components/UpgradeModal';
-import { buttonStyles, selectClassName } from '../../lib/design/styles';
+import { buttonStyles } from '../../lib/design/styles';
+import { THEME_AXES, DIFFICULTY_META } from '../../lib/design/tokens';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Alert, EmptyState, LoadingState } from '../../components/ui/States';
-import { Field } from '../../components/ui/FormField';
+import { SearchInput } from '../../components/ui/FormField';
 
 const MAX_ESSAY_CHARS = 15000;
 
@@ -68,6 +69,8 @@ export default function NewEssay() {
   const [themes, setThemes] = useState<Theme[]>([]);
   const [themesLoading, setThemesLoading] = useState(true);
   const [selectedTheme, setSelectedTheme] = useState(initialThemeId);
+  const [themeSearch, setThemeSearch] = useState('');
+  const [themeAxisFilter, setThemeAxisFilter] = useState('Todos');
   const [text, setText] = useState('');
   const [submittingMode, setSubmittingMode] = useState<'human' | 'ai_instant' | null>(null);
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -660,45 +663,144 @@ export default function NewEssay() {
 
       <PageContainer wide={step === 'write'} className="flex-1 flex flex-col">
         {/* STEP 1: SELECT THEME */}
-        {step === 'select' && (
-          <div className="max-w-2xl mx-auto w-full space-y-6">
-            <Card padding="lg" className="space-y-4">
-              <Field
-                label="Qual tema você quer treinar hoje?"
-                htmlFor={themeSelectId}
-                hint="Escolha uma proposta oficial ativa com textos motivadores para detecção de cópia."
-              >
-                {themesLoading ? (
-                  <LoadingState label="Carregando temas disponíveis..." className="py-6" />
-                ) : (
-                  <select
-                    id={themeSelectId}
-                    value={selectedTheme}
-                    onChange={(e) => setSelectedTheme(e.target.value)}
-                    className={`${selectClassName} py-3`}
-                  >
-                    <option value="">Selecione um tema...</option>
-                    {themes.map((theme) => (
-                      <option key={theme.id} value={theme.id}>
-                        {theme.title}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
+        {step === 'select' && (() => {
+          const availableAxes = ['Todos', ...Array.from(new Set([...THEME_AXES, ...themes.map((t) => t.axis).filter(Boolean) as string[]]))];
+          const normalizedQuery = themeSearch.trim().toLowerCase();
+          const sortedThemes = [...themes].sort((a, b) => {
+            const yearDiff = (b.year || 0) - (a.year || 0);
+            if (yearDiff !== 0) return yearDiff;
+            return (a.title || '').localeCompare(b.title || '', 'pt-BR');
+          });
+          const filteredThemes = sortedThemes.filter((t) => {
+            const matchesAxis = themeAxisFilter === 'Todos' || (t.axis || 'Outros') === themeAxisFilter;
+            const matchesSearch =
+              !normalizedQuery ||
+              (t.title || '').toLowerCase().includes(normalizedQuery) ||
+              (t.axis || '').toLowerCase().includes(normalizedQuery) ||
+              String(t.year || '').includes(normalizedQuery);
+            return matchesAxis && matchesSearch;
+          });
 
-              <Button
-                variant="primary"
-                size="lg"
-                fullWidth
-                disabled={!selectedTheme || themesLoading}
-                onClick={() => setStep('prep')}
-              >
-                Avançar para Preparação
-              </Button>
-            </Card>
-          </div>
-        )}
+          return (
+            <div className="max-w-3xl mx-auto w-full space-y-5">
+              <Card padding="lg" className="space-y-4">
+                <div className="space-y-1">
+                  <h2
+                    id={themeSelectId}
+                    className="block text-sm font-semibold text-slate-900"
+                  >
+                    Qual tema você quer treinar hoje?
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Escolha uma proposta ativa com textos motivadores e detecção automática de cópia.
+                  </p>
+                </div>
+
+                {themesLoading ? (
+                  <LoadingState label="Carregando temas disponíveis..." className="py-8" />
+                ) : (
+                  <>
+                    <SearchInput
+                      value={themeSearch}
+                      onChange={setThemeSearch}
+                      placeholder="Buscar por tema, palavra-chave ou ano (ex: 2024, saúde)..."
+                      ariaLabel="Buscar tema de redação"
+                    />
+
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                      {availableAxes.map((ax) => {
+                        const active = themeAxisFilter === ax;
+                        return (
+                          <button
+                            key={ax}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setThemeAxisFilter(ax)}
+                            className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                              active
+                                ? 'bg-indigo-600 text-white'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                            }`}
+                          >
+                            {ax}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {filteredThemes.length === 0 ? (
+                      <EmptyState
+                        icon={<BookOpen className="w-5 h-5" />}
+                        title="Nenhum tema encontrado"
+                        description="Limpe o filtro de eixo ou altere o termo buscado."
+                      />
+                    ) : (
+                      <div className="space-y-2.5 max-h-[26rem] overflow-y-auto pr-1">
+                        {filteredThemes.map((theme) => {
+                          const isSelected = selectedTheme === theme.id;
+                          const diffMeta = DIFFICULTY_META[theme.difficulty || 'Média'] || {
+                            label: theme.difficulty || 'Média',
+                            tone: 'slate' as const,
+                          };
+                          return (
+                            <button
+                              key={theme.id}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => setSelectedTheme(theme.id)}
+                              className={`w-full text-left rounded-xl border p-3.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                                isSelected
+                                  ? 'border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-100'
+                                  : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/60'
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                  <p className="text-sm font-bold text-slate-900 leading-snug">
+                                    {theme.title}
+                                  </p>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    {theme.axis && <Badge tone="indigo">{theme.axis}</Badge>}
+                                    {theme.source === 'oficial' && theme.year ? (
+                                      <Badge tone="emerald">ENEM {theme.year}</Badge>
+                                    ) : theme.source === 'inedito' ? (
+                                      <Badge tone="sky">Inédito {theme.year || '2026'}</Badge>
+                                    ) : null}
+                                    <Badge tone={diffMeta.tone}>{diffMeta.label}</Badge>
+                                  </div>
+                                </div>
+                                <span
+                                  aria-hidden="true"
+                                  className={`mt-1 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                                    isSelected
+                                      ? 'bg-indigo-600 border-indigo-600 text-white'
+                                      : 'border-slate-300 bg-white'
+                                  }`}
+                                >
+                                  {isSelected && <Check className="w-3 h-3" />}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  disabled={!selectedTheme || themesLoading}
+                  onClick={() => setStep('prep')}
+                >
+                  Avançar para Preparação
+                </Button>
+              </Card>
+            </div>
+          );
+        })()}
 
         {/* STEP 2: PREPARATION */}
         {step === 'prep' && themesLoading && <LoadingState label="Carregando tema selecionado..." />}

@@ -178,3 +178,79 @@ export async function submitInstantEssay(params: {
   }
   return response.json();
 }
+
+export interface AdminBillingOverview {
+  approvedRevenueCents: number;
+  approvedOrdersCount: number;
+  pendingOrdersCount: number;
+  refundedOrdersCount: number;
+  pendingHumanQueueCount: number;
+  revenueBySku: Record<string, { count: number; revenueCents: number }>;
+  aiUsage: {
+    totalCalls: number;
+    totalTokens: number;
+    estimatedCostUsd: number;
+    estimatedCostBrl: number;
+  };
+}
+
+export async function fetchAdminBillingOverview(): Promise<AdminBillingOverview> {
+  const headers = await getBearerHeaders();
+  const response = await fetch('/api/billing/admin/overview', {
+    method: 'GET',
+    headers,
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, 'Não foi possível carregar métricas financeiras.');
+  }
+  return response.json();
+}
+
+export async function adminGrantCredits(params: {
+  uid: string;
+  aiCreditsDelta?: number;
+  humanCreditsDelta?: number;
+  activateSku?: BillingSku;
+  reason: string;
+}): Promise<{ billing: UserBilling }> {
+  const headers = await getBearerHeaders();
+  const response = await fetch('/api/billing/admin/grant', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(params),
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, 'Não foi possível conceder os créditos.');
+  }
+  return response.json();
+}
+
+export async function exportMyAccountData(): Promise<Record<string, unknown>> {
+  const headers = await getBearerHeaders();
+  const response = await fetch('/api/billing/export-data', {
+    method: 'GET',
+    headers,
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, 'Não foi possível exportar seus dados.');
+  }
+  return response.json();
+}
+
+export type SupportCategory = 'suporte' | 'reembolso' | 'exclusao_conta' | 'duvida_correcao';
+
+export async function submitSupportRequest(params: {
+  category: SupportCategory;
+  message: string;
+}): Promise<{ ticketId: string; received: boolean }> {
+  const headers = await getBearerHeaders();
+  const response = await fetch('/api/billing/support-request', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(params),
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, 'Não foi possível enviar sua solicitação.');
+  }
+  return response.json();
+}

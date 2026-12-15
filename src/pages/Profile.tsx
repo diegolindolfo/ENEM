@@ -4,7 +4,14 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { db, logOut } from '../firebase';
 import { useAuth } from '../AuthContext';
 import { getSessionApiKey, setSessionApiKey } from '../services/ai';
-import { fetchBillingMe, resolveClientBilling } from '../services/billing';
+import {
+  exportMyAccountData,
+  fetchBillingMe,
+  resolveClientBilling,
+  submitSupportRequest,
+  type SupportCategory,
+} from '../services/billing';
+import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_URL } from '../lib/support';
 import { formatBrl, getCatalogItem, getPlanLabel } from '../lib/billing/catalog';
 import { formatDatePtBr, ROLE_META } from '../lib/design/tokens';
 import type { BillingOrderSummary, UserBilling } from '../types';
@@ -22,9 +29,11 @@ import {
   Sparkles,
   ArrowRight,
   Receipt,
+  Download,
+  LifeBuoy,
 } from 'lucide-react';
 import { useToast } from '../components/Toast';
-import { buttonStyles, inputClassName } from '../lib/design/styles';
+import { buttonStyles, inputClassName, selectClassName, textareaClassName } from '../lib/design/styles';
 import { PageHeader, PageContainer } from '../components/ui/PageHeader';
 import { Card } from '../components/ui/Card';
 import { Avatar } from '../components/ui/Avatar';
@@ -38,6 +47,8 @@ export default function Profile() {
   const courseInputId = useId();
   const scoreInputId = useId();
   const byokInputId = useId();
+  const supportCategoryId = useId();
+  const supportMessageId = useId();
 
   const [dreamCourse, setDreamCourse] = useState('');
   const [goalScore, setGoalScore] = useState('');
@@ -48,6 +59,10 @@ export default function Profile() {
     resolveClientBilling(userProfile?.billing)
   );
   const [recentOrders, setRecentOrders] = useState<BillingOrderSummary[]>([]);
+  const [exportingData, setExportingData] = useState(false);
+  const [supportCategory, setSupportCategory] = useState<SupportCategory>('suporte');
+  const [supportMessage, setSupportMessage] = useState('');
+  const [sendingSupport, setSendingSupport] = useState(false);
 
   const canConfigureByok =
     userProfile?.role === 'corrector' || userProfile?.role === 'admin';
@@ -110,6 +125,58 @@ export default function Profile() {
       showToast('Erro ao salvar perfil.', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleExportData = async () => {
+    setExportingData(true);
+    try {
+      const payload = await exportMyAccountData();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: 'application/json;charset=utf-8',
+      });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'enem-ai-meus-dados.json';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      showToast('Seus dados foram exportados em JSON (LGPD).', 'success');
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Não foi possível exportar seus dados.';
+      showToast(message, 'error');
+    } finally {
+      setExportingData(false);
+    }
+  };
+
+  const handleSendSupport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = supportMessage.trim();
+    if (trimmed.length < 10) {
+      showToast('Descreva sua solicitação com pelo menos 10 caracteres.', 'error');
+      return;
+    }
+    setSendingSupport(true);
+    try {
+      const res = await submitSupportRequest({
+        category: supportCategory,
+        message: trimmed,
+      });
+      setSupportMessage('');
+      showToast(
+        `Solicitação registrada (#${res.ticketId.slice(0, 8)}). Responderemos em breve.`,
+        'success'
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Não foi possível enviar sua solicitação.';
+      showToast(message, 'error');
+    } finally {
+      setSendingSupport(false);
     }
   };
 
@@ -505,6 +572,124 @@ export default function Profile() {
                     </dd>
                   </div>
                 </dl>
+              </Card>
+            </section>
+
+            {/* Privacidade (LGPD), Exportação e Suporte */}
+            <section id="suporte" aria-labelledby="support-heading" className="scroll-mt-24">
+              <div className="flex items-center gap-2 mb-3">
+                <LifeBuoy className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                <h2
+                  id="support-heading"
+                  className="text-sm font-semibold uppercase tracking-wider text-slate-500"
+                >
+                  Privacidade (LGPD) & Suporte
+                </h2>
+              </div>
+
+              <Card padding="md" className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-100">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">
+                      Exportar meus dados (LGPD)
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1 max-w-xl">
+                      Baixe um arquivo JSON com seu perfil, redações enviadas, histórico de pedidos e
+                      movimentações de créditos vinculados à sua conta.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={handleExportData}
+                    disabled={exportingData}
+                    className="shrink-0"
+                  >
+                    <Download className="w-4 h-4" aria-hidden="true" />
+                    {exportingData ? 'Exportando...' : 'Baixar meus dados (JSON)'}
+                  </Button>
+                </div>
+
+                {(SUPPORT_EMAIL || SUPPORT_WHATSAPP_URL) && (
+                  <div className="flex flex-wrap items-center gap-3 pb-5 border-b border-slate-100">
+                    <span className="text-xs font-medium text-slate-500">Canais diretos:</span>
+                    {SUPPORT_EMAIL && (
+                      <a
+                        href={`mailto:${SUPPORT_EMAIL}`}
+                        className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+                      >
+                        {SUPPORT_EMAIL}
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                    {SUPPORT_WHATSAPP_URL && (
+                      <a
+                        href={SUPPORT_WHATSAPP_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+                      >
+                        Atendimento via WhatsApp
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                <form onSubmit={handleSendSupport} className="space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">
+                      Abrir solicitação de suporte, reembolso (CDC Art. 49) ou exclusão
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Pedidos enviados por aqui são registrados com protocolo e encaminhados ao
+                      responsável pela plataforma.
+                    </p>
+                  </div>
+
+                  <Field label="Assunto" htmlFor={supportCategoryId}>
+                    <select
+                      id={supportCategoryId}
+                      value={supportCategory}
+                      onChange={(e) => setSupportCategory(e.target.value as SupportCategory)}
+                      className={selectClassName}
+                    >
+                      <option value="suporte">Suporte técnico / Conta</option>
+                      <option value="duvida_correcao">Dúvida sobre correção ou prazo (48h)</option>
+                      <option value="reembolso">Direito de arrependimento / Reembolso (7 dias)</option>
+                      <option value="exclusao_conta">Exclusão de conta e dados (LGPD)</option>
+                    </select>
+                  </Field>
+
+                  <Field
+                    label="Detalhes da solicitação"
+                    htmlFor={supportMessageId}
+                    hint="Informe o máximo de contexto possível (ex.: data da compra ou ID da redação). Mínimo de 10 caracteres."
+                  >
+                    <textarea
+                      id={supportMessageId}
+                      rows={4}
+                      minLength={10}
+                      maxLength={2000}
+                      required
+                      value={supportMessage}
+                      onChange={(e) => setSupportMessage(e.target.value)}
+                      placeholder="Descreva sua dúvida ou solicitação..."
+                      className={`${textareaClassName} resize-y`}
+                    />
+                  </Field>
+
+                  <div className="flex justify-end">
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      disabled={sendingSupport || supportMessage.trim().length < 10}
+                    >
+                      <LifeBuoy className="w-4 h-4" aria-hidden="true" />
+                      {sendingSupport ? 'Enviando...' : 'Enviar solicitação'}
+                    </Button>
+                  </div>
+                </form>
               </Card>
             </section>
           </div>

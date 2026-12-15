@@ -33,6 +33,15 @@ import { Button } from '../../components/ui/Button';
 import { SearchInput, Field } from '../../components/ui/FormField';
 import { EmptyState, LoadingState } from '../../components/ui/States';
 
+function normalizeThemeTitle(value: string): string {
+  return (value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export default function AdminThemes() {
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -42,6 +51,8 @@ export default function AdminThemes() {
   const motivatorsId = useId();
   const axisId = useId();
   const difficultyId = useId();
+  const yearId = useId();
+  const sourceId = useId();
 
   const [themes, setThemes] = useState<Theme[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +71,8 @@ export default function AdminThemes() {
     motivatingTexts: '',
     axis: THEME_AXES[5] as string,
     difficulty: 'Média',
+    year: '2026',
+    source: 'inedito' as 'oficial' | 'inedito',
     active: true,
   });
 
@@ -95,6 +108,8 @@ export default function AdminThemes() {
         motivatingTexts: theme.motivatingTexts || '',
         axis: theme.axis || THEME_AXES[5],
         difficulty: theme.difficulty || 'Média',
+        year: theme.year ? String(theme.year) : '',
+        source: theme.source || 'inedito',
         active: theme.active !== false,
       });
     } else {
@@ -105,6 +120,8 @@ export default function AdminThemes() {
         motivatingTexts: '',
         axis: THEME_AXES[5],
         difficulty: 'Média',
+        year: '2026',
+        source: 'inedito',
         active: true,
       });
     }
@@ -155,14 +172,32 @@ export default function AdminThemes() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedTitle = formData.title.trim();
+    const normalizedNewTitle = normalizeThemeTitle(trimmedTitle);
+    const duplicate = themes.find(
+      (t) => t.id !== editingId && normalizeThemeTitle(t.title || '') === normalizedNewTitle
+    );
+    if (duplicate) {
+      showToast('Já existe um tema cadastrado com este título.', 'error');
+      return;
+    }
+
+    const parsedYear = Number(formData.year);
+    const validYear =
+      formData.year.trim() && Number.isFinite(parsedYear) && parsedYear >= 1998 && parsedYear <= 2035
+        ? Math.trunc(parsedYear)
+        : null;
+
     setSaving(true);
     try {
       const payload = {
-        title: formData.title.trim(),
+        title: trimmedTitle,
         prompt: formData.prompt.trim(),
         motivatingTexts: formData.motivatingTexts.trim(),
         axis: formData.axis,
         difficulty: formData.difficulty,
+        year: validYear,
+        source: formData.source,
         active: formData.active,
       };
 
@@ -498,6 +533,38 @@ export default function AdminThemes() {
                   placeholder="Cole os Textos I, II, III e IV da proposta..."
                 />
               </Field>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Ano (opcional)" htmlFor={yearId}>
+                  <input
+                    id={yearId}
+                    type="number"
+                    min={1998}
+                    max={2035}
+                    value={formData.year}
+                    onChange={(e) => setFormData({ ...formData, year: e.target.value })}
+                    className={inputClassName}
+                    placeholder="Ex.: 2026"
+                  />
+                </Field>
+
+                <Field label="Origem da Proposta" htmlFor={sourceId}>
+                  <select
+                    id={sourceId}
+                    value={formData.source}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        source: e.target.value as 'oficial' | 'inedito',
+                      })
+                    }
+                    className={selectClassName}
+                  >
+                    <option value="inedito">Inédito (Preparatório)</option>
+                    <option value="oficial">Oficial (ENEM / INEP)</option>
+                  </select>
+                </Field>
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                 <Field label="Eixo Temático" htmlFor={axisId}>

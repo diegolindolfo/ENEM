@@ -10,6 +10,10 @@ import {
   Target,
   BookOpen,
   Plus,
+  Wallet,
+  Cpu,
+  Clock,
+  Receipt,
 } from 'lucide-react';
 import {
   XAxis,
@@ -28,6 +32,11 @@ import {
 import { Link } from 'react-router-dom';
 import { useToast } from '../../components/Toast';
 import { buttonStyles } from '../../lib/design/styles';
+import {
+  fetchAdminBillingOverview,
+  type AdminBillingOverview,
+} from '../../services/billing';
+import { formatBrl } from '../../lib/billing/catalog';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
 import { Card } from '../../components/ui/Card';
@@ -38,6 +47,7 @@ import { EmptyState, LoadingState } from '../../components/ui/States';
 export default function AdminDashboard() {
   const { showToast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [billingOverview, setBillingOverview] = useState<AdminBillingOverview | null>(null);
 
   const [stats, setStats] = useState({
     students: 0,
@@ -59,11 +69,13 @@ export default function AdminDashboard() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [usersSnap, essaysSnap, correctionsSnap] = await Promise.all([
+        const [usersSnap, essaysSnap, correctionsSnap, overview] = await Promise.all([
           getDocs(collection(db, 'users')),
           getDocs(collection(db, 'essays')),
           getDocs(collection(db, 'corrections')),
+          fetchAdminBillingOverview().catch(() => null),
         ]);
+        setBillingOverview(overview);
 
         let studentCount = 0;
         usersSnap.forEach((docSnap) => {
@@ -247,6 +259,52 @@ export default function AdminDashboard() {
                 icon={<TrendingUp className="w-5 h-5" />}
               />
             </div>
+
+            {billingOverview && (
+              <section aria-labelledby="finance-heading" className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 id="finance-heading" className="text-base font-bold text-slate-900">
+                    Financeiro &amp; Custos de IA
+                  </h2>
+                  <Link
+                    to="/corrector"
+                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline rounded px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  >
+                    Abrir fila de correção →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <StatCard
+                    label="Receita Aprovada"
+                    value={formatBrl(billingOverview.approvedRevenueCents)}
+                    sublabel={`${billingOverview.approvedOrdersCount} pedido(s) pago(s)`}
+                    tone="emerald"
+                    icon={<Wallet className="w-5 h-5" />}
+                  />
+                  <StatCard
+                    label="Pedidos Pendentes"
+                    value={billingOverview.pendingOrdersCount}
+                    sublabel={`${billingOverview.refundedOrdersCount} reembolsado(s)`}
+                    tone="amber"
+                    icon={<Receipt className="w-5 h-5" />}
+                  />
+                  <StatCard
+                    label="Custo Estimado IA"
+                    value={`R$ ${billingOverview.aiUsage.estimatedCostBrl.toFixed(2).replace('.', ',')}`}
+                    sublabel={`${billingOverview.aiUsage.totalCalls} chamadas · US$ ${billingOverview.aiUsage.estimatedCostUsd.toFixed(4)}`}
+                    tone="indigo"
+                    icon={<Cpu className="w-5 h-5" />}
+                  />
+                  <StatCard
+                    label="Fila Humana"
+                    value={billingOverview.pendingHumanQueueCount}
+                    sublabel="aguardando sua correção"
+                    tone={billingOverview.pendingHumanQueueCount > 0 ? 'rose' : 'sky'}
+                    icon={<Clock className="w-5 h-5" />}
+                  />
+                </div>
+              </section>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card padding="md">

@@ -3,16 +3,20 @@ import { collection, getDocs, query, orderBy, updateDoc, doc } from 'firebase/fi
 import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
 import type { UserProfile, UserRole } from '../../types';
-import { Users, Shield, PenTool, GraduationCap } from 'lucide-react';
+import { Users, Shield, PenTool, GraduationCap, Gift, X } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { ROLE_META, formatDatePtBr } from '../../lib/design/tokens';
+import { adminGrantCredits, resolveClientBilling } from '../../services/billing';
+import { BILLING_CATALOG, getPlanLabel, type BillingSku } from '../../lib/billing/catalog';
+import { inputClassName, selectClassName } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Avatar } from '../../components/ui/Avatar';
-import { SearchInput } from '../../components/ui/FormField';
+import { Button } from '../../components/ui/Button';
+import { SearchInput, Field } from '../../components/ui/FormField';
 import { EmptyState, LoadingState } from '../../components/ui/States';
 
 const ROLE_ICON: Record<UserRole, React.ReactNode> = {
@@ -40,6 +44,13 @@ export default function AdminUsers() {
     nextRole: UserRole;
   } | null>(null);
   const [updatingRole, setUpdatingRole] = useState(false);
+
+  const [grantTarget, setGrantTarget] = useState<(UserProfile & { id: string }) | null>(null);
+  const [grantAiDelta, setGrantAiDelta] = useState(0);
+  const [grantHumanDelta, setGrantHumanDelta] = useState(0);
+  const [grantSku, setGrantSku] = useState<'' | BillingSku>('');
+  const [grantReason, setGrantReason] = useState('');
+  const [grantSubmitting, setGrantSubmitting] = useState(false);
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -85,6 +96,42 @@ export default function AdminUsers() {
       showToast('Não foi possível alterar o papel do usuário.', 'error');
     } finally {
       setUpdatingRole(false);
+    }
+  };
+
+  const handleConfirmGrant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!grantTarget) return;
+    if (grantAiDelta === 0 && grantHumanDelta === 0 && !grantSku) {
+      showToast('Informe créditos para ajustar ou selecione um passe cortesia.', 'error');
+      return;
+    }
+    if (grantReason.trim().length < 3) {
+      showToast('Informe um motivo com pelo menos 3 caracteres.', 'error');
+      return;
+    }
+    setGrantSubmitting(true);
+    try {
+      const { billing } = await adminGrantCredits({
+        uid: grantTarget.id,
+        aiCreditsDelta: grantAiDelta || undefined,
+        humanCreditsDelta: grantHumanDelta || undefined,
+        activateSku: grantSku || undefined,
+        reason: grantReason.trim(),
+      });
+      setUsers((prev) =>
+        prev.map((u) => (u.id === grantTarget.id ? { ...u, billing } : u))
+      );
+      showToast(`Saldo de ${grantTarget.name} atualizado com sucesso!`, 'success');
+      setGrantTarget(null);
+      setGrantAiDelta(0);
+      setGrantHumanDelta(0);
+      setGrantSku('');
+      setGrantReason('');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Erro ao conceder créditos.', 'error');
+    } finally {
+      setGrantSubmitting(false);
     }
   };
 
@@ -165,11 +212,14 @@ export default function AdminUsers() {
                         <th className="px-4 sm:px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">
                           E-mail
                         </th>
+                        <th className="px-4 sm:px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">
+                          Plano &amp; Créditos
+                        </th>
                         <th className="px-4 sm:px-6 py-3.5 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">
                           Papel
                         </th>
-                        <th className="px-4 sm:px-6 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">
-                          Cadastro
+                        <th className="px-4 sm:px-6 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                          Ações
                         </th>
                       </tr>
                     </thead>
@@ -178,6 +228,7 @@ export default function AdminUsers() {
                         const role: UserRole = user.role || 'student';
                         const avatar = user.avatarUrl || user.photoURL;
                         const isSelf = user.uid === currentUser?.uid;
+                        const billing = resolveClientBilling(user.billing);
 
                         return (
                           <tr key={user.id} className="hover:bg-slate-50/80 transition-colors">
@@ -194,11 +245,25 @@ export default function AdminUsers() {
                                   <p className="text-xs text-slate-500 truncate max-w-[200px] sm:hidden">
                                     {user.email || '—'}
                                   </p>
+                                  <p className="text-[11px] text-slate-500 mt-0.5 lg:hidden tabular-nums">
+                                    IA: {billing.aiCreditsRemaining} · Prof: {billing.humanCreditsRemaining}
+                                  </p>
                                 </div>
                               </div>
                             </td>
                             <td className="px-4 sm:px-6 py-3.5 text-sm text-slate-600 hidden sm:table-cell">
                               {user.email || '—'}
+                            </td>
+                            <td className="px-4 sm:px-6 py-3.5 text-xs hidden lg:table-cell">
+                              <div className="flex flex-col gap-1">
+                                <span className="font-semibold text-slate-800">
+                                  {getPlanLabel(billing.plan)}
+                                </span>
+                                <span className="text-slate-500 tabular-nums">
+                                  IA: {billing.aiCreditsRemaining} · Prof: {billing.humanCreditsRemaining} ·{' '}
+                                  {formatDatePtBr(user.createdAt)}
+                                </span>
+                              </div>
                             </td>
                             <td className="px-4 sm:px-6 py-3.5 text-center">
                               <select
@@ -218,8 +283,21 @@ export default function AdminUsers() {
                                 <option value="admin">Admin</option>
                               </select>
                             </td>
-                            <td className="px-4 sm:px-6 py-3.5 text-sm text-slate-500 text-right hidden md:table-cell tabular-nums">
-                              {formatDatePtBr(user.createdAt)}
+                            <td className="px-4 sm:px-6 py-3.5 text-right">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                iconLeft={<Gift className="w-3.5 h-3.5" />}
+                                onClick={() => {
+                                  setGrantTarget(user);
+                                  setGrantAiDelta(0);
+                                  setGrantHumanDelta(0);
+                                  setGrantSku('');
+                                  setGrantReason('');
+                                }}
+                              >
+                                Créditos
+                              </Button>
                             </td>
                           </tr>
                         );
@@ -246,6 +324,109 @@ export default function AdminUsers() {
         onConfirm={handleConfirmRoleChange}
         onCancel={() => setPendingRoleChange(null)}
       />
+
+      {grantTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Conceder créditos ou cortesia"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+          onClick={() => !grantSubmitting && setGrantTarget(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Conceder Créditos / Cortesia</h2>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  {grantTarget.name} ({grantTarget.email})
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={grantSubmitting}
+                onClick={() => setGrantTarget(null)}
+                aria-label="Fechar modal"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmGrant} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Ajustar Créditos IA" htmlFor="grant-ai-delta">
+                  <input
+                    id="grant-ai-delta"
+                    type="number"
+                    min={-50}
+                    max={200}
+                    value={grantAiDelta}
+                    onChange={(e) => setGrantAiDelta(Number(e.target.value) || 0)}
+                    className={inputClassName}
+                  />
+                </Field>
+                <Field label="Ajustar Prof. Humano" htmlFor="grant-human-delta">
+                  <input
+                    id="grant-human-delta"
+                    type="number"
+                    min={-50}
+                    max={100}
+                    value={grantHumanDelta}
+                    onChange={(e) => setGrantHumanDelta(Number(e.target.value) || 0)}
+                    className={inputClassName}
+                  />
+                </Field>
+              </div>
+
+              <Field label="Ativar Plano / Pacote Cortesia (opcional)" htmlFor="grant-sku">
+                <select
+                  id="grant-sku"
+                  value={grantSku}
+                  onChange={(e) => setGrantSku(e.target.value as '' | BillingSku)}
+                  className={selectClassName}
+                >
+                  <option value="">Nenhum pacote adicional</option>
+                  {Object.values(BILLING_CATALOG).map((item) => (
+                    <option key={item.sku} value={item.sku}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Motivo do ajuste (auditoria)" htmlFor="grant-reason">
+                <input
+                  id="grant-reason"
+                  type="text"
+                  required
+                  minLength={3}
+                  maxLength={200}
+                  value={grantReason}
+                  onChange={(e) => setGrantReason(e.target.value)}
+                  placeholder="Ex: Cortesia aluno beta / Bônus indicação"
+                  className={inputClassName}
+                />
+              </Field>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <Button
+                  variant="secondary"
+                  onClick={() => setGrantTarget(null)}
+                  disabled={grantSubmitting}
+                >
+                  Cancelar
+                </Button>
+                <Button type="submit" variant="primary" loading={grantSubmitting}>
+                  Aplicar Créditos
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

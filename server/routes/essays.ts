@@ -8,7 +8,18 @@ import {
   getDefaultEntitlementStore,
   type EntitlementStore,
 } from '../lib/entitlements.js';
-import { getAdminDb, hasServiceAccountCredentials } from '../lib/firebaseAdmin.js';
+import {
+  getAppBaseUrl,
+  getEmailFrom,
+  sendTransactionalEmail,
+  type EmailSenderFn,
+} from '../lib/emailSender.js';
+import { buildNewHumanEssayAlertEmail } from '../lib/emailTemplates.js';
+import {
+  getAdminDb,
+  getBootstrapAdminEmails,
+  hasServiceAccountCredentials,
+} from '../lib/firebaseAdmin.js';
 import { checkLocalPrefilters, runEnemEvaluation } from './ai.js';
 
 const submitHumanSchema = z.object({
@@ -36,6 +47,8 @@ export interface EssaysRouterDeps {
   getDb?: () => ReturnType<typeof getAdminDb>;
   saveEssay?: (essayId: string, data: Record<string, unknown>) => Promise<void>;
   getStudentName?: (uid: string, fallback: string) => Promise<string>;
+  sendMail?: EmailSenderFn;
+  getAdminEmails?: () => string[];
 }
 
 export function createEssaysRouter(deps: EssaysRouterDeps = {}) {
@@ -44,6 +57,8 @@ export function createEssaysRouter(deps: EssaysRouterDeps = {}) {
   const getAi = deps.getAiClient ?? getGeminiClient;
   const canUseDb = deps.canUseAdminDb ?? hasServiceAccountCredentials;
   const getDb = deps.getDb ?? getAdminDb;
+  const sendMail = deps.sendMail ?? sendTransactionalEmail;
+  const getAdminEmails = deps.getAdminEmails ?? getBootstrapAdminEmails;
 
   async function persistEssay(essayId: string, payload: Record<string, unknown>) {
     if (deps.saveEssay) {
@@ -97,6 +112,7 @@ export function createEssaysRouter(deps: EssaysRouterDeps = {}) {
       reservation = await store.reserveCredit(uid, 'human', 'submit_human', role);
       const essayId = `essay_${randomUUID()}`;
       const studentName = await resolveStudentName(uid, req.authUser?.email || '');
+      const submittedAt = new Date().toISOString();
 
       await persistEssay(essayId, {
         studentId: uid,
@@ -106,13 +122,34 @@ export function createEssaysRouter(deps: EssaysRouterDeps = {}) {
         text: parsed.data.text,
         status: 'pending',
         gradingMode: 'human',
-        submittedAt: new Date().toISOString(),
+        submittedAt,
         rewriteOf: parsed.data.rewriteOf,
         timeSpent: parsed.data.timeSpent,
       });
 
       if (!reservation.bypassed) {
         await store.commitReservation(reservation.reservationId, essayId);
+      }
+
+      const adminEmails = getAdminEmails();
+      if (adminEmails.length > 0) {
+        const { subject, html } = buildNewHumanEssayAlertEmail({
+          studentName,
+          themeTitle: parsed.data.themeTitle,
+          essayId,
+          submittedAt,
+          appUrl: getAppBaseUrl(),
+        });
+        sendMail({
+          from: getEmailFrom(),
+          to: adminEmails[0],
+          ...(adminEmails.length > 1 ? { bcc: adminEmails.slice(1) } : {}),
+          subject,
+          html,
+          idempotencyKey: `human-essay-alert/${essayId}`,
+        }).catch((err) => {
+          console.warn('Could not send new human essay alert:', err);
+        });
       }
 
       return res.status(201).json({

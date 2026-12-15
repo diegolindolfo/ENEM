@@ -206,7 +206,7 @@ export default function LandingPage() {
                 <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-100">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Prévia do Espelho Oficial ENEM 2025
+                      Prévia do Espelho Oficial ENEM 2026
                     </p>
                     <p className="text-3xl sm:text-4xl font-black tracking-tight text-emerald-700 tabular-nums mt-1">
                       960
@@ -374,6 +374,67 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Professor Authority Section */}
+        <section id="professor" className="py-16 sm:py-20 bg-white border-t border-slate-200/80 scroll-mt-20">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <Card padding="lg" className="border-slate-200 bg-slate-50/70">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-8 space-y-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone="indigo">Correção Humana</Badge>
+                    <Badge tone="emerald">Língua Portuguesa</Badge>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                    Quem corrige sua redação: Prof. Diego Lindolfo
+                  </h2>
+                  <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+                    Professor de Língua Portuguesa e corretor de redação no modelo ENEM. Nos planos
+                    com correção humana, seu texto não recebe apenas notas automáticas: passa pela
+                    leitura criteriosa de um professor especialista em conjunto com o espelho das 5
+                    competências (C1 a C5), comentários diretamente nos parágrafos e orientação
+                    prática do que ajustar para subir de nota na próxima reescrita.
+                  </p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-sm text-slate-700">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>Marcações linha a linha por competência</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>Devolutiva humana em até 48h úteis</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>Critérios oficiais da matriz INEP</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>Créditos de professor que não expiram</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="lg:col-span-4 flex flex-col gap-3 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                  <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                    Fluxo Híbrido Inteligente
+                  </p>
+                  <p className="text-sm text-slate-700 leading-relaxed">
+                    Treine quantas vezes quiser com a IA no Passe ENEM e reserve as correções
+                    humanas para os seus simulados e textos decisivos.
+                  </p>
+                  <Link
+                    to="/planos"
+                    className={buttonStyles({ variant: 'primary', size: 'md', fullWidth: true })}
+                  >
+                    Ver pacotes com Professor
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </Card>
+          </div>
+        </section>
+
         {/* Pricing Preview Section */}
         <section id="pricing" className="py-16 sm:py-24 bg-slate-50/80 border-t border-slate-200/80 scroll-mt-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -472,7 +533,7 @@ export default function LandingPage() {
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>Devolutiva comentada em até 24h úteis</span>
+                      <span>Devolutiva comentada em até 48h úteis</span>
                     </li>
                   </ul>
                 </div>
@@ -516,6 +577,12 @@ export default function LandingPage() {
 
             <div className="flex flex-wrap items-center justify-center gap-6">
               <Link
+                to="/planos"
+                className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                Planos
+              </Link>
+              <Link
                 to="/termos"
                 className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
@@ -527,12 +594,12 @@ export default function LandingPage() {
               >
                 Privacidade
               </Link>
-              <a
-                href="mailto:contato@enemai.com"
+              <Link
+                to="/profile#suporte"
                 className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                Contato
-              </a>
+                Suporte
+              </Link>
             </div>
 
             <p className="text-sm text-slate-600">© 2026 Enem AI. Todos os direitos reservados.</p>

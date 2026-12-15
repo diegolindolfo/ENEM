@@ -19,6 +19,9 @@ export interface BillingOrderSummary {
   uid: string;
   sku: BillingSku;
   amountCents: number;
+  originalAmountCents?: number;
+  discountCents?: number;
+  couponCode?: string | null;
   status: 'pending' | 'approved' | 'refunded' | 'canceled';
   provider: 'mercadopago';
   paymentId?: string | null;
@@ -36,8 +39,37 @@ export interface UserProfile {
   dreamCourse?: string;
   goalScore?: string;
   billing?: UserBilling;
+  referredBy?: string | null;
+  referralBonusCount?: number;
   createdAt: string;
   updatedAt?: string;
+}
+
+export interface Coupon {
+  code: string;
+  percentOff: number;
+  active: boolean;
+  maxUses?: number | null;
+  usedCount: number;
+  applicableSkus?: BillingSku[] | null;
+  expiresAt?: string | null;
+  description?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface SupportRequestTicket {
+  id: string;
+  uid: string;
+  studentName: string;
+  studentEmail: string;
+  category: 'suporte' | 'reembolso' | 'exclusao_conta' | 'duvida_correcao';
+  message: string;
+  status: 'open' | 'in_progress' | 'resolved';
+  adminNotes?: string;
+  createdAt: string;
+  updatedAt?: string;
+  resolvedAt?: string | null;
 }
 
 export interface Theme {

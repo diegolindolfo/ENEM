@@ -14,6 +14,7 @@ import {
   Cpu,
   Clock,
   Receipt,
+  LifeBuoy,
 } from 'lucide-react';
 import {
   XAxis,
@@ -34,6 +35,7 @@ import { useToast } from '../../components/Toast';
 import { buttonStyles } from '../../lib/design/styles';
 import {
   fetchAdminBillingOverview,
+  fetchAdminSupportRequests,
   type AdminBillingOverview,
 } from '../../services/billing';
 import { formatBrl } from '../../lib/billing/catalog';
@@ -48,6 +50,7 @@ export default function AdminDashboard() {
   const { showToast } = useToast();
   const [loading, setLoading] = useState(true);
   const [billingOverview, setBillingOverview] = useState<AdminBillingOverview | null>(null);
+  const [openSupportCount, setOpenSupportCount] = useState(0);
 
   const [stats, setStats] = useState({
     students: 0,
@@ -69,13 +72,15 @@ export default function AdminDashboard() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [usersSnap, essaysSnap, correctionsSnap, overview] = await Promise.all([
+        const [usersSnap, essaysSnap, correctionsSnap, overview, supportTickets] = await Promise.all([
           getDocs(collection(db, 'users')),
           getDocs(collection(db, 'essays')),
           getDocs(collection(db, 'corrections')),
           fetchAdminBillingOverview().catch(() => null),
+          fetchAdminSupportRequests().catch(() => [] as Array<{ status?: string }>),
         ]);
         setBillingOverview(overview);
+        setOpenSupportCount(supportTickets.filter((t) => t.status === 'open').length);
 
         let studentCount = 0;
         usersSnap.forEach((docSnap) => {
@@ -213,6 +218,18 @@ export default function AdminDashboard() {
         sticky={false}
         actions={
           <>
+            <Link
+              to="/admin/operations"
+              className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+            >
+              <LifeBuoy className="w-4 h-4" aria-hidden="true" />
+              Cupons &amp; Suporte
+              {openSupportCount > 0 && (
+                <span className="ml-1 inline-flex items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                  {openSupportCount}
+                </span>
+              )}
+            </Link>
             <Link to="/admin/themes" className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
               <BookOpen className="w-4 h-4" aria-hidden="true" />
               Gerenciar Temas

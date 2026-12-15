@@ -1,23 +1,7 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { Home } from 'lucide-react';
 import { AuthProvider, useAuth } from './AuthContext';
-import LandingPage from './pages/LandingPage';
-import Login from './pages/Login';
-import Profile from './pages/Profile';
-import StudentDashboard from './pages/student/Dashboard';
-import EssaysHistory from './pages/student/EssaysHistory';
-import NewEssay from './pages/student/NewEssay';
-import ViewEssay from './pages/student/ViewEssay';
-import Study from './pages/student/Study';
-import Evolution from './pages/student/Evolution';
-import Repertoire from './pages/student/Repertoire';
-import CorrectorDashboard from './pages/corrector/Dashboard';
-import GradeEssay from './pages/corrector/GradeEssay';
-import CorrectorHistory from './pages/corrector/History';
-import AdminDashboard from './pages/admin/Dashboard';
-import AdminThemes from './pages/admin/Themes';
-import AdminUsers from './pages/admin/Users';
 import AppLayout from './components/AppLayout';
 import RoleSwitcher from './components/RoleSwitcher';
 import { ToastProvider } from './components/Toast';
@@ -26,9 +10,27 @@ import { LoadingState } from './components/ui/States';
 import { Card } from './components/ui/Card';
 import { BrandLogo } from './components/ui/BrandLogo';
 import { buttonStyles } from './lib/design/styles';
-import Terms from './pages/Terms';
-import Privacy from './pages/Privacy';
-import Pricing from './pages/Pricing';
+
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const Login = lazy(() => import('./pages/Login'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Terms = lazy(() => import('./pages/Terms'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Pricing = lazy(() => import('./pages/Pricing'));
+const StudentDashboard = lazy(() => import('./pages/student/Dashboard'));
+const EssaysHistory = lazy(() => import('./pages/student/EssaysHistory'));
+const NewEssay = lazy(() => import('./pages/student/NewEssay'));
+const ViewEssay = lazy(() => import('./pages/student/ViewEssay'));
+const Study = lazy(() => import('./pages/student/Study'));
+const Evolution = lazy(() => import('./pages/student/Evolution'));
+const Repertoire = lazy(() => import('./pages/student/Repertoire'));
+const CorrectorDashboard = lazy(() => import('./pages/corrector/Dashboard'));
+const GradeEssay = lazy(() => import('./pages/corrector/GradeEssay'));
+const CorrectorHistory = lazy(() => import('./pages/corrector/History'));
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
+const AdminThemes = lazy(() => import('./pages/admin/Themes'));
+const AdminUsers = lazy(() => import('./pages/admin/Users'));
+const AdminOperations = lazy(() => import('./pages/admin/Operations'));
 
 const ProtectedRoute = ({
   children,
@@ -87,74 +89,77 @@ export default function App() {
         <AuthProvider>
           <Router>
             <RoleSwitcher />
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/planos" element={<Pricing />} />
-              <Route path="/termos" element={<Terms />} />
-              <Route path="/privacidade" element={<Privacy />} />
+            <Suspense fallback={<LoadingState fullScreen label="Carregando página..." />}>
+              <Routes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/planos" element={<Pricing />} />
+                <Route path="/termos" element={<Terms />} />
+                <Route path="/privacidade" element={<Privacy />} />
 
-              {/* Shared Profile Route */}
-              <Route
-                path="/profile"
-                element={
-                  <ProtectedRoute allowedRoles={['student', 'corrector', 'admin']}>
-                    <AppLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<Profile />} />
-              </Route>
+                {/* Shared Profile Route */}
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute allowedRoles={['student', 'corrector', 'admin']}>
+                      <AppLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<Profile />} />
+                </Route>
 
-              {/* Student Routes */}
-              <Route
-                path="/student"
-                element={
-                  <ProtectedRoute allowedRoles={['student', 'admin']}>
-                    <AppLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<StudentDashboard />} />
-                <Route path="essays" element={<EssaysHistory />} />
-                <Route path="new-essay" element={<NewEssay />} />
-                <Route path="essay/:id" element={<ViewEssay />} />
-                <Route path="study" element={<Study />} />
-                <Route path="evolution" element={<Evolution />} />
-                <Route path="repertoire" element={<Repertoire />} />
-                <Route path="profile" element={<Navigate to="/profile" replace />} />
-              </Route>
+                {/* Student Routes */}
+                <Route
+                  path="/student"
+                  element={
+                    <ProtectedRoute allowedRoles={['student', 'admin']}>
+                      <AppLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<StudentDashboard />} />
+                  <Route path="essays" element={<EssaysHistory />} />
+                  <Route path="new-essay" element={<NewEssay />} />
+                  <Route path="essay/:id" element={<ViewEssay />} />
+                  <Route path="study" element={<Study />} />
+                  <Route path="evolution" element={<Evolution />} />
+                  <Route path="repertoire" element={<Repertoire />} />
+                  <Route path="profile" element={<Navigate to="/profile" replace />} />
+                </Route>
 
-              {/* Corrector Routes */}
-              <Route
-                path="/corrector"
-                element={
-                  <ProtectedRoute allowedRoles={['corrector', 'admin']}>
-                    <AppLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<CorrectorDashboard />} />
-                <Route path="grade/:id" element={<GradeEssay />} />
-                <Route path="history" element={<CorrectorHistory />} />
-              </Route>
+                {/* Corrector Routes */}
+                <Route
+                  path="/corrector"
+                  element={
+                    <ProtectedRoute allowedRoles={['corrector', 'admin']}>
+                      <AppLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<CorrectorDashboard />} />
+                  <Route path="grade/:id" element={<GradeEssay />} />
+                  <Route path="history" element={<CorrectorHistory />} />
+                </Route>
 
-              {/* Admin Routes */}
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <AppLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<AdminDashboard />} />
-                <Route path="themes" element={<AdminThemes />} />
-                <Route path="users" element={<AdminUsers />} />
-              </Route>
+                {/* Admin Routes */}
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AppLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<AdminDashboard />} />
+                  <Route path="themes" element={<AdminThemes />} />
+                  <Route path="users" element={<AdminUsers />} />
+                  <Route path="operations" element={<AdminOperations />} />
+                </Route>
 
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Suspense>
           </Router>
         </AuthProvider>
       </ToastProvider>

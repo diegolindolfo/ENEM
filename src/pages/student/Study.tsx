@@ -194,7 +194,7 @@ export default function Study() {
     <div>
       <PageHeader
         title="Módulo de Estudos"
-        subtitle="Domine a matriz oficial do ENEM 2025 por competência e estrutura textual."
+        subtitle="Domine a matriz oficial do ENEM por competência e estrutura textual."
         actions={
           <Link to="/student/repertoire" className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
             <BookOpen className="w-4 h-4" aria-hidden="true" />

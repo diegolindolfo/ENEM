@@ -348,7 +348,7 @@ export function EssayMirror({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Espelho ENEM 2025
+                Espelho Oficial ENEM
               </p>
               {result.copia_percentual !== undefined && result.copia_percentual > 0 && (
                 <Badge tone={result.copia_percentual >= 25 ? 'amber' : 'slate'}>

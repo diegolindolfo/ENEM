@@ -50,6 +50,10 @@ function makeBillingTestApp(options: {
   const savedEssays = new Map<string, Record<string, unknown>>();
   const savedSupportRequests = new Map<string, Record<string, unknown>>();
   const sendMailSpy = vi.fn(async () => ({ messageId: 'mail-1' }));
+  const createCheckoutPreferenceSpy = vi.fn(async (input: { orderId: string }) => ({
+    checkoutUrl: `https://mercadopago.com.br/checkout/pref_${input.orderId}`,
+    preferenceId: `pref_${input.orderId}`,
+  }));
 
   const webhookSecret = options.webhookSecret ?? 'mp-test-secret';
   let paymentAmount = options.paymentAmountCents ?? 7990;
@@ -59,10 +63,7 @@ function makeBillingTestApp(options: {
     isConfigured: () => true,
     hasWebhookSecret: () => Boolean(webhookSecret),
     verifyWebhookSignature: (params) => verifyMercadoPagoSignature(webhookSecret, params),
-    createCheckoutPreference: async (input) => ({
-      checkoutUrl: `https://mercadopago.com.br/checkout/pref_${input.orderId}`,
-      preferenceId: `pref_${input.orderId}`,
-    }),
+    createCheckoutPreference: createCheckoutPreferenceSpy,
     fetchPayment: async (paymentId) => {
       const orders = await Promise.all([
         store.getRecentOrders('u-student', 20),
@@ -189,6 +190,48 @@ function makeBillingTestApp(options: {
       saveSupportRequest: async (id, data) => {
         savedSupportRequests.set(id, data);
       },
+      listSupportRequests: async () =>
+        (Array.from(savedSupportRequests.values()) as Array<{
+          id: string;
+          uid: string;
+          studentName: string;
+          studentEmail: string;
+          category: 'suporte' | 'reembolso' | 'exclusao_conta' | 'duvida_correcao';
+          message: string;
+          status: 'open' | 'in_progress' | 'resolved';
+          adminNotes?: string;
+          createdAt: string;
+          updatedAt?: string;
+          resolvedAt?: string | null;
+        }>).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      updateSupportRequest: async (id, patch) => {
+        const existing = savedSupportRequests.get(id) as
+          | {
+              id: string;
+              uid: string;
+              studentName: string;
+              studentEmail: string;
+              category: 'suporte' | 'reembolso' | 'exclusao_conta' | 'duvida_correcao';
+              message: string;
+              status: 'open' | 'in_progress' | 'resolved';
+              adminNotes?: string;
+              createdAt: string;
+              updatedAt?: string;
+              resolvedAt?: string | null;
+            }
+          | undefined;
+        if (!existing) return null;
+        const nowIso = new Date().toISOString();
+        const updated = {
+          ...existing,
+          status: patch.status,
+          adminNotes: patch.adminNotes ?? existing.adminNotes ?? '',
+          updatedAt: nowIso,
+          resolvedAt: patch.status === 'resolved' ? nowIso : null,
+        };
+        savedSupportRequests.set(id, updated as Record<string, unknown>);
+        return updated;
+      },
       ...(options.adminOverview
         ? { getAdminOverview: async () => options.adminOverview! }
         : {}),
@@ -214,6 +257,7 @@ function makeBillingTestApp(options: {
     savedEssays,
     savedSupportRequests,
     sendMailSpy,
+    createCheckoutPreferenceSpy,
     generateContentMock,
     webhookSecret,
     setPaymentState: (nextStatus: string, nextAmountCents: number) => {
@@ -684,5 +728,227 @@ describe('Billing, Entitlements, Mercado Pago Webhook & Resend Email', () => {
     expect(mailCall.to).toBe('prof@example.com');
     expect(mailCall.subject).toContain('reembolso');
     expect(mailCall.html).toContain(valid.body.ticketId);
+  });
+
+  it('CRUD de cupons exige admin (403) e valida cupom ativo, expirado, esgotado ou restrito a SKU (400/200)', async () => {
+    const { app } = makeBillingTestApp();
+
+    const studentCreate = await request(app)
+      .post('/api/billing/admin/coupons')
+      .set('Authorization', 'Bearer token-student')
+      .send({ code: 'ENEM20', percentOff: 20, active: true });
+    expect(studentCreate.status).toBe(403);
+
+    const adminCreate = await request(app)
+      .post('/api/billing/admin/coupons')
+      .set('Authorization', 'Bearer token-admin')
+      .send({
+        code: 'enem20',
+        percentOff: 20,
+        active: true,
+        maxUses: 1,
+        applicableSkus: ['human_5'],
+        description: 'Campanha ENEM',
+      });
+    expect(adminCreate.status).toBe(200);
+    expect(adminCreate.body.coupon.code).toBe('ENEM20');
+
+    const okValidate = await request(app)
+      .post('/api/billing/coupons/validate')
+      .set('Authorization', 'Bearer token-student')
+      .send({ code: 'enem20', sku: 'human_5' });
+    expect(okValidate.status).toBe(200);
+    expect(okValidate.body.valid).toBe(true);
+    expect(okValidate.body.originalAmountCents).toBe(7990);
+    expect(okValidate.body.finalAmountCents).toBe(6392);
+    expect(okValidate.body.discountCents).toBe(1598);
+
+    const wrongSku = await request(app)
+      .post('/api/billing/coupons/validate')
+      .set('Authorization', 'Bearer token-student')
+      .send({ code: 'ENEM20', sku: 'pass_ai_30d' });
+    expect(wrongSku.status).toBe(400);
+
+    // Expirado
+    await request(app)
+      .post('/api/billing/admin/coupons')
+      .set('Authorization', 'Bearer token-admin')
+      .send({
+        code: 'EXPIRADO',
+        percentOff: 15,
+        active: true,
+        expiresAt: '2020-01-01T00:00:00.000Z',
+      });
+    const expiredRes = await request(app)
+      .post('/api/billing/coupons/validate')
+      .set('Authorization', 'Bearer token-student')
+      .send({ code: 'EXPIRADO' });
+    expect(expiredRes.status).toBe(400);
+
+    // Pausado
+    await request(app)
+      .post('/api/billing/admin/coupons')
+      .set('Authorization', 'Bearer token-admin')
+      .send({ code: 'ENEM20', percentOff: 20, active: false });
+    const inactiveRes = await request(app)
+      .post('/api/billing/coupons/validate')
+      .set('Authorization', 'Bearer token-student')
+      .send({ code: 'ENEM20' });
+    expect(inactiveRes.status).toBe(400);
+
+    // Listagem e exclusão admin
+    const listRes = await request(app)
+      .get('/api/billing/admin/coupons')
+      .set('Authorization', 'Bearer token-admin');
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.coupons.length).toBe(2);
+
+    const delRes = await request(app)
+      .delete('/api/billing/admin/coupons/EXPIRADO')
+      .set('Authorization', 'Bearer token-admin');
+    expect(delRes.status).toBe(200);
+    expect(delRes.body.deleted).toBe(true);
+  });
+
+  it('POST /api/billing/checkout com cupom aplica desconto no Mercado Pago e webhook aprova e incrementa uso 1 vez', async () => {
+    const {
+      app,
+      store,
+      createCheckoutPreferenceSpy,
+      webhookSecret,
+      setPaymentState,
+    } = makeBillingTestApp();
+
+    await store.upsertCoupon({
+      code: 'PROMO25',
+      percentOff: 25,
+      active: true,
+      maxUses: 1,
+      applicableSkus: ['human_5'],
+    });
+
+    // 25% OFF de 7990 = 5993 centavos
+    setPaymentState('approved', 5993);
+
+    const checkoutRes = await request(app)
+      .post('/api/billing/checkout')
+      .set('Authorization', 'Bearer token-student')
+      .send({ sku: 'human_5', couponCode: 'promo25' });
+
+    expect(checkoutRes.status).toBe(200);
+    expect(checkoutRes.body.finalAmountCents).toBe(5993);
+    expect(checkoutRes.body.discountCents).toBe(1997);
+    expect(checkoutRes.body.couponCode).toBe('PROMO25');
+
+    const prefArg = (
+      createCheckoutPreferenceSpy.mock.calls as unknown as Array<[{ priceCents: number; title: string }]>
+    )[0]?.[0];
+    expect(prefArg.priceCents).toBe(5993);
+    expect(prefArg.title).toContain('PROMO25');
+
+    const sig1 = signMpWebhook(webhookSecret, '555001', 'req-cpn-1', '1700001000');
+    const hook1 = await request(app)
+      .post('/api/billing/webhook?data.id=555001&type=payment')
+      .set('x-request-id', 'req-cpn-1')
+      .set('x-signature', sig1)
+      .send({ type: 'payment', data: { id: '555001' } });
+    expect(hook1.status).toBe(200);
+
+    // Repetição idempotente não pode somar uso extra nem créditos extras
+    const hook2 = await request(app)
+      .post('/api/billing/webhook?data.id=555001&type=payment')
+      .set('x-request-id', 'req-cpn-1')
+      .set('x-signature', sig1)
+      .send({ type: 'payment', data: { id: '555001' } });
+    expect(hook2.status).toBe(200);
+
+    const billing = await store.getBilling('u-student');
+    expect(billing.humanCreditsRemaining).toBe(5);
+    const updatedCoupon = await store.getCoupon('PROMO25');
+    expect(updatedCoupon?.usedCount).toBe(1);
+
+    // Como maxUses = 1, segunda tentativa com o mesmo cupom falha com 400
+    const depletedRes = await request(app)
+      .post('/api/billing/coupons/validate')
+      .set('Authorization', 'Bearer token-other')
+      .send({ code: 'PROMO25', sku: 'human_5' });
+    expect(depletedRes.status).toBe(400);
+  });
+
+  it('POST /api/billing/referral/claim bloqueia autoindicação, credita +1 IA para ambos e garante idempotência', async () => {
+    const { app, store } = makeBillingTestApp({
+      initialUsers: {
+        'u-student': { aiCreditsRemaining: 2, humanCreditsRemaining: 0 },
+        'u-other': { aiCreditsRemaining: 2, humanCreditsRemaining: 0 },
+      },
+    });
+
+    const selfRes = await request(app)
+      .post('/api/billing/referral/claim')
+      .set('Authorization', 'Bearer token-student')
+      .send({ referrerUid: 'u-student' });
+    expect(selfRes.status).toBe(200);
+    expect(selfRes.body.claimed).toBe(false);
+    expect(selfRes.body.reason).toBe('self_referral');
+
+    const claimOk = await request(app)
+      .post('/api/billing/referral/claim')
+      .set('Authorization', 'Bearer token-student')
+      .send({ referrerUid: 'u-other' });
+    expect(claimOk.status).toBe(200);
+    expect(claimOk.body.claimed).toBe(true);
+    expect(claimOk.body.referrerRewarded).toBe(true);
+    expect(claimOk.body.billing.aiCreditsRemaining).toBe(3);
+    expect((await store.getBilling('u-other')).aiCreditsRemaining).toBe(3);
+
+    const repeatRes = await request(app)
+      .post('/api/billing/referral/claim')
+      .set('Authorization', 'Bearer token-student')
+      .send({ referrerUid: 'u-other' });
+    expect(repeatRes.status).toBe(200);
+    expect(repeatRes.body.claimed).toBe(false);
+    expect(repeatRes.body.reason).toBe('already_claimed');
+    expect((await store.getBilling('u-student')).aiCreditsRemaining).toBe(3);
+  });
+
+  it('GET e PATCH /api/billing/admin/support-requests exigem admin e atualizam status e notas', async () => {
+    const { app } = makeBillingTestApp();
+
+    const created = await request(app)
+      .post('/api/billing/support-request')
+      .set('Authorization', 'Bearer token-student')
+      .send({
+        category: 'exclusao_conta',
+        message: 'Solicito a exclusão completa da minha conta conforme a LGPD.',
+      });
+    expect(created.status).toBe(201);
+    const ticketId = created.body.ticketId as string;
+
+    const studentList = await request(app)
+      .get('/api/billing/admin/support-requests')
+      .set('Authorization', 'Bearer token-student');
+    expect(studentList.status).toBe(403);
+
+    const adminList = await request(app)
+      .get('/api/billing/admin/support-requests')
+      .set('Authorization', 'Bearer token-admin');
+    expect(adminList.status).toBe(200);
+    expect(adminList.body.tickets).toHaveLength(1);
+    expect(adminList.body.tickets[0].status).toBe('open');
+
+    const patchMissing = await request(app)
+      .patch('/api/billing/admin/support-requests/sup_inexistente')
+      .set('Authorization', 'Bearer token-admin')
+      .send({ status: 'resolved', adminNotes: 'Teste' });
+    expect(patchMissing.status).toBe(404);
+
+    const patchOk = await request(app)
+      .patch(`/api/billing/admin/support-requests/${ticketId}`)
+      .set('Authorization', 'Bearer token-admin')
+      .send({ status: 'resolved', adminNotes: 'Conta anonimizada e confirmada ao aluno.' });
+    expect(patchOk.status).toBe(200);
+    expect(patchOk.body.ticket.status).toBe('resolved');
+    expect(patchOk.body.ticket.adminNotes).toContain('anonimizada');
+    expect(patchOk.body.ticket.resolvedAt).toEqual(expect.any(String));
   });
 });

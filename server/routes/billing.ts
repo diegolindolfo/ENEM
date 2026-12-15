@@ -9,9 +9,13 @@ import {
   getCatalogItem,
   type BillingSku,
 } from '../../src/lib/billing/catalog.js';
+import type { SupportRequestTicket } from '../../src/types.js';
 import {
   EntitlementError,
+  calculateDiscountedPrice,
   getDefaultEntitlementStore,
+  normalizeCouponCode,
+  validateCouponForSku,
   type EntitlementStore,
 } from '../lib/entitlements.js';
 import { MercadoPagoProvider } from '../lib/payments/mercadoPago.js';
@@ -35,6 +39,35 @@ import { requireRole } from '../middleware/auth.js';
 
 const checkoutSchema = z.object({
   sku: z.enum(BILLING_SKUS as [string, ...string[]]),
+  couponCode: z.string().trim().min(3).max(24).optional(),
+});
+
+const validateCouponSchema = z.object({
+  code: z.string().trim().min(3, 'Informe o código do cupom.').max(24),
+  sku: z.enum(BILLING_SKUS as [string, ...string[]]).optional(),
+});
+
+const couponUpsertSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9_-]{3,24}$/, 'Código deve ter 3 a 24 caracteres (A-Z, 0-9, _ ou -).'),
+  percentOff: z.number().int().min(5, 'Desconto mínimo de 5%.').max(90, 'Desconto máximo de 90%.'),
+  active: z.boolean(),
+  maxUses: z.number().int().min(1).max(100000).nullable().optional(),
+  applicableSkus: z.array(z.enum(BILLING_SKUS as [string, ...string[]])).nullable().optional(),
+  expiresAt: z.string().trim().max(40).nullable().optional(),
+  description: z.string().trim().max(160).optional(),
+});
+
+const referralClaimSchema = z.object({
+  referrerUid: z.string().trim().min(1).max(128),
+});
+
+const supportUpdateSchema = z.object({
+  status: z.enum(['open', 'in_progress', 'resolved']),
+  adminNotes: z.string().trim().max(1000).optional(),
 });
 
 const reconcileSchema = z.object({
@@ -90,6 +123,11 @@ export interface BillingRouterDeps {
   getAdminOverview?: () => Promise<AdminBillingOverview>;
   exportUserData?: (uid: string) => Promise<Record<string, unknown>>;
   saveSupportRequest?: (ticketId: string, data: Record<string, unknown>) => Promise<void>;
+  listSupportRequests?: () => Promise<SupportRequestTicket[]>;
+  updateSupportRequest?: (
+    id: string,
+    patch: { status: 'open' | 'in_progress' | 'resolved'; adminNotes?: string }
+  ) => Promise<SupportRequestTicket | null>;
   enableRateLimit?: boolean;
 }
 
@@ -291,12 +329,31 @@ export function createBillingRouters(deps: BillingRouterDeps = {}) {
       }
 
       const store = getStore();
+      let finalAmountCents = item.priceCents;
+      let discountCents = 0;
+      let appliedCouponCode: string | null = null;
+
+      if (parsed.data.couponCode) {
+        const coupon = await store.getCoupon(parsed.data.couponCode);
+        const check = validateCouponForSku(coupon, item.sku);
+        if (!('coupon' in check)) {
+          return res.status(400).json({ error: check.error });
+        }
+        const pricing = calculateDiscountedPrice(item.priceCents, check.coupon.percentOff);
+        finalAmountCents = pricing.finalAmountCents;
+        discountCents = pricing.discountCents;
+        appliedCouponCode = check.coupon.code;
+      }
+
       const orderId = `ord_${randomUUID()}`;
       await store.createPendingOrder({
         id: orderId,
         uid,
         sku: item.sku,
-        amountCents: item.priceCents,
+        amountCents: finalAmountCents,
+        originalAmountCents: item.priceCents,
+        discountCents,
+        couponCode: appliedCouponCode,
         status: 'pending',
         provider: 'mercadopago',
         createdAt: new Date().toISOString(),
@@ -310,9 +367,9 @@ export function createBillingRouters(deps: BillingRouterDeps = {}) {
       const preference = await provider.createCheckoutPreference({
         orderId,
         sku: item.sku,
-        title: item.name,
+        title: appliedCouponCode ? `${item.name} (Cupom ${appliedCouponCode})` : item.name,
         description: item.shortDescription,
-        priceCents: item.priceCents,
+        priceCents: finalAmountCents,
         payerEmail,
         payerName,
         successUrl: `${appUrl}/planos?checkout=success&order_id=${encodeURIComponent(orderId)}`,
@@ -324,6 +381,9 @@ export function createBillingRouters(deps: BillingRouterDeps = {}) {
       return res.json({
         checkoutUrl: preference.checkoutUrl,
         orderId,
+        finalAmountCents,
+        discountCents,
+        couponCode: appliedCouponCode,
       });
     } catch (error) {
       if (error instanceof EntitlementError) {
@@ -331,6 +391,80 @@ export function createBillingRouters(deps: BillingRouterDeps = {}) {
       }
       console.error('POST /api/billing/checkout error:', error);
       return res.status(500).json({ error: 'Não foi possível iniciar o checkout agora.' });
+    }
+  });
+
+  protectedRouter.post('/coupons/validate', async (req: Request, res: Response) => {
+    try {
+      const uid = req.authUser?.uid;
+      if (!uid) return res.status(401).json({ error: 'Não autorizado.' });
+
+      const parsed = validateCouponSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({
+          valid: false,
+          error: parsed.error.issues[0]?.message || 'Código de cupom inválido.',
+        });
+      }
+
+      const code = normalizeCouponCode(parsed.data.code);
+      const sku = parsed.data.sku as BillingSku | undefined;
+      const coupon = await getStore().getCoupon(code);
+      const check = validateCouponForSku(coupon, sku);
+      if (!('coupon' in check)) {
+        return res.status(400).json({ valid: false, error: check.error });
+      }
+
+      const item = sku ? getCatalogItem(sku) : null;
+      const pricing = item ? calculateDiscountedPrice(item.priceCents, check.coupon.percentOff) : null;
+
+      return res.json({
+        valid: true,
+        coupon: {
+          code: check.coupon.code,
+          percentOff: check.coupon.percentOff,
+          description: check.coupon.description,
+          applicableSkus: check.coupon.applicableSkus ?? null,
+        },
+        ...(item && pricing
+          ? {
+              originalAmountCents: item.priceCents,
+              discountCents: pricing.discountCents,
+              finalAmountCents: pricing.finalAmountCents,
+            }
+          : {}),
+      });
+    } catch (error) {
+      if (error instanceof EntitlementError) {
+        return res.status(error.status).json({ valid: false, error: error.message });
+      }
+      console.error('POST /api/billing/coupons/validate error:', error);
+      return res.status(500).json({ valid: false, error: 'Falha ao validar cupom.' });
+    }
+  });
+
+  protectedRouter.post('/referral/claim', async (req: Request, res: Response) => {
+    try {
+      const uid = req.authUser?.uid;
+      if (!uid) return res.status(401).json({ error: 'Não autorizado.' });
+
+      const parsed = referralClaimSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Código de indicação inválido.' });
+      }
+
+      const result = await getStore().claimReferral({
+        uid,
+        referrerUid: parsed.data.referrerUid,
+      });
+
+      return res.json(result);
+    } catch (error) {
+      if (error instanceof EntitlementError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      console.error('POST /api/billing/referral/claim error:', error);
+      return res.status(500).json({ error: 'Não foi possível aplicar o convite.' });
     }
   });
 
@@ -664,6 +798,149 @@ export function createBillingRouters(deps: BillingRouterDeps = {}) {
       return res.status(500).json({ error: 'Não foi possível registrar sua solicitação.' });
     }
   });
+
+  protectedRouter.get('/admin/coupons', requireRole('admin'), async (_req: Request, res: Response) => {
+    try {
+      const coupons = await getStore().listCoupons();
+      return res.json({ coupons });
+    } catch (error) {
+      if (error instanceof EntitlementError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      console.error('GET /api/billing/admin/coupons error:', error);
+      return res.status(500).json({ error: 'Falha ao carregar cupons.' });
+    }
+  });
+
+  protectedRouter.post('/admin/coupons', requireRole('admin'), async (req: Request, res: Response) => {
+    try {
+      const parsed = couponUpsertSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({
+          error: parsed.error.issues[0]?.message || 'Dados inválidos para cupom.',
+        });
+      }
+
+      const coupon = await getStore().upsertCoupon({
+        code: parsed.data.code,
+        percentOff: parsed.data.percentOff,
+        active: parsed.data.active,
+        maxUses: parsed.data.maxUses ?? null,
+        applicableSkus: (parsed.data.applicableSkus as BillingSku[] | null | undefined) ?? null,
+        expiresAt: parsed.data.expiresAt ?? null,
+        description: parsed.data.description,
+      });
+
+      return res.status(200).json({ coupon });
+    } catch (error) {
+      if (error instanceof EntitlementError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      console.error('POST /api/billing/admin/coupons error:', error);
+      return res.status(500).json({ error: 'Não foi possível salvar o cupom.' });
+    }
+  });
+
+  protectedRouter.delete(
+    '/admin/coupons/:code',
+    requireRole('admin'),
+    async (req: Request, res: Response) => {
+      try {
+        const rawCode = String(req.params.code || '').trim();
+        if (!rawCode) {
+          return res.status(400).json({ error: 'Código de cupom inválido.' });
+        }
+        await getStore().deleteCoupon(rawCode);
+        return res.json({ deleted: true, code: normalizeCouponCode(rawCode) });
+      } catch (error) {
+        if (error instanceof EntitlementError) {
+          return res.status(error.status).json({ error: error.message, code: error.code });
+        }
+        console.error('DELETE /api/billing/admin/coupons/:code error:', error);
+        return res.status(500).json({ error: 'Não foi possível excluir o cupom.' });
+      }
+    }
+  );
+
+  protectedRouter.get(
+    '/admin/support-requests',
+    requireRole('admin'),
+    async (_req: Request, res: Response) => {
+      try {
+        if (deps.listSupportRequests) {
+          const tickets = await deps.listSupportRequests();
+          return res.json({ tickets });
+        }
+        if (!hasServiceAccountCredentials()) {
+          return res.json({ tickets: [] });
+        }
+        const snap = await getAdminDb()
+          .collection('supportRequests')
+          .orderBy('createdAt', 'desc')
+          .limit(100)
+          .get();
+        const tickets = snap.docs.map(
+          (d) => ({ id: d.id, ...(d.data() as Omit<SupportRequestTicket, 'id'>) })
+        );
+        return res.json({ tickets });
+      } catch (error) {
+        console.error('GET /api/billing/admin/support-requests error:', error);
+        return res.status(500).json({ error: 'Falha ao carregar solicitações de suporte.' });
+      }
+    }
+  );
+
+  protectedRouter.patch(
+    '/admin/support-requests/:id',
+    requireRole('admin'),
+    async (req: Request, res: Response) => {
+      try {
+        const id = String(req.params.id || '').trim();
+        if (!id) return res.status(400).json({ error: 'Identificador inválido.' });
+
+        const parsed = supportUpdateSchema.safeParse(req.body);
+        if (!parsed.success) {
+          return res.status(400).json({
+            error: parsed.error.issues[0]?.message || 'Dados inválidos.',
+          });
+        }
+
+        if (deps.updateSupportRequest) {
+          const updated = await deps.updateSupportRequest(id, {
+            status: parsed.data.status,
+            adminNotes: parsed.data.adminNotes,
+          });
+          if (!updated) return res.status(404).json({ error: 'Solicitação não encontrada.' });
+          return res.json({ ticket: updated });
+        }
+
+        if (!hasServiceAccountCredentials()) {
+          return res.status(404).json({ error: 'Solicitação não encontrada.' });
+        }
+
+        const ref = getAdminDb().collection('supportRequests').doc(id);
+        const snap = await ref.get();
+        if (!snap.exists) {
+          return res.status(404).json({ error: 'Solicitação não encontrada.' });
+        }
+
+        const nowIso = new Date().toISOString();
+        const existing = snap.data() as Omit<SupportRequestTicket, 'id'>;
+        const nextData: Omit<SupportRequestTicket, 'id'> = {
+          ...existing,
+          status: parsed.data.status,
+          adminNotes: parsed.data.adminNotes ?? existing.adminNotes ?? '',
+          updatedAt: nowIso,
+          resolvedAt: parsed.data.status === 'resolved' ? nowIso : null,
+        };
+        await ref.set(nextData, { merge: true });
+        return res.json({ ticket: { id: snap.id, ...nextData } });
+      } catch (error) {
+        console.error('PATCH /api/billing/admin/support-requests/:id error:', error);
+        return res.status(500).json({ error: 'Não foi possível atualizar a solicitação.' });
+      }
+    }
+  );
 
   return { webhookRouter, protectedRouter };
 }

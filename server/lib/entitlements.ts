@@ -13,7 +13,7 @@ import {
   type BillingSku,
   type PlanTier,
 } from '../../src/lib/billing/catalog.js';
-import type { BillingOrderSummary, UserBilling } from '../../src/types.js';
+import type { BillingOrderSummary, Coupon, UserBilling } from '../../src/types.js';
 import { getAdminDb, hasServiceAccountCredentials } from './firebaseAdmin.js';
 import type { ServerUserRole } from '../middleware/auth.js';
 
@@ -42,6 +42,58 @@ export class EntitlementError extends Error {
 
 function addDays(base: Date, days: number): Date {
   return new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
+}
+
+export function normalizeCouponCode(code: string): string {
+  return (code || '').trim().toUpperCase();
+}
+
+export function calculateDiscountedPrice(
+  baseCents: number,
+  percentOff: number
+): { finalAmountCents: number; discountCents: number } {
+  const clamped = Math.min(90, Math.max(1, Math.round(percentOff)));
+  const finalAmountCents = Math.max(100, Math.round((baseCents * (100 - clamped)) / 100));
+  const discountCents = Math.max(0, baseCents - finalAmountCents);
+  return { finalAmountCents, discountCents };
+}
+
+export function validateCouponForSku(
+  coupon: Coupon | null,
+  sku?: BillingSku,
+  now = new Date()
+): { valid: true; coupon: Coupon } | { valid: false; error: string } {
+  if (!coupon) {
+    return { valid: false, error: 'Cupom não encontrado ou inválido.' };
+  }
+  if (!coupon.active) {
+    return { valid: false, error: 'Este cupom está inativo.' };
+  }
+  if (coupon.expiresAt) {
+    const exp = new Date(coupon.expiresAt);
+    if (!Number.isNaN(exp.getTime()) && exp.getTime() <= now.getTime()) {
+      return { valid: false, error: 'Este cupom expirou.' };
+    }
+  }
+  if (
+    typeof coupon.maxUses === 'number' &&
+    coupon.maxUses > 0 &&
+    coupon.usedCount >= coupon.maxUses
+  ) {
+    return { valid: false, error: 'Este cupom atingiu o limite máximo de usos.' };
+  }
+  if (
+    sku &&
+    Array.isArray(coupon.applicableSkus) &&
+    coupon.applicableSkus.length > 0 &&
+    !coupon.applicableSkus.includes(sku)
+  ) {
+    return {
+      valid: false,
+      error: 'Este cupom não se aplica ao plano ou pacote selecionado.',
+    };
+  }
+  return { valid: true, coupon };
 }
 
 export function createDefaultFreeBilling(now = new Date()): UserBilling {
@@ -203,6 +255,23 @@ export interface AdminGrantInput {
   reason: string;
 }
 
+export interface CouponUpsertInput {
+  code: string;
+  percentOff: number;
+  active: boolean;
+  maxUses?: number | null;
+  applicableSkus?: BillingSku[] | null;
+  expiresAt?: string | null;
+  description?: string;
+}
+
+export interface ReferralClaimResult {
+  claimed: boolean;
+  billing: UserBilling;
+  reason?: 'self_referral' | 'already_claimed' | 'referrer_not_found' | 'claimed';
+  referrerRewarded?: boolean;
+}
+
 export interface EntitlementStore {
   getBilling(uid: string): Promise<UserBilling>;
   getRecentOrders(uid: string, limit?: number): Promise<BillingOrderSummary[]>;
@@ -234,6 +303,15 @@ export interface EntitlementStore {
   }): Promise<FulfillResult>;
   handleRefundedPayment(params: { paymentId: string; orderId?: string }): Promise<void>;
   adminGrantCredits(input: AdminGrantInput): Promise<UserBilling>;
+  getCoupon(code: string): Promise<Coupon | null>;
+  listCoupons(): Promise<Coupon[]>;
+  upsertCoupon(input: CouponUpsertInput): Promise<Coupon>;
+  deleteCoupon(code: string): Promise<void>;
+  claimReferral(params: {
+    uid: string;
+    referrerUid: string;
+    maxReferrerBonuses?: number;
+  }): Promise<ReferralClaimResult>;
 }
 
 function todayKeyUtc(now = new Date()): string {
@@ -252,6 +330,9 @@ export class InMemoryEntitlementStore implements EntitlementStore {
     string,
     { status: string; orderId: string; uid: string; sku: BillingSku }
   >();
+  private coupons = new Map<string, Coupon>();
+  private referrals = new Map<string, { uid: string; referrerUid: string; createdAt: string }>();
+  private referralBonusCounts = new Map<string, number>();
 
   constructor(initialUsers?: Record<string, Partial<UserBilling>>) {
     if (initialUsers) {
@@ -409,7 +490,11 @@ export class InMemoryEntitlementStore implements EntitlementStore {
     }
 
     const item = getCatalogItem(order.sku);
-    if (!item || params.rawAmountCents + 1 < item.priceCents) {
+    const expectedAmountCents =
+      typeof order.amountCents === 'number' && order.amountCents > 0
+        ? order.amountCents
+        : item?.priceCents || 0;
+    if (!item || params.rawAmountCents + 1 < expectedAmountCents) {
       throw new EntitlementError(
         400,
         'AMOUNT_MISMATCH',
@@ -417,14 +502,16 @@ export class InMemoryEntitlementStore implements EntitlementStore {
       );
     }
 
+    const now = new Date();
+    const nowIso = now.toISOString();
     const current = await this.getBilling(order.uid);
-    const { next, aiAdded, humanAdded } = applySkuGrant(current, order.sku);
+    const { next, aiAdded, humanAdded } = applySkuGrant(current, order.sku, now);
     this.users.set(order.uid, next);
     this.orders.set(order.id, {
       ...order,
       status: 'approved',
       paymentId: params.paymentId,
-      paidAt: new Date().toISOString(),
+      paidAt: nowIso,
     });
     this.transactions.set(params.paymentId, {
       status: 'approved',
@@ -432,6 +519,18 @@ export class InMemoryEntitlementStore implements EntitlementStore {
       uid: order.uid,
       sku: order.sku,
     });
+
+    if (order.couponCode) {
+      const codeKey = normalizeCouponCode(order.couponCode);
+      const coupon = this.coupons.get(codeKey);
+      if (coupon) {
+        this.coupons.set(codeKey, {
+          ...coupon,
+          usedCount: coupon.usedCount + 1,
+          updatedAt: nowIso,
+        });
+      }
+    }
 
     return {
       alreadyProcessed: false,
@@ -497,6 +596,107 @@ export class InMemoryEntitlementStore implements EntitlementStore {
     next.updatedAt = now.toISOString();
     this.users.set(input.uid, next);
     return next;
+  }
+
+  async getCoupon(code: string): Promise<Coupon | null> {
+    return this.coupons.get(normalizeCouponCode(code)) || null;
+  }
+
+  async listCoupons(): Promise<Coupon[]> {
+    return Array.from(this.coupons.values()).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    );
+  }
+
+  async upsertCoupon(input: CouponUpsertInput): Promise<Coupon> {
+    const code = normalizeCouponCode(input.code);
+    const nowIso = new Date().toISOString();
+    const existing = this.coupons.get(code);
+    const coupon: Coupon = {
+      code,
+      percentOff: Math.min(90, Math.max(5, Math.trunc(input.percentOff))),
+      active: Boolean(input.active),
+      maxUses:
+        typeof input.maxUses === 'number' && Number.isFinite(input.maxUses)
+          ? Math.max(1, Math.trunc(input.maxUses))
+          : null,
+      usedCount: existing?.usedCount ?? 0,
+      applicableSkus:
+        Array.isArray(input.applicableSkus) && input.applicableSkus.length > 0
+          ? input.applicableSkus
+          : null,
+      expiresAt: input.expiresAt ? input.expiresAt : null,
+      description: input.description?.trim() || '',
+      createdAt: existing?.createdAt || nowIso,
+      updatedAt: nowIso,
+    };
+    this.coupons.set(code, coupon);
+    return coupon;
+  }
+
+  async deleteCoupon(code: string): Promise<void> {
+    this.coupons.delete(normalizeCouponCode(code));
+  }
+
+  async claimReferral(params: {
+    uid: string;
+    referrerUid: string;
+    maxReferrerBonuses?: number;
+  }): Promise<ReferralClaimResult> {
+    const current = await this.getBilling(params.uid);
+    if (params.uid === params.referrerUid) {
+      return { claimed: false, billing: current, reason: 'self_referral', referrerRewarded: false };
+    }
+    if (this.referrals.has(params.uid)) {
+      return {
+        claimed: false,
+        billing: current,
+        reason: 'already_claimed',
+        referrerRewarded: false,
+      };
+    }
+    if (!this.users.has(params.referrerUid)) {
+      return {
+        claimed: false,
+        billing: current,
+        reason: 'referrer_not_found',
+        referrerRewarded: false,
+      };
+    }
+
+    const nowIso = new Date().toISOString();
+    const nextStudent: UserBilling = {
+      ...current,
+      aiCreditsRemaining: current.aiCreditsRemaining + 1,
+      updatedAt: nowIso,
+    };
+    this.users.set(params.uid, nextStudent);
+    this.referrals.set(params.uid, {
+      uid: params.uid,
+      referrerUid: params.referrerUid,
+      createdAt: nowIso,
+    });
+
+    let referrerRewarded = false;
+    const maxBonuses = params.maxReferrerBonuses ?? 10;
+    const prevCount = this.referralBonusCounts.get(params.referrerUid) || 0;
+    if (prevCount < maxBonuses) {
+      const refBilling = await this.getBilling(params.referrerUid);
+      this.users.set(params.referrerUid, {
+        ...refBilling,
+        aiCreditsRemaining: refBilling.aiCreditsRemaining + 1,
+        updatedAt: nowIso,
+      });
+      this.referralBonusCounts.set(params.referrerUid, prevCount + 1);
+      referrerRewarded = true;
+    }
+
+    return {
+      claimed: true,
+      billing: nextStudent,
+      reason: 'claimed',
+      referrerRewarded,
+    };
   }
 }
 
@@ -740,7 +940,11 @@ export class FirestoreEntitlementStore implements EntitlementStore {
       };
 
       const item = getCatalogItem(order.sku);
-      if (!item || params.rawAmountCents + 1 < item.priceCents) {
+      const expectedAmountCents =
+        typeof order.amountCents === 'number' && order.amountCents > 0
+          ? order.amountCents
+          : item?.priceCents || 0;
+      if (!item || params.rawAmountCents + 1 < expectedAmountCents) {
         throw new EntitlementError(
           400,
           'AMOUNT_MISMATCH',
@@ -749,8 +953,16 @@ export class FirestoreEntitlementStore implements EntitlementStore {
       }
 
       const now = new Date();
+      const nowIso = now.toISOString();
       const userRef = this.db.collection('users').doc(order.uid);
-      const userSnap = await tx.get(userRef);
+      const couponCodeKey = order.couponCode ? normalizeCouponCode(order.couponCode) : null;
+      const couponRef = couponCodeKey ? this.db.collection('coupons').doc(couponCodeKey) : null;
+
+      const [userSnap, couponSnap] = await Promise.all([
+        tx.get(userRef),
+        couponRef ? tx.get(couponRef) : Promise.resolve(null),
+      ]);
+
       const uData = userSnap.exists
         ? (userSnap.data() as { billing?: UserBilling } | undefined)
         : undefined;
@@ -763,7 +975,7 @@ export class FirestoreEntitlementStore implements EntitlementStore {
         {
           status: 'approved',
           paymentId: params.paymentId,
-          paidAt: now.toISOString(),
+          paidAt: nowIso,
         },
         { merge: true }
       );
@@ -776,17 +988,23 @@ export class FirestoreEntitlementStore implements EntitlementStore {
         status: 'approved',
         provider: 'mercadopago',
         providerStatus: params.providerStatus,
-        processedAt: now.toISOString(),
+        processedAt: nowIso,
       });
       tx.set(this.db.collection('creditLedger').doc(`grant_${params.paymentId}`), {
         uid: order.uid,
         kind: item.category === 'ai_pass' ? 'ai' : 'human',
         delta: aiAdded || humanAdded,
         status: 'granted',
-        reason: `purchase:${order.sku}`,
+        reason: order.couponCode ? `purchase:${order.sku}:${couponCodeKey}` : `purchase:${order.sku}`,
         paymentId: params.paymentId,
-        createdAt: now.toISOString(),
+        createdAt: nowIso,
       });
+      if (couponRef && couponSnap && couponSnap.exists) {
+        tx.update(couponRef, {
+          usedCount: FieldValue.increment(1),
+          updatedAt: nowIso,
+        });
+      }
 
       return {
         alreadyProcessed: false,
@@ -887,6 +1105,187 @@ export class FirestoreEntitlementStore implements EntitlementStore {
       });
 
       return next;
+    });
+  }
+
+  async getCoupon(code: string): Promise<Coupon | null> {
+    const key = normalizeCouponCode(code);
+    if (!key) return null;
+    const snap = await this.db.collection('coupons').doc(key).get();
+    if (!snap.exists) return null;
+    const data = snap.data() as Omit<Coupon, 'code'>;
+    return { code: snap.id, ...data };
+  }
+
+  async listCoupons(): Promise<Coupon[]> {
+    const snap = await this.db
+      .collection('coupons')
+      .orderBy('createdAt', 'desc')
+      .limit(100)
+      .get();
+    return snap.docs.map((d) => ({ code: d.id, ...(d.data() as Omit<Coupon, 'code'>) }));
+  }
+
+  async upsertCoupon(input: CouponUpsertInput): Promise<Coupon> {
+    const code = normalizeCouponCode(input.code);
+    const ref = this.db.collection('coupons').doc(code);
+    const nowIso = new Date().toISOString();
+
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const existing = snap.exists ? (snap.data() as Partial<Coupon>) : undefined;
+      const coupon: Coupon = {
+        code,
+        percentOff: Math.min(90, Math.max(5, Math.trunc(input.percentOff))),
+        active: Boolean(input.active),
+        maxUses:
+          typeof input.maxUses === 'number' && Number.isFinite(input.maxUses)
+            ? Math.max(1, Math.trunc(input.maxUses))
+            : null,
+        usedCount: typeof existing?.usedCount === 'number' ? existing.usedCount : 0,
+        applicableSkus:
+          Array.isArray(input.applicableSkus) && input.applicableSkus.length > 0
+            ? input.applicableSkus
+            : null,
+        expiresAt: input.expiresAt ? input.expiresAt : null,
+        description: input.description?.trim() || '',
+        createdAt:
+          typeof existing?.createdAt === 'string' && existing.createdAt
+            ? existing.createdAt
+            : nowIso,
+        updatedAt: nowIso,
+      };
+      tx.set(ref, coupon);
+      return coupon;
+    });
+  }
+
+  async deleteCoupon(code: string): Promise<void> {
+    const key = normalizeCouponCode(code);
+    if (!key) return;
+    await this.db.collection('coupons').doc(key).delete();
+  }
+
+  async claimReferral(params: {
+    uid: string;
+    referrerUid: string;
+    maxReferrerBonuses?: number;
+  }): Promise<ReferralClaimResult> {
+    if (params.uid === params.referrerUid) {
+      const billing = await this.getBilling(params.uid);
+      return {
+        claimed: false,
+        billing,
+        reason: 'self_referral',
+        referrerRewarded: false,
+      };
+    }
+
+    const studentRef = this.db.collection('users').doc(params.uid);
+    const referrerRef = this.db.collection('users').doc(params.referrerUid);
+    const referralRef = this.db.collection('referrals').doc(params.uid);
+
+    return this.db.runTransaction(async (tx) => {
+      const [studentSnap, referralSnap, referrerSnap] = await Promise.all([
+        tx.get(studentRef),
+        tx.get(referralRef),
+        tx.get(referrerRef),
+      ]);
+
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const studentData = studentSnap.exists
+        ? (studentSnap.data() as { billing?: UserBilling; referredBy?: string | null })
+        : undefined;
+      const studentBilling = normalizeBillingState(studentData?.billing, now);
+
+      if (referralSnap.exists || studentData?.referredBy) {
+        return {
+          claimed: false,
+          billing: studentBilling,
+          reason: 'already_claimed',
+          referrerRewarded: false,
+        };
+      }
+
+      if (!referrerSnap.exists) {
+        return {
+          claimed: false,
+          billing: studentBilling,
+          reason: 'referrer_not_found',
+          referrerRewarded: false,
+        };
+      }
+
+      const nextStudentBilling: UserBilling = {
+        ...studentBilling,
+        aiCreditsRemaining: studentBilling.aiCreditsRemaining + 1,
+        updatedAt: nowIso,
+      };
+
+      const referrerData = referrerSnap.data() as
+        | { billing?: UserBilling; referralBonusCount?: number }
+        | undefined;
+      const prevBonusCount =
+        typeof referrerData?.referralBonusCount === 'number' ? referrerData.referralBonusCount : 0;
+      const maxBonuses = params.maxReferrerBonuses ?? 10;
+      const shouldRewardReferrer = prevBonusCount < maxBonuses;
+
+      tx.set(
+        studentRef,
+        {
+          billing: nextStudentBilling,
+          referredBy: params.referrerUid,
+          updatedAt: nowIso,
+        },
+        { merge: true }
+      );
+      tx.set(referralRef, {
+        uid: params.uid,
+        referrerUid: params.referrerUid,
+        createdAt: nowIso,
+      });
+      tx.set(this.db.collection('creditLedger').doc(`ref_in_${params.uid}`), {
+        type: 'referral_welcome',
+        uid: params.uid,
+        referrerUid: params.referrerUid,
+        kind: 'ai',
+        delta: 1,
+        createdAt: nowIso,
+      });
+
+      if (shouldRewardReferrer) {
+        const refBilling = normalizeBillingState(referrerData?.billing, now);
+        const nextRefBilling: UserBilling = {
+          ...refBilling,
+          aiCreditsRemaining: refBilling.aiCreditsRemaining + 1,
+          updatedAt: nowIso,
+        };
+        tx.set(
+          referrerRef,
+          {
+            billing: nextRefBilling,
+            referralBonusCount: prevBonusCount + 1,
+            updatedAt: nowIso,
+          },
+          { merge: true }
+        );
+        tx.set(this.db.collection('creditLedger').doc(`ref_out_${params.uid}`), {
+          type: 'referral_reward',
+          uid: params.referrerUid,
+          referredUid: params.uid,
+          kind: 'ai',
+          delta: 1,
+          createdAt: nowIso,
+        });
+      }
+
+      return {
+        claimed: true,
+        billing: nextStudentBilling,
+        reason: 'claimed',
+        referrerRewarded: shouldRewardReferrer,
+      };
     });
   }
 }

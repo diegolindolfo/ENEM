@@ -46,7 +46,7 @@ export function UpgradeModal({ isOpen, onClose, reason, billing }: UpgradeModalP
 
   const subtitle =
     reason === 'human'
-      ? 'Sua redação é corrigida pessoalmente por professor de Língua Portuguesa com anotações linha a linha em até 24h úteis.'
+      ? 'Sua redação é corrigida pessoalmente por professor de Língua Portuguesa com anotações linha a linha em até 48h úteis.'
       : reason === 'daily_limit'
       ? 'Ative um Passe ENEM IA para liberar mais análises de rascunho, OCR e sessões diárias do Tutor IA.'
       : 'Ative o Passe ENEM IA para continuar corrigindo e reescrevendo na hora pelo motor auditável INEP.';

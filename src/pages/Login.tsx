@@ -30,6 +30,17 @@ export default function Login() {
   const rawRedirect = searchParams.get('redirect') || '';
   const safeRedirect =
     rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '';
+  const refParam = (searchParams.get('ref') || '').trim();
+
+  useEffect(() => {
+    if (refParam && refParam.length <= 128) {
+      try {
+        localStorage.setItem('enem_pending_ref', refParam);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [refParam]);
 
   useEffect(() => {
     if (!loading && currentUser && userProfile) {
@@ -75,13 +86,18 @@ export default function Login() {
           Entrar no Enem AI
         </h1>
         <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-sm mx-auto">
-          Acesse a plataforma de correção que une a matriz INEP 2025 à precisão humana.
+          Acesse a plataforma de correção que une a matriz oficial do INEP à precisão humana.
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <Card padding="lg" className="shadow-sm space-y-6">
           {authError && <Alert variant="error">{authError}</Alert>}
+          {refParam && (
+            <Alert variant="success">
+              Convite detectado: ganhe +1 crédito de IA bônus ao entrar!
+            </Alert>
+          )}
 
           <Button
             variant="primary"

@@ -41,6 +41,79 @@ import { Field } from '../../components/ui/FormField';
 
 type WorkspaceTab = 'text' | 'ai' | 'facts';
 
+const QUICK_COMMENTS_BY_COMP: Record<keyof Scores, Array<{ label: string; text: string }>> = {
+  c1: [
+    {
+      label: 'Crase / Regência',
+      text: '[C1] Atenção ao emprego da crase e à regência verbal/nominal; revise a ocorrência antes de substantivos femininos determinados e verbos transitivos.',
+    },
+    {
+      label: 'Vírgula / Pontuação',
+      text: '[C1] Evite separar sujeito e verbo ou verbo e complemento por vírgula; use pontuação precisa para marcar orações intercaladas e adjuntos deslocados.',
+    },
+    {
+      label: 'Período truncado',
+      text: '[C1] Há período longo ou truncado que compromete a fluidez sintática; prefira períodos bem delimitados com subordinação clara.',
+    },
+  ],
+  c2: [
+    {
+      label: 'Articular repertório',
+      text: '[C2] O repertório citado é pertinente, mas precisa de vínculo produtivo mais explícito com a tese defendida no parágrafo.',
+    },
+    {
+      label: 'Recorte do tema',
+      text: '[C2] Aprofunde todos os termos do recorte temático na tese e na retomada dos parágrafos para afastar qualquer risco de tangenciamento.',
+    },
+    {
+      label: 'Cópia dos motivadores',
+      text: '[C2] Evite parafrasear de perto ou reproduzir dados exclusivos dos textos motivadores sem mobilizar conhecimento sociocultural próprio.',
+    },
+  ],
+  c3: [
+    {
+      label: 'Aprofundar argumento',
+      text: '[C3] Bom ponto de partida argumentativo, porém faltou aprofundar causa e consequência do problema para consolidar a defesa do ponto de vista.',
+    },
+    {
+      label: 'Retomar a tese',
+      text: '[C3] Articule mais claramente o D1 e o D2 aos dois eixos anunciados na introdução para fortalecer seu projeto de texto.',
+    },
+    {
+      label: 'Projeto estratégico',
+      text: '[C3] Excelente seleção, hierarquização e interpretação dos argumentos ao longo de todo o texto, sustentando a tese com consistência.',
+    },
+  ],
+  c4: [
+    {
+      label: 'Variar conectivos',
+      text: '[C4] Diversifique os operadores argumentativos interparágrafos (ex.: ademais, sob essa ótica, outrossim) para evitar repetições.',
+    },
+    {
+      label: 'Coesão intraparágrafo',
+      text: '[C4] Reforce a articulação interna entre as frases usando pronomes referenciais e conectivos de causa, consequência e oposição.',
+    },
+    {
+      label: 'Repetição vocabular',
+      text: '[C4] Substitua palavras repetidas próximas por sinônimos ou hiperônimos para dar maior elegância e fluidez ao texto.',
+    },
+  ],
+  c5: [
+    {
+      label: 'Falta detalhamento',
+      text: '[C5] Sua proposta apresentou os elementos centrais, mas precisa explicitar um detalhamento concreto (do agente, meio/modo ou efeito) para atingir 200 pontos.',
+    },
+    {
+      label: 'Agente específico',
+      text: '[C5] Evite agentes vagos ("a sociedade", "todos"); nomeie um órgão ou ministério responsável pela execução da ação interventiva.',
+    },
+    {
+      label: '5 elementos completos',
+      text: '[C5] Proposta de intervenção completa, respeitando os direitos humanos e contendo agente, ação, meio/modo, finalidade e detalhamento articulados ao texto.',
+    },
+  ],
+};
+
 export default function GradeEssay() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -54,6 +127,7 @@ export default function GradeEssay() {
   const [motivatingTexts, setMotivatingTexts] = useState('');
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('text');
+  const [quickBankComp, setQuickBankComp] = useState<keyof Scores>('c1');
 
   const [gradingResult, setGradingResult] = useState<GradingResult | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
@@ -164,7 +238,7 @@ export default function GradeEssay() {
         status: essay.status === 'graded' ? 'graded' : 'grading',
       });
       showToast(
-        'Pré-correção ENEM 2025 concluída! Clique em "Aplicar notas" se desejar adotá-las.',
+        'Pré-correção Matriz INEP concluída! Clique em "Aplicar notas" se desejar adotá-las.',
         'success'
       );
     } catch (error) {
@@ -682,7 +756,7 @@ export default function GradeEssay() {
               {activeTab === 'ai' && (
                 <div className="p-5 sm:p-6">
                   {analyzing ? (
-                    <LoadingState label="Extraindo evidências e aplicando travas oficiais INEP 2025..." />
+                    <LoadingState label="Extraindo evidências e aplicando travas oficiais Matriz INEP..." />
                   ) : gradingResult ? (
                     <EssayMirror
                       result={gradingResult}
@@ -694,14 +768,14 @@ export default function GradeEssay() {
                     <EmptyState
                       icon={<BrainCircuit className="w-6 h-6 text-indigo-600" />}
                       title="Pré-correção IA ainda não executada"
-                      description="Execute o motor neuro-simbólico INEP 2025 para auditar desvios C1, cópia, repertórios e os 5 elementos da proposta."
+                      description="Execute o motor neuro-simbólico Matriz INEP para auditar desvios C1, cópia, repertórios e os 5 elementos da proposta."
                       action={
                         <Button
                           variant="primary"
                           iconLeft={<Sparkles className="w-4 h-4" />}
                           onClick={handleRunAI}
                         >
-                          Gerar Pré-Correção ENEM 2025
+                          Gerar Pré-Correção Matriz INEP
                         </Button>
                       }
                     />
@@ -870,6 +944,48 @@ export default function GradeEssay() {
                       </div>
                     );
                   })}
+                </div>
+
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                      Banco rápido C1–C5 (1 clique)
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {COMPETENCIES.map((comp) => (
+                        <button
+                          key={comp.id}
+                          type="button"
+                          onClick={() => setQuickBankComp(comp.id)}
+                          aria-pressed={quickBankComp === comp.id}
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                            quickBankComp === comp.id
+                              ? 'bg-indigo-600 text-white'
+                              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {comp.code}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_COMMENTS_BY_COMP[quickBankComp].map((chip) => (
+                      <button
+                        key={chip.label}
+                        type="button"
+                        onClick={() => {
+                          setFeedback((prev) =>
+                            prev.trim() ? `${prev.trimEnd()}\n\n${chip.text}` : chip.text
+                          );
+                          showToast(`Comentário "${chip.label}" inserido no parecer.`, 'info');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 hover:bg-indigo-50/60 transition-colors cursor-pointer"
+                      >
+                        + {chip.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <Field label="Parecer Final" htmlFor={feedbackFieldId}>

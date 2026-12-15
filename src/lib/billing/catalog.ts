@@ -101,7 +101,7 @@ export const BILLING_CATALOG: Record<BillingSku, CatalogItem> = {
       '1 correção detalhada por professor especialista',
       'Anotações direto no texto e parecer final',
       'Notas oficiais C1–C5 e plano de melhoria',
-      'Retorno em até 24 horas úteis',
+      'Retorno em até 48 horas úteis',
     ],
   },
   human_5: {

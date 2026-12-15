@@ -154,7 +154,7 @@ export default function LandingPage() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl mx-auto text-center">
               <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-4">
-                Motor Neuro-Simbólico · Matriz INEP 2025
+                Motor Neuro-Simbólico · Matriz Oficial INEP
               </p>
 
               <div className="flex justify-center mb-6">

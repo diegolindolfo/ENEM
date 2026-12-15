@@ -9,11 +9,14 @@ import {
   CreditCard,
   QrCode,
   ArrowLeft,
+  Tag,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import {
   BILLING_CATALOG,
   FREE_INITIAL_AI_CREDITS,
+  formatBrl,
   getPlanLabel,
   type BillingSku,
 } from '../lib/billing/catalog';
@@ -22,6 +25,8 @@ import {
   fetchBillingMe,
   reconcilePayment,
   resolveClientBilling,
+  validateCoupon,
+  type ValidateCouponResponse,
 } from '../services/billing';
 import type { UserBilling } from '../types';
 import { useToast } from '../components/Toast';
@@ -30,7 +35,7 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Alert } from '../components/ui/States';
-import { buttonStyles } from '../lib/design/styles';
+import { buttonStyles, inputClassName } from '../lib/design/styles';
 
 export default function Pricing() {
   const { currentUser, userProfile } = useAuth();
@@ -43,12 +48,19 @@ export default function Pricing() {
   );
   const [paymentConfigured, setPaymentConfigured] = useState(true);
   const [loadingSku, setLoadingSku] = useState<BillingSku | null>(null);
+  const [couponInput, setCouponInput] = useState(() =>
+    (searchParams.get('cupom') || '').trim().toUpperCase()
+  );
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<ValidateCouponResponse['coupon'] | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
   const [reconcileStatus, setReconcileStatus] = useState<{
     variant: 'success' | 'info' | 'warning' | 'error';
     message: string;
   } | null>(null);
 
   const checkoutState = searchParams.get('checkout');
+  const cupomParam = (searchParams.get('cupom') || '').trim().toUpperCase();
   const paymentIdParam =
     searchParams.get('payment_id') || searchParams.get('collection_id') || '';
 
@@ -72,6 +84,30 @@ export default function Pricing() {
       active = false;
     };
   }, [currentUser]);
+
+  useEffect(() => {
+    if (!currentUser || !cupomParam || appliedCoupon?.code === cupomParam) return;
+    let active = true;
+    setCouponInput(cupomParam);
+    setValidatingCoupon(true);
+    setCouponError(null);
+    validateCoupon(cupomParam)
+      .then((res) => {
+        if (!active) return;
+        setAppliedCoupon(res.coupon);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setAppliedCoupon(null);
+        setCouponError(err instanceof Error ? err.message : 'Cupom inválido.');
+      })
+      .finally(() => {
+        if (active) setValidatingCoupon(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentUser, cupomParam, appliedCoupon?.code]);
 
   useEffect(() => {
     if (!checkoutState) return;
@@ -119,14 +155,63 @@ export default function Pricing() {
     }
   }, [checkoutState, paymentIdParam, currentUser, searchParams, setSearchParams]);
 
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    if (!currentUser) {
+      navigate(`/login?redirect=${encodeURIComponent(`/planos?cupom=${code}`)}`);
+      return;
+    }
+    setValidatingCoupon(true);
+    setCouponError(null);
+    try {
+      const res = await validateCoupon(code);
+      setAppliedCoupon(res.coupon);
+      setCouponInput(res.coupon.code);
+      showToast(`Cupom ${res.coupon.code} (-${res.coupon.percentOff}%) aplicado!`, 'success');
+    } catch (error) {
+      setAppliedCoupon(null);
+      setCouponError(error instanceof Error ? error.message : 'Cupom inválido ou expirado.');
+    } finally {
+      setValidatingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponError(null);
+    setCouponInput('');
+    if (searchParams.has('cupom')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('cupom');
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  const isCouponApplicableToSku = (sku: BillingSku) => {
+    if (!appliedCoupon) return false;
+    if (!appliedCoupon.applicableSkus || appliedCoupon.applicableSkus.length === 0) return true;
+    return appliedCoupon.applicableSkus.includes(sku);
+  };
+
+  const getDiscountedPriceCents = (baseCents: number, sku: BillingSku) => {
+    if (!appliedCoupon || !isCouponApplicableToSku(sku)) return baseCents;
+    return Math.max(100, Math.round((baseCents * (100 - appliedCoupon.percentOff)) / 100));
+  };
+
   const handleBuy = async (sku: BillingSku) => {
     if (!currentUser) {
-      navigate('/login?redirect=/planos');
+      const suffix = couponInput.trim()
+        ? `?cupom=${encodeURIComponent(couponInput.trim().toUpperCase())}`
+        : '';
+      navigate(`/login?redirect=${encodeURIComponent(`/planos${suffix}`)}`);
       return;
     }
     setLoadingSku(sku);
     try {
-      const { checkoutUrl } = await createCheckout(sku);
+      const couponToSend = appliedCoupon && isCouponApplicableToSku(sku) ? appliedCoupon.code : undefined;
+      const { checkoutUrl } = await createCheckout(sku, couponToSend);
       window.location.href = checkoutUrl;
     } catch (error) {
       showToast(
@@ -154,7 +239,7 @@ export default function Pricing() {
     },
     {
       q: 'Qual a diferença entre a Correção com IA e a Correção Humana?',
-      a: 'Na IA Auditável, o motor extrai evidências do texto e calcula a nota deterministicamente pelas 5 competências do INEP em segundos — ideal para treinar e reescrever na hora. Na Correção Humana, um professor especialista em Língua Portuguesa lê sua redação, faz marcações no texto e entrega parecer completo em até 24h úteis.',
+      a: 'Na IA Auditável, o motor extrai evidências do texto e calcula a nota deterministicamente pelas 5 competências do INEP em segundos — ideal para treinar e reescrever na hora. Na Correção Humana, um professor especialista em Língua Portuguesa lê sua redação, faz marcações no texto e entrega parecer completo em até 48h úteis.',
     },
     {
       q: 'O Passe de 30 dias renova automaticamente no meu cartão?',
@@ -249,6 +334,76 @@ export default function Pricing() {
           </Alert>
         )}
 
+        {/* Coupon Box */}
+        <section aria-label="Cupom de desconto">
+          <Card padding="md" className="max-w-2xl mx-auto">
+            <form
+              onSubmit={handleApplyCoupon}
+              className="flex flex-col sm:flex-row sm:items-center gap-3"
+            >
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-800 shrink-0">
+                <Tag className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                <span>Tem um cupom de desconto?</span>
+              </div>
+              <div className="flex flex-1 gap-2">
+                <input
+                  type="text"
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  placeholder="Ex: ENEM20"
+                  aria-label="Código do cupom promocional"
+                  disabled={validatingCoupon || Boolean(appliedCoupon)}
+                  maxLength={24}
+                  className={`${inputClassName} flex-1 uppercase`}
+                />
+                {appliedCoupon ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={handleRemoveCoupon}
+                    iconLeft={<X className="w-4 h-4" />}
+                  >
+                    Remover
+                  </Button>
+                ) : (
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={validatingCoupon}
+                    disabled={!couponInput.trim()}
+                  >
+                    Aplicar
+                  </Button>
+                )}
+              </div>
+            </form>
+
+            {appliedCoupon && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                <span>
+                  Cupom <strong>{appliedCoupon.code}</strong> ativo: -{appliedCoupon.percentOff}% de
+                  desconto
+                  {appliedCoupon.description ? ` · ${appliedCoupon.description}` : ''}.
+                </span>
+              </div>
+            )}
+
+            {!currentUser && cupomParam && !appliedCoupon && !couponError && (
+              <p className="mt-2.5 text-xs font-medium text-indigo-700">
+                Entre com sua conta Google para validar e aplicar o cupom{' '}
+                <strong>{cupomParam}</strong> no checkout.
+              </p>
+            )}
+
+            {couponError && (
+              <p className="mt-2.5 text-xs font-semibold text-rose-700" role="alert">
+                {couponError}
+              </p>
+            )}
+          </Card>
+        </section>
+
         {/* Section 1: AI Plans */}
         <section aria-labelledby="ai-plans-heading" className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -307,6 +462,8 @@ export default function Pricing() {
 
             {aiSkus.map((sku) => {
               const item = BILLING_CATALOG[sku];
+              const hasDiscount = Boolean(appliedCoupon && isCouponApplicableToSku(sku));
+              const finalCents = getDiscountedPriceCents(item.priceCents, sku);
               return (
                 <Card
                   key={sku}
@@ -318,14 +475,31 @@ export default function Pricing() {
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <h3 className="text-lg font-bold text-slate-900">{item.name}</h3>
-                      {item.badge && <Badge tone="indigo">{item.badge}</Badge>}
+                      {hasDiscount && appliedCoupon ? (
+                        <Badge tone="emerald">
+                          -{appliedCoupon.percentOff}% ({appliedCoupon.code})
+                        </Badge>
+                      ) : (
+                        item.badge && <Badge tone="indigo">{item.badge}</Badge>
+                      )}
                     </div>
                     <p className="text-sm text-slate-600 leading-relaxed mb-5">
                       {item.shortDescription}
                     </p>
-                    <p className="text-3xl font-black text-slate-950 tabular-nums">
-                      {item.priceFormatted}
-                    </p>
+                    {hasDiscount ? (
+                      <div className="flex items-baseline gap-2.5 flex-wrap">
+                        <span className="text-base font-semibold text-slate-400 line-through tabular-nums">
+                          {item.priceFormatted}
+                        </span>
+                        <p className="text-3xl font-black text-emerald-700 tabular-nums">
+                          {formatBrl(finalCents)}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-3xl font-black text-slate-950 tabular-nums">
+                        {item.priceFormatted}
+                      </p>
+                    )}
                     {item.installmentsNote && (
                       <p className="text-xs text-slate-500 mt-1">{item.installmentsNote}</p>
                     )}
@@ -389,6 +563,8 @@ export default function Pricing() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
             {humanSkus.map((sku) => {
               const item = BILLING_CATALOG[sku];
+              const hasDiscount = Boolean(appliedCoupon && isCouponApplicableToSku(sku));
+              const finalCents = getDiscountedPriceCents(item.priceCents, sku);
               return (
                 <Card
                   key={sku}
@@ -400,14 +576,31 @@ export default function Pricing() {
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <h3 className="text-lg font-bold text-slate-900">{item.name}</h3>
-                      {item.badge && <Badge tone="emerald">{item.badge}</Badge>}
+                      {hasDiscount && appliedCoupon ? (
+                        <Badge tone="emerald">
+                          -{appliedCoupon.percentOff}% ({appliedCoupon.code})
+                        </Badge>
+                      ) : (
+                        item.badge && <Badge tone="emerald">{item.badge}</Badge>
+                      )}
                     </div>
                     <p className="text-sm text-slate-600 leading-relaxed mb-5">
                       {item.shortDescription}
                     </p>
-                    <p className="text-3xl font-black text-slate-950 tabular-nums">
-                      {item.priceFormatted}
-                    </p>
+                    {hasDiscount ? (
+                      <div className="flex items-baseline gap-2.5 flex-wrap">
+                        <span className="text-base font-semibold text-slate-400 line-through tabular-nums">
+                          {item.priceFormatted}
+                        </span>
+                        <p className="text-3xl font-black text-emerald-700 tabular-nums">
+                          {formatBrl(finalCents)}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-3xl font-black text-slate-950 tabular-nums">
+                        {item.priceFormatted}
+                      </p>
+                    )}
                     {item.installmentsNote && (
                       <p className="text-xs text-slate-500 mt-1">{item.installmentsNote}</p>
                     )}

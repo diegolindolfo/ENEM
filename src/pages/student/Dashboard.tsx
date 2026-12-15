@@ -14,21 +14,69 @@ import {
   ChevronRight,
   Target,
   Trophy,
+  Copy,
+  Flame,
+  Gift,
+  GraduationCap,
+  MessageCircle,
 } from 'lucide-react';
 import { COMPETENCIES, ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
+import { getPlanLabel } from '../../lib/billing/catalog';
+import { claimReferral, resolveClientBilling } from '../../services/billing';
+import { useToast } from '../../components/Toast';
 import { buttonStyles } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/States';
 
 export default function StudentDashboard() {
   const { userProfile } = useAuth();
+  const { showToast } = useToast();
   const [essays, setEssays] = useState<Essay[]>([]);
   const [suggestedThemes, setSuggestedThemes] = useState<Theme[]>([]);
   const [loading, setLoading] = useState(true);
   const [themesLoading, setThemesLoading] = useState(true);
+
+  useEffect(() => {
+    if (!userProfile?.uid || userProfile.role !== 'student') return;
+    let pendingRef = '';
+    try {
+      pendingRef = (localStorage.getItem('enem_pending_ref') || '').trim();
+    } catch {
+      return;
+    }
+    if (!pendingRef || pendingRef === userProfile.uid) {
+      try {
+        localStorage.removeItem('enem_pending_ref');
+      } catch {
+        // Ignore storage error
+      }
+      return;
+    }
+
+    let active = true;
+    claimReferral(pendingRef)
+      .then((res) => {
+        try {
+          localStorage.removeItem('enem_pending_ref');
+        } catch {
+          // Ignore storage error
+        }
+        if (active && res.claimed) {
+          showToast('+1 crédito de IA bônus liberado pelo convite!', 'success');
+        }
+      })
+      .catch(() => {
+        // Mantém pendente para próxima abertura caso haja falha temporária
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [userProfile?.uid, userProfile?.role, showToast]);
 
   useEffect(() => {
     if (!userProfile) return;
@@ -71,6 +119,11 @@ export default function StudentDashboard() {
 
   const gradedEssays = useMemo(() => essays.filter((e) => e.status === 'graded'), [essays]);
   const recentEssays = useMemo(() => essays.slice(0, 4), [essays]);
+
+  const weeklyCount = useMemo(() => {
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    return essays.filter((e) => new Date(e.submittedAt).getTime() >= cutoff).length;
+  }, [essays]);
 
   const averageScore = useMemo(() => {
     if (gradedEssays.length === 0) return 0;
@@ -119,6 +172,24 @@ export default function StudentDashboard() {
   }, [gradedEssays]);
 
   const firstName = userProfile?.name?.split(' ')[0] || 'Estudante';
+  const studentBilling = resolveClientBilling(userProfile?.billing);
+  const parsedGoal = Number(String(userProfile?.goalScore || '').replace(/\D/g, ''));
+  const targetScore = parsedGoal >= 400 && parsedGoal <= 1000 ? parsedGoal : 0;
+  const goalProgress = targetScore > 0 ? Math.min(100, Math.round((highestScore / targetScore) * 100)) : 0;
+  const referralUrl =
+    typeof window !== 'undefined' && userProfile?.uid
+      ? `${window.location.origin}/login?ref=${encodeURIComponent(userProfile.uid)}`
+      : '';
+
+  const handleCopyReferral = async () => {
+    if (!referralUrl) return;
+    try {
+      await navigator.clipboard.writeText(referralUrl);
+      showToast('Link de convite copiado! Compartilhe com seus amigos.', 'success');
+    } catch {
+      showToast('Não foi possível copiar automaticamente. Use o botão do WhatsApp.', 'info');
+    }
+  };
 
   return (
     <div>
@@ -184,6 +255,77 @@ export default function StudentDashboard() {
               />
             </div>
           )}
+        </section>
+
+        {/* Meta, Ritmo Semanal e Créditos */}
+        <section aria-label="Meta e ritmo de estudos">
+          <Card padding="md" className="grid grid-cols-1 md:grid-cols-3 gap-5 items-center">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 inline-flex items-center gap-1.5">
+                  <GraduationCap className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
+                  {userProfile?.dreamCourse || 'Sua Meta no ENEM'}
+                </span>
+                {targetScore > 0 && (
+                  <span className="text-xs font-bold text-indigo-700 tabular-nums">
+                    {highestScore || 0} / {targetScore}
+                  </span>
+                )}
+              </div>
+              {targetScore > 0 ? (
+                <div className="space-y-1">
+                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-indigo-600 transition-all duration-500"
+                      style={{ width: `${goalProgress}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    {highestScore >= targetScore
+                      ? 'Meta atingida! Continue mantendo a consistência acima de 900.'
+                      : `Faltam ${Math.max(0, targetScore - highestScore)} pontos na melhor nota para alcançar seu objetivo.`}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-600">
+                  Defina seu curso e nota-alvo para acompanhar sua distância até a vaga.{' '}
+                  <Link to="/profile" className="font-semibold text-indigo-600 hover:underline">
+                    Configurar meta →
+                  </Link>
+                </p>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3 md:border-x md:border-slate-100 md:px-5">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <Flame className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Ritmo nos últimos 7 dias
+                </p>
+                <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                  {weeklyCount === 0
+                    ? 'Envie 1 redação esta semana'
+                    : `${weeklyCount} ${weeklyCount === 1 ? 'redação enviada' : 'redações enviadas'}`}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  {getPlanLabel(studentBilling.plan)}
+                </p>
+                <p className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">
+                  IA: {studentBilling.aiCreditsRemaining} · Prof.: {studentBilling.humanCreditsRemaining}
+                </p>
+              </div>
+              <Link to="/planos" className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+                Recarregar
+              </Link>
+            </div>
+          </Card>
         </section>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -378,7 +520,7 @@ export default function StudentDashboard() {
                               <Badge tone={statusMeta.badgeTone} dot>
                                 {statusMeta.label}
                               </Badge>
-                              {essay.gradedBy === 'ai' && <Badge tone="indigo">IA 2025</Badge>}
+                              {essay.gradedBy === 'ai' && <Badge tone="indigo">IA INEP</Badge>}
                               {essay.rewriteOf && (
                                 <Badge tone="sky" icon={<RefreshCw className="w-2.5 h-2.5" />}>
                                   Reescrita
@@ -420,6 +562,47 @@ export default function StudentDashboard() {
                   );
                 })}
               </div>
+            )}
+
+            {referralUrl && (
+              <Card padding="md" className="mt-6 space-y-3 bg-indigo-50/50 border-indigo-200/80">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                    <Gift className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Indique um amigo (+1 crédito IA)
+                    </h3>
+                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                      Quem entrar pelo seu link ganha +1 correção IA de boas-vindas e você também
+                      recebe +1 crédito bônus (até 10 convites).
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    iconLeft={<Copy className="w-3.5 h-3.5" />}
+                    onClick={handleCopyReferral}
+                  >
+                    Copiar link
+                  </Button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      `Estou treinando redação do ENEM no Enem AI! Entre pelo meu link e ganhe +1 correção IA grátis: ${referralUrl}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonStyles({ variant: 'primary', size: 'sm' })}
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                    Enviar no WhatsApp
+                  </a>
+                </div>
+              </Card>
             )}
           </aside>
         </div>

@@ -13,10 +13,12 @@ import {
   Sparkles,
   UserCheck,
   RefreshCw,
+  Share2,
 } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { generateRewritePlan, createTutorChat } from '../../services/ai';
 import { ApiQuotaError, resolveClientBilling } from '../../services/billing';
+import { shareOrDownloadScoreCard } from '../../lib/shareCard';
 import { useAuth } from '../../AuthContext';
 import { useToast } from '../../components/Toast';
 import { EssayMirror } from '../../components/EssayMirror';
@@ -109,6 +111,7 @@ export default function ViewEssay() {
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [selectedComp, setSelectedComp] = useState<number | null>(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [sharingCard, setSharingCard] = useState(false);
 
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'model'; text: string }[]>([]);
@@ -309,6 +312,40 @@ export default function ViewEssay() {
     }
   };
 
+  const handleShareScoreCard = async () => {
+    if (!essay || !effectiveScores) return;
+    setSharingCard(true);
+    try {
+      const total =
+        correction?.totalScore ??
+        essay.totalScore ??
+        effectiveScores.c1 +
+          effectiveScores.c2 +
+          effectiveScores.c3 +
+          effectiveScores.c4 +
+          effectiveScores.c5;
+      const mode = await shareOrDownloadScoreCard({
+        themeTitle: essay.themeTitle || 'Redação ENEM',
+        totalScore: total,
+        scores: effectiveScores,
+        isHumanGraded: !isInstantAI,
+        graderName: correction?.correctorName || 'Prof. Diego Lindolfo',
+      });
+      showToast(
+        mode === 'shared'
+          ? 'Card da nota compartilhado!'
+          : 'Card da nota salvo em PNG para compartilhar!',
+        'success'
+      );
+    } catch (error) {
+      if ((error as { name?: string })?.name !== 'AbortError') {
+        showToast('Não foi possível gerar a imagem do cartão.', 'error');
+      }
+    } finally {
+      setSharingCard(false);
+    }
+  };
+
   if (loading) {
     return <LoadingState label="Carregando detalhes da redação..." />;
   }
@@ -346,7 +383,7 @@ export default function ViewEssay() {
               size="md"
               icon={isInstantAI ? <Sparkles className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
             >
-              {isInstantAI ? 'Treino IA ENEM 2025' : 'Correção Humana'}
+              {isInstantAI ? 'Treino IA · Matriz INEP' : 'Correção Humana'}
             </Badge>
           ) : (
             <Badge tone={statusMeta.badgeTone} size="md" dot>
@@ -354,10 +391,24 @@ export default function ViewEssay() {
             </Badge>
           )
         }
+        actions={
+          essay.status === 'graded' && effectiveScores ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              loading={sharingCard}
+              iconLeft={<Share2 className="w-4 h-4" />}
+              onClick={handleShareScoreCard}
+            >
+              Compartilhar Nota
+            </Button>
+          ) : undefined
+        }
       />
 
       <PageContainer className="space-y-6">
-        {/* Espelho ENEM 2025 completo quando disponível */}
+        {/* Espelho oficial na matriz INEP quando disponível */}
         {effectiveGradingResult && (
           <EssayMirror
             result={effectiveGradingResult}
@@ -655,7 +706,7 @@ export default function ViewEssay() {
           <div className="bg-indigo-600 px-4 py-3.5 flex justify-between items-center text-white">
             <div className="flex items-center gap-2">
               <MessageCircle className="w-5 h-5" aria-hidden="true" />
-              <h2 className="font-bold text-sm">Tutor IA ENEM 2025</h2>
+              <h2 className="font-bold text-sm">Tutor IA ENEM</h2>
             </div>
             <button
               type="button"

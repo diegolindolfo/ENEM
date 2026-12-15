@@ -6,22 +6,22 @@ import {
   BILLING_SKUS,
   formatBrl,
   getCatalogItem,
-} from '../../src/lib/billing/catalog';
+} from '../../src/lib/billing/catalog.js';
 import {
   EntitlementError,
   getDefaultEntitlementStore,
   type EntitlementStore,
-} from '../lib/entitlements';
-import { MercadoPagoProvider } from '../lib/payments/mercadoPago';
-import type { PaymentProvider } from '../lib/payments/types';
+} from '../lib/entitlements.js';
+import { MercadoPagoProvider } from '../lib/payments/mercadoPago.js';
+import type { PaymentProvider } from '../lib/payments/types.js';
 import {
   getAppBaseUrl,
   getEmailFrom,
   sendTransactionalEmail,
   type EmailSenderFn,
-} from '../lib/emailSender';
-import { buildPaymentConfirmedEmail } from '../lib/emailTemplates';
-import { getAdminDb, hasServiceAccountCredentials } from '../lib/firebaseAdmin';
+} from '../lib/emailSender.js';
+import { buildPaymentConfirmedEmail } from '../lib/emailTemplates.js';
+import { getAdminDb, hasServiceAccountCredentials } from '../lib/firebaseAdmin.js';
 
 const checkoutSchema = z.object({
   sku: z.enum(BILLING_SKUS as [string, ...string[]]),

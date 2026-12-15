@@ -1,4 +1,4 @@
-import type { CopyAnalysisResult } from './rubricTypes';
+import type { CopyAnalysisResult } from './rubricTypes.js';
 
 function normalizarTexto(texto: string): string[] {
   return texto

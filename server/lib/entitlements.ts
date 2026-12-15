@@ -12,10 +12,10 @@ import {
   getCatalogItem,
   type BillingSku,
   type PlanTier,
-} from '../../src/lib/billing/catalog';
-import type { BillingOrderSummary, UserBilling } from '../../src/types';
-import { getAdminDb, hasServiceAccountCredentials } from './firebaseAdmin';
-import type { ServerUserRole } from '../middleware/auth';
+} from '../../src/lib/billing/catalog.js';
+import type { BillingOrderSummary, UserBilling } from '../../src/types.js';
+import { getAdminDb, hasServiceAccountCredentials } from './firebaseAdmin.js';
+import type { ServerUserRole } from '../middleware/auth.js';
 
 export type QuotaBucket = 'analyze' | 'transcribe' | 'tutor';
 export type CreditKind = 'ai' | 'human';

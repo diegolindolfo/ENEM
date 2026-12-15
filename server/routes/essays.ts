@@ -2,14 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import type { GoogleGenAI } from '@google/genai';
-import { getGeminiClient, handleAIError } from '../lib/gemini';
+import { getGeminiClient, handleAIError } from '../lib/gemini.js';
 import {
   EntitlementError,
   getDefaultEntitlementStore,
   type EntitlementStore,
-} from '../lib/entitlements';
-import { getAdminDb, hasServiceAccountCredentials } from '../lib/firebaseAdmin';
-import { checkLocalPrefilters, runEnemEvaluation } from './ai';
+} from '../lib/entitlements.js';
+import { getAdminDb, hasServiceAccountCredentials } from '../lib/firebaseAdmin.js';
+import { checkLocalPrefilters, runEnemEvaluation } from './ai.js';
 
 const submitHumanSchema = z.object({
   themeId: z.string().trim().min(1).max(128),

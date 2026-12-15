@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { GoogleGenAI, type GenerateContentParameters, type GenerateContentResponse } from '@google/genai';
-import type { TokenUsage } from '../../src/lib/enem/rubricTypes';
-import { getAdminDb, hasServiceAccountCredentials } from './firebaseAdmin';
+import type { TokenUsage } from '../../src/lib/enem/rubricTypes.js';
+import { getAdminDb, hasServiceAccountCredentials } from './firebaseAdmin.js';
 
 export const MODEL_PRIMARY = process.env.GEMINI_MODEL_PRIMARY || 'gemini-2.5-flash';
 export const MODEL_FAST = process.env.GEMINI_MODEL_FAST || 'gemini-2.5-flash';

@@ -4,7 +4,7 @@ import type {
   CreateCheckoutResult,
   PaymentProvider,
   VerifiedPaymentInfo,
-} from './types';
+} from './types.js';
 
 function parseSignatureHeader(header: string): { ts?: string; v1?: string } {
   const result: { ts?: string; v1?: string } = {};

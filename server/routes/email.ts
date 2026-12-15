@@ -5,14 +5,14 @@ import {
   buildEssayGradedEmail,
   buildNewThemeEmail,
   chunkArray,
-} from '../lib/emailTemplates';
+} from '../lib/emailTemplates.js';
 import {
   getAppBaseUrl,
   getEmailFrom,
   sendTransactionalEmail,
   type EmailSenderFn,
-} from '../lib/emailSender';
-import { requireRole } from '../middleware/auth';
+} from '../lib/emailSender.js';
+import { requireRole } from '../middleware/auth.js';
 
 const emailPayloadSchema = z.discriminatedUnion('type', [
   z.object({

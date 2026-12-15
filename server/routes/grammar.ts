@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
-import { checkGrammarWithLanguageTool } from '../lib/languageTool';
+import { checkGrammarWithLanguageTool } from '../lib/languageTool.js';
 
 const grammarSchema = z.object({
   text: z.string().max(15000),

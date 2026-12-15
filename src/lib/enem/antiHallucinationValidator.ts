@@ -4,7 +4,7 @@ import type {
   FalhaSintaticaItem,
   InputModality,
   ValidationSummary,
-} from './rubricTypes';
+} from './rubricTypes.js';
 
 /**
  * Normaliza espaçamentos e pontuações para conferência semântica de substring.

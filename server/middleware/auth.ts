@@ -4,7 +4,7 @@ import {
   hasServiceAccountCredentials,
   getAdminDb,
   getBootstrapAdminEmails,
-} from '../lib/firebaseAdmin';
+} from '../lib/firebaseAdmin.js';
 
 export type ServerUserRole = 'student' | 'corrector' | 'admin';
 

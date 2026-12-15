@@ -5,7 +5,7 @@ import type {
   InputModality,
   AnulacaoMotivoHierarquia,
   LegacyAIAnalysis,
-} from './rubricTypes';
+} from './rubricTypes.js';
 
 const HIERARQUIA_ANULACAO_ORDEM: AnulacaoMotivoHierarquia[] = [
   'PROVA_ASSINADA',

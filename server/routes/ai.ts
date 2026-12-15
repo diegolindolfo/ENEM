@@ -5,16 +5,16 @@ import rateLimit from 'express-rate-limit';
 import {
   ENEM_EVIDENCE_RESPONSE_SCHEMA,
   ENEM_SYSTEM_INSTRUCTION,
-} from '../../src/lib/enem/geminiSchema';
-import { validarEvidenciasAntiAlucinacao, unirTranslineacao } from '../../src/lib/enem/antiHallucinationValidator';
-import { analisarCopiaMotivadores } from '../../src/lib/enem/copyDetector';
-import { buildLegacyAIAnalysis, calcularNotaEnem2025 } from '../../src/lib/enem/engine2025';
+} from '../../src/lib/enem/geminiSchema.js';
+import { validarEvidenciasAntiAlucinacao, unirTranslineacao } from '../../src/lib/enem/antiHallucinationValidator.js';
+import { analisarCopiaMotivadores } from '../../src/lib/enem/copyDetector.js';
+import { buildLegacyAIAnalysis, calcularNotaEnem2025 } from '../../src/lib/enem/engine2025.js';
 import type {
   EvaluateApiResponse,
   ExtractedEvidence,
   InputModality,
-} from '../../src/lib/enem/rubricTypes';
-import { MAX_TUTOR_HISTORY_TURNS } from '../../src/lib/billing/catalog';
+} from '../../src/lib/enem/rubricTypes.js';
+import { MAX_TUTOR_HISTORY_TURNS } from '../../src/lib/billing/catalog.js';
 import {
   MODEL_FALLBACK,
   MODEL_FAST,
@@ -24,14 +24,14 @@ import {
   getGeminiClient,
   handleAIError,
   logAiUsage,
-} from '../lib/gemini';
+} from '../lib/gemini.js';
 import {
   EntitlementError,
   getDefaultEntitlementStore,
   type EntitlementStore,
-} from '../lib/entitlements';
-import { getAdminDb, hasServiceAccountCredentials } from '../lib/firebaseAdmin';
-import { requireRole } from '../middleware/auth';
+} from '../lib/entitlements.js';
+import { getAdminDb, hasServiceAccountCredentials } from '../lib/firebaseAdmin.js';
+import { requireRole } from '../middleware/auth.js';
 
 export const ALLOWED_MEDIA_MIMES = [
   'image/jpeg',

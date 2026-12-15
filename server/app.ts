@@ -1,11 +1,11 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import helmet from 'helmet';
-import { createAuthMiddleware, type AuthMiddlewareDeps } from './middleware/auth';
-import { createAiRouter, type AiRoutesDeps } from './routes/ai';
-import { createGrammarRouter, type GrammarRouterDeps } from './routes/grammar';
-import { createEmailRouter, type EmailRouterDeps } from './routes/email';
-import { createBillingRouters, type BillingRouterDeps } from './routes/billing';
-import { createEssaysRouter, type EssaysRouterDeps } from './routes/essays';
+import { createAuthMiddleware, type AuthMiddlewareDeps } from './middleware/auth.js';
+import { createAiRouter, type AiRoutesDeps } from './routes/ai.js';
+import { createGrammarRouter, type GrammarRouterDeps } from './routes/grammar.js';
+import { createEmailRouter, type EmailRouterDeps } from './routes/email.js';
+import { createBillingRouters, type BillingRouterDeps } from './routes/billing.js';
+import { createEssaysRouter, type EssaysRouterDeps } from './routes/essays.js';
 
 export interface CreateAppOptions {
   authDeps?: AuthMiddlewareDeps;

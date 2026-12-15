@@ -1,7 +1,7 @@
 import express from 'express';
 import path from 'node:path';
 import dotenv from 'dotenv';
-import { createApp } from './server/app';
+import { createApp } from './server/app.js';
 
 dotenv.config({ path: '.env.local' });
 dotenv.config();

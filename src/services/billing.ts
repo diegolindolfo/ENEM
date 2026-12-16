@@ -132,6 +132,20 @@ export async function createCheckout(
   return response.json();
 }
 
+export async function cancelPendingOrder(
+  orderId: string
+): Promise<{ order: BillingOrderSummary }> {
+  const headers = await getBearerHeaders();
+  const response = await fetch(`/api/billing/orders/${encodeURIComponent(orderId)}/cancel`, {
+    method: 'POST',
+    headers,
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, 'Não foi possível cancelar o pedido.');
+  }
+  return response.json();
+}
+
 export async function reconcilePayment(paymentId: string): Promise<{
   status: string;
   billing: UserBilling;

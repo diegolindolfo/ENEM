@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useId } from 'react';
+import React, { useEffect, useState, useId, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../firebase';
@@ -23,10 +23,13 @@ import { shareOrDownloadScoreCard } from '../../lib/shareCard';
 import { useAuth } from '../../AuthContext';
 import { useToast } from '../../components/Toast';
 import { EssayMirror } from '../../components/EssayMirror';
+import { HighlightedText } from '../../components/HighlightedText';
 import { UpgradeModal } from '../../components/UpgradeModal';
+import { separarParagrafosTexto } from '../../lib/enem/antiHallucinationValidator';
+import { humanizePedagogicalText, isLegacyEngineFeedback } from '../../lib/text/pedagogicalFeedback';
 import type { Correction, Essay, Scores } from '../../types';
 import { ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
-import { buttonStyles, inputClassName } from '../../lib/design/styles';
+import { buttonStyles, essayReadingClassName, inputClassName } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -45,7 +48,7 @@ const COMPETENCY_DETAILS: Record<
 > = {
   1: {
     title: 'Competência 1',
-    subtitle: 'Domínio da norma padrão',
+    subtitle: 'Norma Culta',
     description:
       'Avalia o domínio da escrita formal da Língua Portuguesa (gramática, ortografia, acentuação, regência, crase e pontuação) e a construção sintática dos períodos.',
     tips: [
@@ -56,7 +59,7 @@ const COMPETENCY_DETAILS: Record<
   },
   2: {
     title: 'Competência 2',
-    subtitle: 'Compreensão do tema e repertório',
+    subtitle: 'Tema & Repertório',
     description:
       'Avalia a compreensão da proposta temática, o atendimento ao texto dissertativo-argumentativo em 3 partes e o uso legitimado, pertinente e produtivo de repertório sociocultural.',
     tips: [
@@ -67,7 +70,7 @@ const COMPETENCY_DETAILS: Record<
   },
   3: {
     title: 'Competência 3',
-    subtitle: 'Projeto de texto e argumentação',
+    subtitle: 'Argumentação',
     description:
       'Avalia a capacidade de selecionar, relacionar, organizar e interpretar informações, fatos, opiniões e argumentos em defesa de um ponto de vista.',
     tips: [
@@ -78,7 +81,7 @@ const COMPETENCY_DETAILS: Record<
   },
   4: {
     title: 'Competência 4',
-    subtitle: 'Coesão textual',
+    subtitle: 'Coesão',
     description:
       'Avalia os mecanismos linguísticos de articulação intra e interparágrafos e a ausência de repetições viciosas ou inadequações no uso de conectivos.',
     tips: [
@@ -89,7 +92,7 @@ const COMPETENCY_DETAILS: Record<
   },
   5: {
     title: 'Competência 5',
-    subtitle: 'Proposta de intervenção',
+    subtitle: 'Intervenção',
     description:
       'Avalia a elaboração de proposta de intervenção para o problema abordado, respeitando os direitos humanos e contendo Agente, Ação, Meio/Modo, Efeito e Detalhamento.',
     tips: [
@@ -106,6 +109,8 @@ export default function ViewEssay() {
   const { userProfile } = useAuth();
   const { showToast } = useToast();
   const modalTitleId = useId();
+  const textTabsId = useId();
+  const annotationCommentRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const [essay, setEssay] = useState<Essay | null>(null);
   const [originalEssay, setOriginalEssay] = useState<Essay | null>(null);
@@ -117,6 +122,7 @@ export default function ViewEssay() {
   const [themePrompt, setThemePrompt] = useState('');
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [selectedComp, setSelectedComp] = useState<number | null>(null);
+  const [textTab, setTextTab] = useState<'destaques' | 'paragrafos'>('destaques');
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [sharingCard, setSharingCard] = useState(false);
 
@@ -263,8 +269,12 @@ export default function ViewEssay() {
   const effectiveGradingResult =
     correction?.gradingResult || essay?.gradingResult || essay?.aiAnalysis?.gradingResult;
   const effectiveScores: Scores | undefined = correction?.scores || essay?.scores;
-  const effectiveFeedback = correction?.feedback ?? essay?.feedback ?? '';
+  const rawFeedback = correction?.feedback ?? essay?.feedback ?? '';
   const isInstantAI = essay?.gradedBy === 'ai' || essay?.gradingMode === 'ai_instant';
+  const effectiveFeedback =
+    isInstantAI || isLegacyEngineFeedback(rawFeedback)
+      ? humanizePedagogicalText(rawFeedback)
+      : rawFeedback;
 
   const handleGenerateRewritePlan = async () => {
     if (!essay || !effectiveScores) return;
@@ -306,6 +316,15 @@ export default function ViewEssay() {
       );
     } finally {
       setGeneratingPlan(false);
+    }
+  };
+
+  const handleJumpToRewritePlan = () => {
+    document
+      .getElementById('rewrite-plan-section')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!rewritePlan && !generatingPlan) {
+      void handleGenerateRewritePlan();
     }
   };
 
@@ -420,6 +439,21 @@ export default function ViewEssay() {
   }
 
   const statusMeta = ESSAY_STATUS_META[essay.status] || ESSAY_STATUS_META.pending;
+  const annotations = correction?.annotations || [];
+  const hasHumanAnnotations = annotations.length > 0;
+  const paragrafos = essay.text
+    ? separarParagrafosTexto(essay.text, effectiveGradingResult?.evidencias_auditadas?.eh_monobloco)
+    : [];
+
+  const handleSelectAnnotationFromText = (annId: string | null) => {
+    setSelectedAnnotationId(annId);
+    if (annId) {
+      annotationCommentRefs.current[annId]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+      });
+    }
+  };
 
   return (
     <div>
@@ -430,21 +464,45 @@ export default function ViewEssay() {
         backLabel="Voltar para Minhas redações"
         actions={
           essay.status === 'graded' && effectiveScores ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              loading={sharingCard}
-              iconLeft={<Share2 className="w-4 h-4" />}
-              onClick={handleShareScoreCard}
-            >
-              Compartilhar nota
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                iconLeft={<RefreshCw className="w-4 h-4" />}
+                onClick={() =>
+                  navigate('/student/new-essay', {
+                    state: { themeId: essay.themeId, rewriteOf: essay.id },
+                  })
+                }
+              >
+                Reescrever redação
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                iconLeft={<ListChecks className="w-4 h-4" />}
+                onClick={handleJumpToRewritePlan}
+              >
+                Plano de reescrita
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={sharingCard}
+                iconLeft={<Share2 className="w-4 h-4" />}
+                onClick={handleShareScoreCard}
+              >
+                Compartilhar nota
+              </Button>
+            </>
           ) : undefined
         }
       />
 
-      <PageContainer className="space-y-6">
+      <PageContainer className="space-y-6 pb-24 sm:pb-28">
         {essay.status === 'graded' &&
           effectiveScores &&
           originalEssay &&
@@ -464,10 +522,7 @@ export default function ViewEssay() {
               delta > 0 ? `+${delta} pts` : delta < 0 ? `${delta} pts` : '0 pts';
 
             return (
-              <Card
-                padding="md"
-                className="border-l-4 border-l-emerald-600"
-              >
+              <Card padding="md" className="border-l-4 border-l-emerald-600">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <div className="space-y-1">
                     <h2 className="inline-flex items-center gap-2 text-base font-semibold text-slate-900">
@@ -493,8 +548,8 @@ export default function ViewEssay() {
                           delta > 0
                             ? 'text-emerald-700'
                             : delta < 0
-                              ? 'text-amber-700'
-                              : 'text-slate-600'
+                            ? 'text-amber-700'
+                            : 'text-slate-600'
                         }`}
                       >
                         ({deltaLabel})
@@ -513,8 +568,8 @@ export default function ViewEssay() {
                           compDelta === null
                             ? `${currComp}`
                             : compDelta > 0
-                              ? `+${compDelta}`
-                              : `${compDelta}`;
+                            ? `+${compDelta}`
+                            : `${compDelta}`;
 
                         return (
                           <span
@@ -523,8 +578,8 @@ export default function ViewEssay() {
                               compDelta !== null && compDelta > 0
                                 ? 'text-emerald-700 font-semibold'
                                 : compDelta !== null && compDelta < 0
-                                  ? 'text-amber-700 font-semibold'
-                                  : 'text-slate-600'
+                                ? 'text-amber-700 font-semibold'
+                                : 'text-slate-600'
                             }`}
                           >
                             C{idx + 1} {compDeltaText}
@@ -544,17 +599,17 @@ export default function ViewEssay() {
             );
           })()}
 
-        {/* Espelho oficial na matriz INEP quando disponível */}
+        {/* 1. Espelho oficial na matriz INEP quando disponível */}
         {effectiveGradingResult && (
           <EssayMirror
             result={effectiveGradingResult}
             essayText={essay.text}
-            showTextSection={!correction?.annotations?.length}
+            showTextSection={false}
           />
         )}
 
+        {/* 2. Parecer + Próximo passo (antes da leitura longa do texto) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Coluna esquerda: status + texto anotado */}
           <div className="lg:col-span-7 space-y-6">
             <Card padding="sm" className="flex flex-wrap justify-between items-center gap-4">
               <div>
@@ -590,60 +645,6 @@ export default function ViewEssay() {
               </div>
             </Card>
 
-            {(!effectiveGradingResult || (correction?.annotations && correction.annotations.length > 0)) && (
-              <Card padding="none" className="overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3">
-                  <h2 className="text-base font-semibold text-slate-900">
-                    {correction?.annotations?.length ? 'Texto com anotações do corretor' : 'Seu texto'}
-                  </h2>
-                  <span className="text-[13px] font-medium text-slate-600 tabular-nums">
-                    {essay.text.length} caracteres
-                  </span>
-                </div>
-                <div className="p-5 sm:p-6">
-                  <AnnotatedEssayText
-                    text={essay.text}
-                    annotations={correction?.annotations || []}
-                    selectedAnnotationId={selectedAnnotationId}
-                    onSelectAnnotation={setSelectedAnnotationId}
-                  />
-                </div>
-              </Card>
-            )}
-
-            {correction?.annotations && correction.annotations.length > 0 && (
-              <Card padding="none" className="overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-200/80">
-                  <h2 className="text-[15px] font-semibold text-slate-900">
-                    Comentários do corretor ({correction.annotations.length})
-                  </h2>
-                </div>
-                <div className="divide-y divide-slate-200/80">
-                  {correction.annotations.map((ann) => {
-                    const isSelected = selectedAnnotationId === ann.id;
-                    return (
-                      <button
-                        key={ann.id}
-                        type="button"
-                        onClick={() => setSelectedAnnotationId(isSelected ? null : ann.id)}
-                        className={`w-full px-5 py-4 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8] ${
-                          isSelected
-                            ? 'bg-amber-50/70'
-                            : 'bg-white hover:bg-slate-50/90'
-                        }`}
-                      >
-                        <p className="text-[13px] text-slate-600 italic mb-1 line-clamp-2">“{ann.text}”</p>
-                        <p className="text-[15px] text-slate-900 font-medium">{ann.comment}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </Card>
-            )}
-          </div>
-
-          {/* Coluna direita: Parecer / Resumo + Plano de Reescrita + Reescrever */}
-          <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24 print:hidden">
             {essay.status === 'graded' && effectiveScores && (!effectiveGradingResult || effectiveFeedback) && (
               <Card padding="none" className="overflow-hidden">
                 {!effectiveGradingResult && (
@@ -701,60 +702,244 @@ export default function ViewEssay() {
                 </div>
               </Card>
             )}
+          </div>
 
-            {essay.status === 'graded' && (
-              <Card padding="none" className="overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-200/80 flex items-center gap-2">
-                  <ListChecks className="h-4 w-4 text-[#1d4ed8]" aria-hidden="true" />
-                  <h2 className="text-[15px] font-semibold text-slate-900">Plano de reescrita</h2>
-                </div>
+          {/* Plano de reescrita e CTA de reescrita em destaque */}
+          <div className="lg:col-span-5 space-y-4 print:hidden">
+            {essay.status === 'graded' ? (
+              <>
+                <Card
+                  id="rewrite-plan-section"
+                  padding="none"
+                  className="overflow-hidden scroll-mt-24"
+                >
+                  <div className="px-5 py-4 border-b border-slate-200/80 flex items-center gap-2">
+                    <ListChecks className="h-4 w-4 text-[#1d4ed8]" aria-hidden="true" />
+                    <h2 className="text-[15px] font-semibold text-slate-900">Plano de reescrita</h2>
+                  </div>
 
-                <div className="p-5 sm:p-6">
-                  {!rewritePlan && !generatingPlan && (
-                    <div className="space-y-4">
-                      <p className="text-[15px] text-slate-600 leading-relaxed">
-                        Receba um roteiro objetivo com o que ajustar em cada competência para elevar
-                        sua nota na próxima versão.
-                      </p>
-                      <Button
-                        variant="secondary"
-                        fullWidth
-                        iconLeft={<Sparkles className="w-4 h-4 text-[#1d4ed8]" />}
-                        onClick={handleGenerateRewritePlan}
-                      >
-                        Gerar plano com IA
-                      </Button>
-                    </div>
-                  )}
-                  {generatingPlan && (
-                    <LoadingState label="Montando roteiro personalizado de reescrita..." className="py-6" />
-                  )}
-                  {rewritePlan && (
-                    <div className="prose prose-sm prose-slate max-w-none text-slate-800">
-                      <Markdown>{rewritePlan}</Markdown>
-                    </div>
-                  )}
-                </div>
+                  <div className="p-5 sm:p-6">
+                    {!rewritePlan && !generatingPlan && (
+                      <div className="space-y-4">
+                        <p className="text-[15px] text-slate-600 leading-relaxed">
+                          Receba um roteiro objetivo com o que ajustar em cada competência para elevar
+                          sua nota na próxima versão.
+                        </p>
+                        <Button
+                          variant="secondary"
+                          fullWidth
+                          iconLeft={<Sparkles className="w-4 h-4 text-[#1d4ed8]" />}
+                          onClick={handleGenerateRewritePlan}
+                        >
+                          Gerar plano com IA
+                        </Button>
+                      </div>
+                    )}
+                    {generatingPlan && (
+                      <LoadingState
+                        label="Montando roteiro personalizado de reescrita..."
+                        showMascot={false}
+                        className="py-6"
+                      />
+                    )}
+                    {rewritePlan && (
+                      <div className="prose prose-sm prose-slate max-w-none text-slate-800">
+                        <Markdown>{rewritePlan}</Markdown>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  iconLeft={<RefreshCw className="w-4 h-4" />}
+                  onClick={() =>
+                    navigate('/student/new-essay', {
+                      state: { themeId: essay.themeId, rewriteOf: essay.id },
+                    })
+                  }
+                >
+                  Reescrever esta redação
+                </Button>
+              </>
+            ) : (
+              <Card padding="md" className="space-y-2">
+                <h2 className="text-[15px] font-semibold text-slate-900">Próximo passo</h2>
+                <p className="text-[14px] text-slate-600 leading-relaxed">
+                  {statusMeta.description} Assim que a correção for concluída, você poderá gerar o plano de reescrita e enviar uma nova versão.
+                </p>
               </Card>
-            )}
-
-            {essay.status === 'graded' && (
-              <Button
-                variant="primary"
-                size="lg"
-                fullWidth
-                iconLeft={<RefreshCw className="w-4 h-4" />}
-                onClick={() =>
-                  navigate('/student/new-essay', {
-                    state: { themeId: essay.themeId, rewriteOf: essay.id },
-                  })
-                }
-              >
-                Reescrever esta redação
-              </Button>
             )}
           </div>
         </div>
+
+        {/* 3. Texto da redação + Comentários laterais estilo Google Docs */}
+        {hasHumanAnnotations ? (
+          <Card padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Texto com anotações do corretor
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Clique em um trecho grifado ou em um comentário lateral para navegar entre eles.
+                </p>
+              </div>
+              <span className="text-[13px] font-medium text-slate-600 tabular-nums">
+                {essay.text.length} caracteres
+              </span>
+            </div>
+
+            <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-7">
+                <AnnotatedEssayText
+                  text={essay.text}
+                  annotations={annotations}
+                  selectedAnnotationId={selectedAnnotationId}
+                  onSelectAnnotation={handleSelectAnnotationFromText}
+                />
+              </div>
+
+              <aside
+                aria-label="Comentários do corretor"
+                className="lg:col-span-5 lg:sticky lg:top-24 lg:max-h-[640px] lg:overflow-y-auto space-y-2.5 pr-1 print:hidden"
+              >
+                <div className="flex items-center justify-between gap-2 pb-1 border-b border-slate-200/80">
+                  <h3 className="text-[13px] font-semibold text-slate-700">
+                    Comentários do corretor ({annotations.length})
+                  </h3>
+                  {selectedAnnotationId && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedAnnotationId(null)}
+                      className="text-xs font-semibold text-[#1d4ed8] hover:underline cursor-pointer"
+                    >
+                      Limpar seleção
+                    </button>
+                  )}
+                </div>
+
+                {annotations.map((ann, idx) => {
+                  const isSelected = selectedAnnotationId === ann.id;
+                  return (
+                    <button
+                      key={ann.id}
+                      ref={(el) => {
+                        annotationCommentRefs.current[ann.id] = el;
+                      }}
+                      type="button"
+                      onClick={() => setSelectedAnnotationId(isSelected ? null : ann.id)}
+                      className={`w-full rounded-xl border p-3.5 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                        isSelected
+                          ? 'border-amber-500 bg-amber-50/80 shadow-xs'
+                          : 'border-slate-200/80 bg-white hover:bg-slate-50/90'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+                          Anotação #{idx + 1}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 italic mb-1 line-clamp-2">
+                        “{ann.text}”
+                      </p>
+                      <p className="text-[14px] text-slate-900 font-medium leading-snug">
+                        {ann.comment}
+                      </p>
+                    </button>
+                  );
+                })}
+              </aside>
+            </div>
+          </Card>
+        ) : effectiveGradingResult ? (
+          <Card padding="none" className="overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 border-b border-slate-200/80">
+              <div
+                role="tablist"
+                aria-label="Modo de visualização do texto"
+                className="flex items-center gap-5 text-[13px] print:hidden"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  id={`${textTabsId}-tab-destaques`}
+                  aria-selected={textTab === 'destaques'}
+                  aria-controls={`${textTabsId}-tabpanel`}
+                  onClick={() => setTextTab('destaques')}
+                  className={`py-3 border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                    textTab === 'destaques'
+                      ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                      : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
+                  }`}
+                >
+                  Destaques IA
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id={`${textTabsId}-tab-paragrafos`}
+                  aria-selected={textTab === 'paragrafos'}
+                  aria-controls={`${textTabsId}-tabpanel`}
+                  onClick={() => setTextTab('paragrafos')}
+                  className={`py-3 border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                    textTab === 'paragrafos'
+                      ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                      : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
+                  }`}
+                >
+                  Parágrafos ({paragrafos.length})
+                </button>
+              </div>
+              <span className="text-[13px] font-medium text-slate-600 tabular-nums py-2.5">
+                {essay.text.length} caracteres
+              </span>
+            </div>
+
+            <div
+              id={`${textTabsId}-tabpanel`}
+              role="tabpanel"
+              aria-labelledby={
+                textTab === 'destaques'
+                  ? `${textTabsId}-tab-destaques`
+                  : `${textTabsId}-tab-paragrafos`
+              }
+              className="p-5 sm:p-6"
+            >
+              {textTab === 'destaques' ? (
+                <HighlightedText text={essay.text} gradingResult={effectiveGradingResult} />
+              ) : (
+                <div className={`pl-6 space-y-4 ${essayReadingClassName}`}>
+                  {paragrafos.map((p, i) => (
+                    <p key={i} className="indent-6 relative">
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-6 top-1 text-xs font-sans font-bold text-slate-500 select-none indent-0 tabular-nums"
+                      >
+                        {i + 1}
+                      </span>
+                      {p}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Card>
+        ) : (
+          <Card padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold text-slate-900">Seu texto</h2>
+              <span className="text-[13px] font-medium text-slate-600 tabular-nums">
+                {essay.text.length} caracteres
+              </span>
+            </div>
+            <div className="p-5 sm:p-6">
+              <div className={essayReadingClassName}>{essay.text}</div>
+            </div>
+          </Card>
+        )}
       </PageContainer>
 
       {/* Competency Detail Modal */}

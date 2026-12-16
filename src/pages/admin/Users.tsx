@@ -10,6 +10,7 @@ import { ROLE_META, formatDatePtBr } from '../../lib/design/tokens';
 import { adminGrantCredits, resolveClientBilling } from '../../services/billing';
 import { BILLING_CATALOG, getPlanLabel, type BillingSku } from '../../lib/billing/catalog';
 import { inputClassName, selectClassName } from '../../lib/design/styles';
+import { pluralize } from '../../lib/text/pluralize';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
 import { Card } from '../../components/ui/Card';
@@ -158,7 +159,7 @@ export default function AdminUsers() {
     <div>
       <PageHeader
         title="Gestão de Usuários e Papéis"
-        subtitle={`${users.length} usuário(s) cadastrado(s) na plataforma`}
+        subtitle={pluralize(users.length, 'usuário cadastrado na plataforma', 'usuários cadastrados na plataforma')}
         backTo="/admin"
         backLabel="Voltar ao painel de gestão"
       >

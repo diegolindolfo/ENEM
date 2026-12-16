@@ -378,6 +378,8 @@ export function createBillingRouters(deps: BillingRouterDeps = {}) {
         notificationUrl: `${appUrl}/api/billing/webhook`,
       });
 
+      await store.updateOrderCheckoutUrl(orderId, preference.checkoutUrl);
+
       return res.json({
         checkoutUrl: preference.checkoutUrl,
         orderId,
@@ -391,6 +393,27 @@ export function createBillingRouters(deps: BillingRouterDeps = {}) {
       }
       console.error('POST /api/billing/checkout error:', error);
       return res.status(500).json({ error: 'Não foi possível iniciar o checkout agora.' });
+    }
+  });
+
+  protectedRouter.post('/orders/:orderId/cancel', async (req: Request, res: Response) => {
+    try {
+      const uid = req.authUser?.uid;
+      if (!uid) return res.status(401).json({ error: 'Não autorizado.' });
+
+      const orderId = String(req.params.orderId || '').trim();
+      if (!orderId) {
+        return res.status(400).json({ error: 'Identificador do pedido inválido.' });
+      }
+
+      const order = await getStore().cancelPendingOrder(uid, orderId);
+      return res.json({ order });
+    } catch (error) {
+      if (error instanceof EntitlementError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      console.error('POST /api/billing/orders/:orderId/cancel error:', error);
+      return res.status(500).json({ error: 'Não foi possível cancelar o pedido agora.' });
     }
   });
 

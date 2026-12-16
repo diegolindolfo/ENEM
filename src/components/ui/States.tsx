@@ -1,15 +1,18 @@
 import React from 'react';
 import { Loader2, AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
+import { Mascot } from './Mascot';
 
 interface LoadingStateProps {
   label?: string;
   fullScreen?: boolean;
+  showMascot?: boolean;
   className?: string;
 }
 
 export function LoadingState({
   label = 'Carregando...',
   fullScreen = false,
+  showMascot = true,
   className = '',
 }: LoadingStateProps) {
   return (
@@ -20,8 +23,11 @@ export function LoadingState({
         fullScreen ? 'min-h-screen bg-slate-50 p-6' : 'py-14 px-4'
       } ${className}`}
     >
-      <Loader2 className="w-7 h-7 animate-spin text-indigo-600" aria-hidden="true" />
-      <p className="text-sm font-medium text-slate-600">{label}</p>
+      {showMascot && <Mascot size="sm" mood="loading" />}
+      <div className="flex items-center gap-2 text-slate-600">
+        <Loader2 className="w-4 h-4 animate-spin text-[#1d4ed8]" aria-hidden="true" />
+        <p className="text-sm font-medium">{label}</p>
+      </div>
     </div>
   );
 }
@@ -31,6 +37,7 @@ interface EmptyStateProps {
   title: string;
   description?: string;
   action?: React.ReactNode;
+  showMascot?: boolean;
   className?: string;
 }
 
@@ -39,18 +46,28 @@ export function EmptyState({
   title,
   description,
   action,
+  showMascot = true,
   className = '',
 }: EmptyStateProps) {
   return (
     <div
       className={`rounded-2xl bg-white border border-slate-200/90 shadow-xs px-6 py-12 text-center ${className}`}
     >
-      <div
-        className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4"
-        aria-hidden="true"
-      >
-        {icon}
-      </div>
+      {showMascot ? (
+        <div className="relative inline-flex items-center justify-center mx-auto mb-4" aria-hidden="true">
+          <Mascot size="md" mood="default" />
+          <span className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center shadow-xs">
+            {icon}
+          </span>
+        </div>
+      ) : (
+        <div
+          className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4"
+          aria-hidden="true"
+        >
+          {icon}
+        </div>
+      )}
       <h3 className="text-base font-semibold text-slate-900">{title}</h3>
       {description && (
         <p className="mt-1.5 text-sm text-slate-600 max-w-md mx-auto">{description}</p>

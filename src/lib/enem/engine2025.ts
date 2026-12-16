@@ -6,6 +6,7 @@ import type {
   AnulacaoMotivoHierarquia,
   LegacyAIAnalysis,
 } from './rubricTypes.js';
+import { pluralize } from '../text/pluralize.js';
 
 const HIERARQUIA_ANULACAO_ORDEM: AnulacaoMotivoHierarquia[] = [
   'PROVA_ASSINADA',
@@ -124,22 +125,43 @@ export function calcularNotaEnem2025(
 
   if (estrutura === 'inexistente') {
     nivelC1 = 0;
-    justificativaC1 = 'Estrutura sintática inexistente (independentemente da quantidade de desvios).';
+    justificativaC1 = 'Estrutura sintática inexistente, comprometendo a leitura do texto.';
   } else if (ehColapsoNivel1) {
     nivelC1 = 1;
-    justificativaC1 = `Estrutura sintática deficitária (${qtdFalhasSintaticas} falha(s)) COM muitos desvios (${qtdDesvios} desvio(s)).`;
+    justificativaC1 = `A estrutura sintática precisa de atenção (${pluralize(qtdFalhasSintaticas, 'falha', 'falhas')}) e há muitos desvios gramaticais (${pluralize(qtdDesvios, 'desvio', 'desvios')}).`;
   } else if (ehDeficitaria || temMuitosDesvios) {
     nivelC1 = 2;
-    justificativaC1 = `Estrutura sintática deficitária (${qtdFalhasSintaticas} falha(s)) OU muitos desvios (${qtdDesvios} desvio(s)).`;
+    justificativaC1 = `Há comprometimento na estrutura sintática (${pluralize(qtdFalhasSintaticas, 'falha', 'falhas')}) com ${pluralize(qtdDesvios, 'desvio registrado', 'desvios registrados')}.`;
   } else if (qtdFalhasSintaticas <= 1 && qtdDesvios <= 2 && estrutura !== 'regular') {
     nivelC1 = 5;
-    justificativaC1 = `Estrutura sintática excelente (${qtdFalhasSintaticas} falha(s) sintática(s), máx. 1) E, no máximo, dois desvios (${qtdDesvios} desvio(s) registrado(s)).`;
+    if (qtdFalhasSintaticas === 0 && qtdDesvios === 0) {
+      justificativaC1 =
+        'Sua estrutura sintática está excelente e nenhum desvio gramatical foi registrado.';
+    } else {
+      const falhaTexto =
+        qtdFalhasSintaticas === 0
+          ? 'nenhuma falha sintática'
+          : pluralize(qtdFalhasSintaticas, 'falha sintática', 'falhas sintáticas');
+      const desvioTexto =
+        qtdDesvios === 0
+          ? 'e sem desvios gramaticais'
+          : `e apenas ${pluralize(qtdDesvios, 'desvio registrado', 'desvios registrados')}`;
+      justificativaC1 = `Sua estrutura sintática está excelente: ${falhaTexto} ${desvioTexto}.`;
+    }
   } else if (qtdFalhasSintaticas <= 2 && qtdDesvios <= 5) {
     nivelC1 = 4;
-    justificativaC1 = `Estrutura sintática boa (${qtdFalhasSintaticas} falha(s) sintática(s)) E poucos desvios (${qtdDesvios} desvio(s) registrado(s)).`;
+    const falhaTexto =
+      qtdFalhasSintaticas === 0
+        ? 'sem falhas sintáticas'
+        : pluralize(qtdFalhasSintaticas, 'falha sintática', 'falhas sintáticas');
+    const desvioTexto =
+      qtdDesvios === 0
+        ? 'nenhum desvio'
+        : pluralize(qtdDesvios, 'desvio registrado', 'desvios registrados');
+    justificativaC1 = `Sua estrutura sintática está boa (${falhaTexto}), com poucos desvios (${desvioTexto}).`;
   } else {
     nivelC1 = 3;
-    justificativaC1 = `Estrutura sintática regular (${qtdFalhasSintaticas} falha(s) sintática(s)) E alguns desvios (${qtdDesvios} desvio(s) registrado(s)).`;
+    justificativaC1 = `Estrutura sintática regular (${pluralize(qtdFalhasSintaticas, 'falha sintática', 'falhas sintáticas')}) e ${pluralize(qtdDesvios, 'desvio registrado', 'desvios registrados')}.`;
   }
 
   // --- COMPETÊNCIA II ---
@@ -153,7 +175,8 @@ export function calcularNotaEnem2025(
     evidencias.tipo_textual === 'tracos_constantes_outros'
   ) {
     nivelC2 = 1;
-    justificativaC2 = 'Tangência ao tema OU texto com traços constantes de outros tipos textuais.';
+    justificativaC2 =
+      'O texto tangenciou o tema ou apresentou traços constantes de outros tipos textuais.';
     if (tangenciaTema) travasC2.push('Trava C2 Nível 1: Tangência ao tema');
   } else {
     const qtdPartes = evidencias.qtd_partes_texto ?? 3;
@@ -174,20 +197,20 @@ export function calcularNotaEnem2025(
     if (!evidencias.eh_monobloco && (qtdPartes < 3 || qtdEmbrionarias >= 2 || conclusaoIncompleta)) {
       nivelC2 = 2;
       justificativaC2 =
-        'Abordagem completa do tema E 2 partes do texto OU 2 partes embrionárias OU conclusão finalizada por ideia incompleta.';
+        'Abordagem completa do tema, mas com estrutura incompleta (menos de 3 partes bem desenvolvidas, partes embrionárias ou conclusão inacabada).';
       if (conclusaoIncompleta) travasC2.push('Trava C2 Nível 2: Conclusão finalizada por ideia incompleta');
     } else if (qtdPartes >= 3 && qtdEmbrionarias === 0 && temLegitimoPertinenteProdutivo && !copiaExcessiva) {
       nivelC2 = 5;
       justificativaC2 =
-        'Abordagem completa do tema E 3 partes do texto (nenhuma embrionária) E Repertório legitimado E pertinente, COM uso produtivo.';
+        'Abordagem completa do tema em texto estruturado nas 3 partes, com repertório legitimado, pertinente e usado de forma produtiva.';
     } else if (qtdPartes >= 3 && qtdEmbrionarias === 0 && temLegitimoPertinenteSemProdutivo && !copiaExcessiva) {
       nivelC2 = 4;
       justificativaC2 =
-        'Abordagem completa do tema E 3 partes do texto (nenhuma embrionária) E Repertório legitimado E pertinente, SEM uso produtivo.';
+        'Abordagem completa do tema e estrutura em 3 partes com repertório legitimado e pertinente, mas que ainda pode ser articulado de forma mais produtiva ao argumento.';
     } else {
       nivelC2 = 3;
       justificativaC2 =
-        'Abordagem completa do tema E 3 partes do texto (1 pode ser embrionária) E Repertório baseado nos motivadores ou não legitimado/pertinente.';
+        'Abordagem completa do tema em 3 partes, porém com parte embrionária ou repertório ainda apoiado nos motivadores ou pouco legitimado.';
     }
 
     if (copiaExcessiva && nivelC2 > 2) {
@@ -253,19 +276,19 @@ export function calcularNotaEnem2025(
     if (nivelCombinadoC3 === 5) {
       nivelC3 = 5;
       justificativaC3 =
-        'Projeto de texto estratégico E Desenvolvimento de informações, fatos e opiniões em todo o texto (admitindo-se deslizes pontuais).';
+        'Projeto de texto estratégico, com informações, fatos e opiniões bem desenvolvidos ao longo de toda a redação.';
     } else if (nivelCombinadoC3 === 4) {
       nivelC3 = 4;
       justificativaC3 =
-        'Projeto de texto com poucas falhas E Desenvolvimento de informações, fatos e opiniões com poucas lacunas.';
+        'Projeto de texto consistente, com poucas falhas e pequenas lacunas no desenvolvimento dos argumentos.';
     } else if (nivelCombinadoC3 === 3) {
       nivelC3 = 3;
       justificativaC3 =
-        'Projeto de texto com algumas falhas E Desenvolvimento de informações, fatos e opiniões com algumas lacunas.';
+        'Projeto de texto regular, com algumas falhas de organização e lacunas no desenvolvimento dos argumentos.';
     } else {
       nivelC3 = 2;
       justificativaC3 =
-        'Projeto de texto com muitas falhas E Sem desenvolvimento ou com desenvolvimento de apenas uma informação, fato ou opinião.';
+        'Projeto de texto com muitas falhas e pouco desenvolvimento das informações, fatos e opiniões apresentadas.';
     }
 
     if (evidencias.possui_contradicao_grave && nivelC3 > 2) {
@@ -278,7 +301,7 @@ export function calcularNotaEnem2025(
   if (nivelC3 <= 2 && nivelC2 > 3) {
     nivelC2 = 3;
     justificativaC2 =
-      'Abordagem completa do tema E 3 partes do texto (com parte embrionária ou repertório sem articulação ao desenvolvimento).';
+      'Abordagem completa do tema em 3 partes, com parte embrionária ou repertório sem articulação ao desenvolvimento.';
   }
 
   // --- COMPETÊNCIA IV ---
@@ -293,18 +316,18 @@ export function calcularNotaEnem2025(
 
   if (coesivos === 'ausente') {
     nivelC4 = 0;
-    justificativaC4 = 'Ausência de articulação: palavras e/ou períodos desconexos ao longo de todo o texto.';
+    justificativaC4 = 'Ausência de articulação: palavras e períodos desconexos ao longo de todo o texto.';
   } else if (coesivos === 'rara' || qtdRepeticoes >= 10 || qtdInadequacoes >= 7) {
     nivelC4 = 1;
-    justificativaC4 = 'Presença rara de elementos coesivos E/OU excessivas repetições E/OU excessivas inadequações.';
+    justificativaC4 = 'Presença rara de elementos coesivos, com excesso de repetições ou inadequações no uso de conectivos.';
   } else if (coesivos === 'pontual' || qtdRepeticoes >= 5 || qtdInadequacoes >= 4) {
     nivelC4 = 2;
     justificativaC4 =
-      'Presença pontual de elementos coesivos intra e/ou interparágrafos E/OU muitas repetições E/OU muitas inadequações.';
+      'Presença pontual de conectivos entre ou dentro dos parágrafos, com várias repetições ou inadequações coesivas.';
   } else if (coesivos === 'expressiva' && interparagrafos >= 2 && qtdRepeticoes <= 1 && qtdInadequacoes === 0) {
     nivelC4 = 5;
     justificativaC4 =
-      'Presença expressiva de elementos coesivos intra e interparágrafos E raras ou ausentes repetições E sem inadequação.';
+      'Articulação expressiva dentro e entre os parágrafos, sem inadequações e com raras ou nenhuma repetição.';
   } else if (
     (coesivos === 'constante' || coesivos === 'expressiva') &&
     interparagrafos >= 1 &&
@@ -313,11 +336,11 @@ export function calcularNotaEnem2025(
   ) {
     nivelC4 = 4;
     justificativaC4 =
-      'Presença constante de elementos coesivos intra e/ou interparágrafos E/OU poucas repetições E/OU poucas inadequações.';
+      'Presença constante de elementos coesivos entre e dentro dos parágrafos, com poucas repetições ou inadequações.';
   } else {
     nivelC4 = 3;
     justificativaC4 =
-      'Presença regular de elementos coesivos E/OU algumas repetições E/OU algumas inadequações.';
+      'Presença regular de elementos coesivos, com algumas repetições ou inadequações pontuais.';
   }
 
   if (evidencias.eh_monobloco && nivelC4 > 2) {
@@ -355,22 +378,16 @@ export function calcularNotaEnem2025(
         (el) => Boolean(el?.trecho?.trim()) || Boolean((el as { nulo_motivo?: string } | undefined)?.nulo_motivo?.trim())
       );
       nivelC5 = hasAttemptedProposal ? 1 : 0;
-      justificativaC5 = nivelC5 === 1 ? 'Apenas elemento(s) nulo(s).' : 'Ausência de proposta.';
-    } else if (elementosValidos === 1) {
-      nivelC5 = 1;
-      justificativaC5 = '1 elemento válido.';
-    } else if (elementosValidos === 2) {
-      nivelC5 = 2;
-      justificativaC5 = '2 elementos válidos.';
-    } else if (elementosValidos === 3) {
-      nivelC5 = 3;
-      justificativaC5 = '3 elementos válidos.';
-    } else if (elementosValidos === 4) {
-      nivelC5 = 4;
-      justificativaC5 = '4 elementos válidos.';
+      justificativaC5 =
+        nivelC5 === 1
+          ? 'A proposta apresentou apenas elementos nulos ou imprecisos.'
+          : 'Não foi identificada uma proposta de intervenção.';
+    } else if (elementosValidos < 5) {
+      nivelC5 = elementosValidos as 1 | 2 | 3 | 4;
+      justificativaC5 = `Sua proposta apresentou ${pluralize(elementosValidos, 'elemento válido', 'elementos válidos')} de 5 possíveis.`;
     } else {
       nivelC5 = 5;
-      justificativaC5 = '5 elementos válidos (Agente, Ação, Meio/Modo, Efeito e Detalhamento).';
+      justificativaC5 = 'Proposta completa com os 5 elementos válidos (Agente, Ação, Meio/Modo, Efeito e Detalhamento).';
     }
 
     if (!prop.acao?.valido && nivelC5 > 2) {
@@ -444,15 +461,15 @@ export function buildLegacyAIAnalysis(result: GradingResult): LegacyAIAnalysis {
 
   const summaryLines = result.anulada
     ? [
-        `REDAÇÃO ANULADA (${result.motivo_anulacao}): ${result.justificativa_anulacao || ''}`,
+        `Redação anulada (${result.motivo_anulacao}): ${result.justificativa_anulacao || ''}`,
       ]
     : [
-        `Nota Total (Matriz INEP 2025): ${result.nota_total}/1000`,
-        `• C1 (${result.c1.pontos}/200): ${result.c1.justificativa_oficial}`,
-        `• C2 (${result.c2.pontos}/200): ${result.c2.justificativa_oficial}`,
-        `• C3 (${result.c3.pontos}/200): ${result.c3.justificativa_oficial}`,
-        `• C4 (${result.c4.pontos}/200): ${result.c4.justificativa_oficial}`,
-        `• C5 (${result.c5.pontos}/200): ${result.c5.justificativa_oficial}`,
+        `Resumo da avaliação (Matriz INEP): ${result.nota_total}/1000`,
+        `• C1 · Norma Culta (${result.c1.pontos}/200): ${result.c1.justificativa_oficial}`,
+        `• C2 · Tema & Repertório (${result.c2.pontos}/200): ${result.c2.justificativa_oficial}`,
+        `• C3 · Argumentação (${result.c3.pontos}/200): ${result.c3.justificativa_oficial}`,
+        `• C4 · Coesão (${result.c4.pontos}/200): ${result.c4.justificativa_oficial}`,
+        `• C5 · Intervenção (${result.c5.pontos}/200): ${result.c5.justificativa_oficial}`,
       ];
 
   const firstRep = reps[0];

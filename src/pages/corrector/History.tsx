@@ -6,6 +6,7 @@ import type { Essay } from '../../types';
 import { Clock, FileText, CheckCircle2, ChevronRight, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatDatePtBr } from '../../lib/design/tokens';
+import { pluralize } from '../../lib/text/pluralize';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { SearchInput } from '../../components/ui/FormField';
 import { Card } from '../../components/ui/Card';
@@ -51,7 +52,7 @@ export default function CorrectorHistory() {
     <div>
       <PageHeader
         title="Histórico de Correções"
-        subtitle={`${essays.length} redação(ões) corrigida(s)`}
+        subtitle={pluralize(essays.length, 'redação corrigida', 'redações corrigidas')}
         backTo="/corrector"
         backLabel="Voltar ao painel do corretor"
       >

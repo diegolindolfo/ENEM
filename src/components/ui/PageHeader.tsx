@@ -11,6 +11,7 @@ interface PageHeaderProps {
   badge?: React.ReactNode;
   leading?: React.ReactNode;
   actions?: React.ReactNode;
+  tabs?: React.ReactNode;
   sticky?: boolean;
   wide?: boolean;
   children?: React.ReactNode;
@@ -25,6 +26,7 @@ export function PageHeader({
   badge,
   leading,
   actions,
+  tabs,
   sticky = true,
   wide = false,
   children,
@@ -37,7 +39,11 @@ export function PageHeader({
         sticky ? 'sticky top-0 z-20' : ''
       }`}
     >
-      <div className={`${maxWidthClass} mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6`}>
+      <div
+        className={`${maxWidthClass} mx-auto px-4 sm:px-6 lg:px-8 ${
+          tabs ? 'pt-5 sm:pt-6 pb-0' : 'py-5 sm:py-6'
+        }`}
+      >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
             {backTo ? (
@@ -77,7 +83,8 @@ export function PageHeader({
           {actions && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{actions}</div>}
         </div>
 
-        {children && <div className="mt-4">{children}</div>}
+        {children && <div className={tabs ? 'mt-4' : 'mt-4'}>{children}</div>}
+        {tabs && <div className="mt-4">{tabs}</div>}
       </div>
     </header>
   );

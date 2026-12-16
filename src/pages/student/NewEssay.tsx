@@ -46,6 +46,7 @@ import { PdfPreview } from '../../components/PdfPreview';
 import { UpgradeModal } from '../../components/UpgradeModal';
 import { buttonStyles } from '../../lib/design/styles';
 import { THEME_AXES, DIFFICULTY_META } from '../../lib/design/tokens';
+import { pluralize } from '../../lib/text/pluralize';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -1251,7 +1252,7 @@ export default function NewEssay() {
                               ))}
                               {grammarErrors.length > 5 && (
                                 <p className="text-[13px] text-slate-500 italic">
-                                  + {grammarErrors.length - 5} alerta(s)
+                                  + {pluralize(grammarErrors.length - 5, 'alerta', 'alertas')}
                                 </p>
                               )}
                             </div>

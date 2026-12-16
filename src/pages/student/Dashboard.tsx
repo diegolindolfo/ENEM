@@ -1,5 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { collection, query, where, onSnapshot, orderBy, limit, getDocs } from 'firebase/firestore';
+import {
+  collection,
+  query,
+  where,
+  onSnapshot,
+  orderBy,
+  limit,
+  getDocs,
+  doc,
+  updateDoc,
+} from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
 import type { Essay, Theme } from '../../types';
@@ -11,23 +21,29 @@ import {
   BookOpen,
   ChevronRight,
   Copy,
+  Check,
+  Sparkles,
 } from 'lucide-react';
 import { COMPETENCIES, ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
+import { getFriendlyGreeting, pluralize } from '../../lib/text/pluralize';
 import { claimReferral, resolveClientBilling } from '../../services/billing';
 import { useToast } from '../../components/Toast';
-import { buttonStyles } from '../../lib/design/styles';
+import { buttonStyles, inputClassName } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/States';
 import { DEV_PREVIEW_ESSAYS, DEV_PREVIEW_THEMES, isDevStudentPreview } from '../../lib/devPreview';
 
 export default function StudentDashboard() {
-  const { userProfile } = useAuth();
+  const { currentUser, userProfile } = useAuth();
   const { showToast } = useToast();
   const [essays, setEssays] = useState<Essay[]>([]);
   const [suggestedThemes, setSuggestedThemes] = useState<Theme[]>([]);
   const [loading, setLoading] = useState(true);
   const [themesLoading, setThemesLoading] = useState(true);
+  const [editingNickname, setEditingNickname] = useState(false);
+  const [nicknameInput, setNicknameInput] = useState('');
+  const [savingNickname, setSavingNickname] = useState(false);
 
   useEffect(() => {
     if (
@@ -140,12 +156,22 @@ export default function StudentDashboard() {
     return Math.max(...gradedEssays.map((e) => e.totalScore || 0));
   }, [gradedEssays]);
 
-  const { categories: competencyAverages, weakestId } = useMemo(() => {
+  const {
+    categories: competencyAverages,
+    weakestIds,
+    allMaxed,
+    allTied,
+    minAvg,
+  } = useMemo(() => {
     if (gradedEssays.length === 0) {
       return {
-        weakestId: null as string | null,
+        weakestIds: [] as string[],
+        allMaxed: false,
+        allTied: false,
+        minAvg: 0,
         categories: COMPETENCIES.map((comp) => ({
           ...comp,
+          avg: 0,
           progress: 0,
           avgLabel: '—',
         })),
@@ -166,23 +192,68 @@ export default function StudentDashboard() {
       const avg = Math.round(sums[comp.id] / n);
       return {
         ...comp,
+        avg,
         progress: Math.round((sums[comp.id] / n / 200) * 100),
         avgLabel: `${avg}/200`,
       };
     });
-    const sorted = [...list].sort((a, b) => a.progress - b.progress);
-    return { categories: list, weakestId: sorted[0].id };
+
+    const minVal = Math.min(...list.map((c) => c.avg));
+    const maxed = list.every((c) => c.avg >= 200);
+    const tied = list.every((c) => c.avg === minVal);
+    const weakest =
+      !maxed && !tied ? list.filter((c) => c.avg === minVal).map((c) => c.id) : [];
+
+    return {
+      categories: list,
+      weakestIds: weakest,
+      allMaxed: maxed,
+      allTied: tied,
+      minAvg: minVal,
+    };
   }, [gradedEssays]);
 
-  const firstName = userProfile?.name?.split(' ')[0] || 'Estudante';
+  const greeting = getFriendlyGreeting(
+    userProfile?.name,
+    currentUser?.displayName,
+    currentUser?.email
+  );
   const studentBilling = resolveClientBilling(userProfile?.billing);
   const parsedGoal = Number(String(userProfile?.goalScore || '').replace(/\D/g, ''));
   const targetScore = parsedGoal >= 400 && parsedGoal <= 1000 ? parsedGoal : 0;
-  const goalProgress = targetScore > 0 ? Math.min(100, Math.round((highestScore / targetScore) * 100)) : 0;
+  const goalProgress =
+    targetScore > 0 ? Math.min(100, Math.round((highestScore / targetScore) * 100)) : 0;
   const referralUrl =
     typeof window !== 'undefined' && userProfile?.uid
       ? `${window.location.origin}/login?ref=${encodeURIComponent(userProfile.uid)}`
       : '';
+
+  const handleSaveNickname = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = nicknameInput.trim();
+    if (cleaned.length < 2) {
+      showToast('Digite pelo menos 2 letras para seu nome ou apelido.', 'error');
+      return;
+    }
+    if (!currentUser || (import.meta.env.DEV && isDevStudentPreview())) {
+      setEditingNickname(false);
+      showToast('Apelido atualizado na pré-visualização.', 'success');
+      return;
+    }
+    setSavingNickname(true);
+    try {
+      await updateDoc(doc(db, 'users', currentUser.uid), {
+        name: cleaned.slice(0, 120),
+        updatedAt: new Date().toISOString(),
+      });
+      setEditingNickname(false);
+      showToast('Nome atualizado! Bem-vindo(a), ' + cleaned.split(' ')[0] + '.', 'success');
+    } catch {
+      showToast('Não foi possível salvar seu apelido agora.', 'error');
+    } finally {
+      setSavingNickname(false);
+    }
+  };
 
   const handleCopyReferral = async () => {
     if (!referralUrl) return;
@@ -197,7 +268,7 @@ export default function StudentDashboard() {
   return (
     <div>
       <PageHeader
-        title={`Olá, ${firstName}`}
+        title={greeting.isImpersonalHandle ? 'Olá!' : `Olá, ${greeting.firstName}`}
         subtitle="Acompanhe seu desempenho nas 5 competências e envie sua próxima redação."
         sticky={false}
         actions={
@@ -206,7 +277,50 @@ export default function StudentDashboard() {
             Nova redação
           </Link>
         }
-      />
+      >
+        {greeting.isImpersonalHandle && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            {!editingNickname ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setNicknameInput('');
+                  setEditingNickname(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-[#eff6ff] px-3 py-1 text-xs font-semibold text-[#1d4ed8] hover:bg-blue-100/70 transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                Como prefere ser chamado? Definir apelido →
+              </button>
+            ) : (
+              <form onSubmit={handleSaveNickname} className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={nicknameInput}
+                  onChange={(e) => setNicknameInput(e.target.value)}
+                  placeholder="Seu nome ou apelido..."
+                  aria-label="Como prefere ser chamado"
+                  maxLength={60}
+                  autoFocus
+                  className={`${inputClassName} w-52 py-1.5 text-sm`}
+                />
+                <Button type="submit" size="sm" variant="primary" loading={savingNickname}>
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  Salvar
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setEditingNickname(false)}
+                >
+                  Cancelar
+                </Button>
+              </form>
+            )}
+          </div>
+        )}
+      </PageHeader>
 
       <PageContainer className="space-y-8">
         {/* Faixa arquitetônica unificada de desempenho e meta */}
@@ -232,12 +346,12 @@ export default function StudentDashboard() {
                   </div>
                 </div>
                 <p className="text-[13px] text-slate-600 tabular-nums">
-                  {essays.length} {essays.length === 1 ? 'redação enviada' : 'redações enviadas'} ·{' '}
-                  {gradedEssays.length} {gradedEssays.length === 1 ? 'corrigida' : 'corrigidas'}
+                  {pluralize(essays.length, 'redação enviada', 'redações enviadas')} ·{' '}
+                  {pluralize(gradedEssays.length, 'corrigida', 'corrigidas')}
                 </p>
               </div>
 
-              <div className="p-5 sm:p-6 flex flex-col justify-between gap-2.5">
+              <div className="p-5 sm:p-6 flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[13px] font-medium text-slate-600">
                     {userProfile?.dreamCourse || 'Sua meta no ENEM'}
@@ -250,25 +364,33 @@ export default function StudentDashboard() {
                 </div>
                 {targetScore > 0 ? (
                   <>
-                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
                       <div
                         className="h-full bg-[#1d4ed8] transition-[width] duration-300"
                         style={{ width: `${goalProgress}%` }}
                       />
                     </div>
-                    <p className="text-[13px] text-slate-600 leading-relaxed">
+                    <p className="text-[13px] text-slate-600 leading-relaxed mt-auto pt-1">
                       {highestScore >= targetScore
                         ? 'Meta atingida. Mantenha a constância acima de 900.'
                         : `Faltam ${Math.max(0, targetScore - highestScore)} pontos na melhor nota para alcançar seu objetivo.`}
                     </p>
                   </>
                 ) : (
-                  <p className="text-[13px] text-slate-600 leading-relaxed">
-                    Defina curso e nota desejada para medir sua evolução.{' '}
-                    <Link to="/profile" className="font-semibold text-[#1d4ed8] hover:underline">
+                  <>
+                    <p className="text-base font-semibold text-slate-900">
+                      Curso e nota ainda não definidos
+                    </p>
+                    <p className="text-[13px] text-slate-600 leading-relaxed">
+                      Defina seu objetivo para acompanhar quantos pontos faltam.
+                    </p>
+                    <Link
+                      to="/profile"
+                      className="mt-auto pt-1 inline-flex items-center gap-1 text-[13px] font-semibold text-[#1d4ed8] hover:underline"
+                    >
                       Configurar meta →
                     </Link>
-                  </p>
+                  </>
                 )}
               </div>
 
@@ -277,7 +399,7 @@ export default function StudentDashboard() {
                 <p className="text-lg font-semibold text-slate-900 tabular-nums">
                   {weeklyCount === 0
                     ? 'Envie 1 redação esta semana'
-                    : `${weeklyCount} ${weeklyCount === 1 ? 'redação em 7 dias' : 'redações em 7 dias'}`}
+                    : `${pluralize(weeklyCount, 'redação', 'redações')} em 7 dias`}
                 </p>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                   <span className="text-slate-600 tabular-nums">
@@ -301,11 +423,23 @@ export default function StudentDashboard() {
           <div className="lg:col-span-7 space-y-8">
             <section aria-labelledby="comp-perf-heading">
               <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-                <div>
-                  <h2 id="comp-perf-heading" className="text-lg font-semibold tracking-tight text-slate-900">
-                    Desempenho por competência
-                  </h2>
-                  <p className="text-[15px] text-slate-600 mt-0.5">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 id="comp-perf-heading" className="text-lg font-semibold tracking-tight text-slate-900">
+                      Desempenho por competência
+                    </h2>
+                    {gradedEssays.length > 0 && allMaxed && (
+                      <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                        Você está no teto (200/200) · Mantenha a consistência
+                      </span>
+                    )}
+                    {gradedEssays.length > 0 && allTied && !allMaxed && (
+                      <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                        Todas empatadas em {minAvg}/200
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[15px] text-slate-600">
                     Média acumulada das suas redações corrigidas.
                   </p>
                 </div>
@@ -320,7 +454,7 @@ export default function StudentDashboard() {
 
               <div className="rounded-2xl bg-white border border-slate-200/90 divide-y divide-slate-200/80 overflow-hidden">
                 {competencyAverages.map((comp) => {
-                  const isWeakest = weakestId === comp.id;
+                  const isWeakest = weakestIds.includes(comp.id);
                   return (
                     <Link
                       key={comp.id}
@@ -332,13 +466,13 @@ export default function StudentDashboard() {
                           className={`w-2 h-2 rounded-full shrink-0 ${comp.dotClass}`}
                           aria-hidden="true"
                         />
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="text-[15px] font-medium text-slate-900">
                             {comp.code} · {comp.name}
                           </span>
                           {isWeakest && (
-                            <span className="text-[13px] font-semibold text-amber-700 ml-2">
-                              · Foco prioritário
+                            <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200/80 px-2 py-0.5 text-[12px] font-semibold text-amber-800 whitespace-nowrap">
+                              Foco prioritário
                             </span>
                           )}
                         </div>
@@ -478,25 +612,32 @@ export default function StudentDashboard() {
                         to={`/student/essay/${essay.id}`}
                         className="group flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
                       >
-                        <div className="min-w-0 space-y-1">
+                        <div className="min-w-0 space-y-1.5">
                           <h3 className="text-[15px] font-semibold text-slate-900 line-clamp-2 leading-snug group-hover:text-[#1d4ed8] transition-colors">
                             {essay.themeTitle || 'Redação sem título'}
                           </h3>
-                          <p className="text-[13px] text-slate-600 tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                          <div className="text-[12px] text-slate-600 tabular-nums flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 bg-slate-100/90 rounded-md px-2 py-0.5 whitespace-nowrap">
                               <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
                               {statusMeta.label}
                             </span>
-                            {originLabel && <span>· {originLabel}</span>}
-                            {essay.rewriteOf && <span>· Reescrita</span>}
-                            <span>
-                              ·{' '}
+                            {originLabel && (
+                              <span className="inline-flex items-center bg-slate-100/90 rounded-md px-2 py-0.5 text-slate-700 whitespace-nowrap">
+                                {originLabel}
+                              </span>
+                            )}
+                            {essay.rewriteOf && (
+                              <span className="inline-flex items-center bg-blue-50 text-[#1d4ed8] font-medium rounded-md px-2 py-0.5 whitespace-nowrap">
+                                Reescrita
+                              </span>
+                            )}
+                            <span className="inline-flex items-center text-slate-500 whitespace-nowrap">
                               {formatDatePtBr(essay.submittedAt, {
                                 day: '2-digit',
                                 month: 'short',
                               })}
                             </span>
-                          </p>
+                          </div>
                         </div>
 
                         {essay.status === 'graded' ? (

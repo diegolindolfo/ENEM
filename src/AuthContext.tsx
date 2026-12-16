@@ -91,9 +91,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setLoading(false);
           } else {
             const initialRole: UserRole = isBootstrapAdmin ? 'admin' : 'student';
+            const cleanDisplayName = user.displayName?.trim();
             const newProfile: UserProfile = {
               uid: user.uid,
-              name: (user.displayName || email.split('@')[0] || 'Usuário').slice(0, 120),
+              name: (cleanDisplayName || email.split('@')[0] || 'Estudante').slice(0, 120),
               email,
               role: initialRole,
               avatarUrl: user.photoURL || '',

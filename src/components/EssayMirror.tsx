@@ -2,6 +2,7 @@ import React, { useState, useId } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  Award,
   Check,
   ChevronDown,
   Minus,
@@ -13,11 +14,13 @@ import type { CompetenciaScore, GradingResult } from '../lib/enem/rubricTypes';
 import { separarParagrafosTexto } from '../lib/enem/antiHallucinationValidator';
 import { COMPETENCIES, type CompetencyId } from '../lib/design/tokens';
 import { buttonStyles, essayReadingClassName } from '../lib/design/styles';
+import { pluralize } from '../lib/text/pluralize';
+import { humanizePedagogicalText } from '../lib/text/pedagogicalFeedback';
 import type { Scores } from '../types';
-import { RadarChart } from './RadarChart';
 import { HighlightedText } from './HighlightedText';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
+import { Mascot } from './ui/Mascot';
 import { Alert } from './ui/States';
 
 const TIPO_DESVIO: Record<string, string> = {
@@ -65,6 +68,7 @@ export function EssayMirror({
   };
 
   const nota = result.anulada ? 0 : result.nota_total;
+  const isNota1000 = !result.anulada && nota === 1000;
   const corNota = result.anulada
     ? 'text-rose-700'
     : nota >= 900
@@ -81,19 +85,29 @@ export function EssayMirror({
   const resumoComp = (id: CompetencyId, item: CompetenciaScore): string => {
     switch (id) {
       case 'c1':
-        return falhas.length + desvios.length === 0
-          ? 'Sem desvios identificados'
-          : `${desvios.length} desvio(s)${falhas.length ? ` · ${falhas.length} falha(s) sintática(s)` : ''}`;
-      case 'c2':
-        return `${
-          (ev?.repertorios || []).filter(
-            (r) => r.legitimado && r.pertinente && r.uso_produtivo && !r.baseado_textos_motivadores
-          ).length
-        } repertório(s) produtivo(s)`;
+        if (falhas.length + desvios.length === 0) {
+          return 'Sem desvios identificados';
+        }
+        return [
+          desvios.length > 0 ? pluralize(desvios.length, 'desvio', 'desvios') : null,
+          falhas.length > 0 ? pluralize(falhas.length, 'falha sintática', 'falhas sintáticas') : null,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+      case 'c2': {
+        const productiveCount = (ev?.repertorios || []).filter(
+          (r) => r.legitimado && r.pertinente && r.uso_produtivo && !r.baseado_textos_motivadores
+        ).length;
+        return pluralize(productiveCount, 'repertório produtivo', 'repertórios produtivos');
+      }
       case 'c3':
-        return item.pontos === 200 ? 'Projeto de texto estratégico' : item.justificativa_oficial;
-      case 'c4':
-        return `${ev?.conectivos_interparagrafos_contagem ?? 0} conectivo(s) interparágrafos`;
+        return item.pontos === 200
+          ? 'Projeto de texto estratégico'
+          : humanizePedagogicalText(item.justificativa_oficial);
+      case 'c4': {
+        const interCount = ev?.conectivos_interparagrafos_contagem ?? 0;
+        return `${pluralize(interCount, 'conectivo', 'conectivos')} interparágrafos`;
+      }
       case 'c5': {
         const n = proposta
           ? [
@@ -152,10 +166,11 @@ export function EssayMirror({
         const reps = ev?.repertorios || [];
         const temaOk = ev?.abordagem_tema === 'completa';
         const tipoOk = ev?.tipo_textual === 'dissertativo_argumentativo';
-        const partesOk = (ev?.qtd_partes_texto ?? 0) >= 3;
+        const partesCount = ev?.qtd_partes_texto ?? 0;
+        const partesOk = partesCount >= 3;
         return (
           <div className="space-y-3">
-            <p className="text-xs sm:text-sm text-slate-600">
+            <p className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className={temaOk ? 'text-slate-700 font-medium' : 'text-amber-700 font-semibold'}>
                 {temaOk
                   ? 'Tema completo'
@@ -163,17 +178,17 @@ export function EssayMirror({
                   ? 'Tangenciou o tema'
                   : 'Fuga ao tema'}
               </span>
-              <span className="text-slate-300 mx-1.5" aria-hidden="true">
+              <span className="text-slate-300" aria-hidden="true">
                 ·
               </span>
               <span className={tipoOk ? 'text-slate-700 font-medium' : 'text-amber-700 font-semibold'}>
                 {tipoOk ? 'Dissertativo-argumentativo' : 'Tipo textual inadequado'}
               </span>
-              <span className="text-slate-300 mx-1.5" aria-hidden="true">
+              <span className="text-slate-300" aria-hidden="true">
                 ·
               </span>
               <span className={partesOk ? 'text-slate-700 font-medium' : 'text-amber-700 font-semibold'}>
-                {ev?.qtd_partes_texto ?? 0} partes do texto
+                {pluralize(partesCount, 'parte do texto', 'partes do texto')}
               </span>
             </p>
             {reps.length === 0 ? (
@@ -212,7 +227,7 @@ export function EssayMirror({
       case 'c3':
         return (
           <div className="space-y-2">
-            <p className="text-slate-700">{result.c3.justificativa_oficial}</p>
+            <p className="text-slate-700">{humanizePedagogicalText(result.c3.justificativa_oficial)}</p>
             {ev?.possui_contradicao_grave && ev.contradicao_trecho && (
               <Alert variant="warning">
                 Contradição grave detectada: “{ev.contradicao_trecho}”
@@ -224,24 +239,29 @@ export function EssayMirror({
       case 'c4': {
         const inad = ev?.inadequacoes_coesivas || [];
         const reps = ev?.repeticoes_excessivas_palavras || [];
-        const conecOk = (ev?.conectivos_interparagrafos_contagem ?? 0) >= 2;
+        const conecCount = ev?.conectivos_interparagrafos_contagem ?? 0;
+        const conecOk = conecCount >= 2;
         return (
           <div className="space-y-3">
-            <p className="text-xs sm:text-sm text-slate-600">
+            <p className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className={conecOk ? 'text-slate-700 font-medium' : 'text-amber-700 font-semibold'}>
-                {ev?.conectivos_interparagrafos_contagem ?? 0} conectivo(s) entre parágrafos
+                {pluralize(conecCount, 'conectivo entre parágrafos', 'conectivos entre parágrafos')}
               </span>
-              <span className="text-slate-300 mx-1.5" aria-hidden="true">
+              <span className="text-slate-300" aria-hidden="true">
                 ·
               </span>
               <span className={inad.length === 0 ? 'text-slate-700 font-medium' : 'text-amber-700 font-semibold'}>
-                {inad.length === 0 ? 'Sem inadequações' : `${inad.length} inadequação(ões)`}
+                {inad.length === 0
+                  ? 'Sem inadequações'
+                  : pluralize(inad.length, 'inadequação', 'inadequações')}
               </span>
-              <span className="text-slate-300 mx-1.5" aria-hidden="true">
+              <span className="text-slate-300" aria-hidden="true">
                 ·
               </span>
               <span className={reps.length === 0 ? 'text-slate-700 font-medium' : 'text-amber-700 font-semibold'}>
-                {reps.length === 0 ? 'Sem repetições excessivas' : `${reps.length} repetição(ões)`}
+                {reps.length === 0
+                  ? 'Sem repetições excessivas'
+                  : pluralize(reps.length, 'repetição', 'repetições')}
               </span>
             </p>
             {inad.length > 0 && (
@@ -324,7 +344,7 @@ export function EssayMirror({
       ? `Redação anulada (${result.motivo_anulacao}): ${result.justificativa_anulacao || ''}`
       : COMPETENCIES.map(
           (comp) =>
-            `${comp.code} (${result[comp.id].pontos}/200): ${result[comp.id].justificativa_oficial}`
+            `${comp.code} (${result[comp.id].pontos}/200): ${humanizePedagogicalText(result[comp.id].justificativa_oficial)}`
         ).join('\n');
 
     onApplyToGrade(
@@ -339,14 +359,20 @@ export function EssayMirror({
     );
   };
 
+  const openAndScrollToComp = (id: CompetencyId) => {
+    const panelDomId = `${instanceId}-comp-${id}`;
+    setOpenComps((prev) => new Set(prev).add(id));
+    document.getElementById(panelDomId)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
   return (
     <div className="space-y-4">
-      {/* Placar + Radar + Ações */}
+      {/* Placar + Barras das 5 Competências */}
       <Card as="section" padding="md">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
+        {(onApplyToGrade || showPrintButton) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200/80">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[13px] font-medium text-slate-600">
+              <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">
                 Espelho oficial ENEM
               </p>
               {result.copia_percentual !== undefined && result.copia_percentual > 0 && (
@@ -359,53 +385,49 @@ export function EssayMirror({
                 </span>
               )}
             </div>
-            <p className={`text-4xl sm:text-5xl font-bold tracking-tight leading-none mt-2 tabular-nums ${corNota}`}>
-              {nota}
-              <span className="text-base font-medium text-slate-500 ml-1">/1000</span>
-            </p>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 print:hidden">
-            {onApplyToGrade && (
-              <Button
-                variant="primary"
-                size="sm"
-                iconLeft={<Sparkles className="w-3.5 h-3.5" />}
-                onClick={handleApplyScores}
-              >
-                Aplicar notas e resumo
-              </Button>
-            )}
-            {showPrintButton && (
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className={buttonStyles({ variant: 'secondary', size: 'sm' })}
-              >
-                <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-                Imprimir / PDF
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2.5 print:hidden">
+              {onApplyToGrade && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  iconLeft={<Sparkles className="w-3.5 h-3.5" />}
+                  onClick={handleApplyScores}
+                >
+                  Aplicar notas e resumo
+                </Button>
+              )}
+              {showPrintButton && (
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+                >
+                  <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+                  Imprimir / PDF
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className={`mt-6 ${compact ? '' : 'grid grid-cols-1 md:grid-cols-12 gap-6 items-center'}`}>
-          <div className={compact ? '' : 'md:col-span-7'}>
+        {compact ? (
+          <div className="space-y-4">
+            <div className="flex items-baseline justify-between gap-4">
+              <p className={`text-4xl font-bold tracking-tight leading-none tabular-nums ${corNota}`}>
+                {nota}
+                <span className="text-base font-medium text-slate-500 ml-1">/1000</span>
+              </p>
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {COMPETENCIES.map((comp) => {
                 const pts = result[comp.id].pontos;
-                const panelDomId = `${instanceId}-comp-${comp.id}`;
                 return (
                   <button
                     key={comp.id}
                     type="button"
                     aria-label={`Ir para ${comp.code} ${comp.name}: ${pts} pontos`}
-                    onClick={() => {
-                      setOpenComps((prev) => new Set(prev).add(comp.id));
-                      document
-                        .getElementById(panelDomId)
-                        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }}
+                    onClick={() => openAndScrollToComp(comp.id)}
                     className="text-left group cursor-pointer rounded-xl p-2 -m-2 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                   >
                     <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
@@ -431,22 +453,104 @@ export function EssayMirror({
               })}
             </div>
           </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            <div className="lg:col-span-4 flex flex-col justify-between gap-4">
+              {!(onApplyToGrade || showPrintButton) && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">
+                    Espelho oficial ENEM
+                  </p>
+                  {result.copia_percentual !== undefined && result.copia_percentual > 0 && (
+                    <span
+                      className={`text-[13px] font-medium tabular-nums ${
+                        result.copia_percentual >= 25 ? 'text-amber-700' : 'text-slate-600'
+                      }`}
+                    >
+                      · {result.copia_percentual}% cópia
+                    </span>
+                  )}
+                </div>
+              )}
 
-          {!compact && (
-            <div className="md:col-span-5 flex justify-center">
-              <RadarChart
-                scores={[
-                  result.c1.pontos,
-                  result.c2.pontos,
-                  result.c3.pontos,
-                  result.c4.pontos,
-                  result.c5.pontos,
-                ]}
-                size={212}
-              />
+              <div>
+                <p className="text-xs font-medium text-slate-500 mb-1">Nota final estimada</p>
+                <p className={`text-5xl sm:text-6xl font-bold tracking-tight leading-none tabular-nums ${corNota}`}>
+                  {nota}
+                  <span className="text-lg font-medium text-slate-500 ml-1">/1000</span>
+                </p>
+              </div>
+
+              {isNota1000 ? (
+                <div className="rounded-xl bg-emerald-50/90 border border-emerald-200 px-3.5 py-3 flex items-center gap-3">
+                  <Mascot size="xs" mood="celebrate" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-emerald-900 flex items-center gap-1">
+                      <Award className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                      Nota máxima!
+                    </p>
+                    <p className="text-xs text-emerald-800 leading-snug mt-0.5">
+                      Desempenho exemplar nas 5 competências.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[13px] text-slate-600 leading-relaxed">
+                  Clique em qualquer competência ao lado para abrir os detalhes da avaliação.
+                </p>
+              )}
             </div>
-          )}
-        </div>
+
+            <div className="lg:col-span-8 divide-y divide-slate-100 border border-slate-200/80 rounded-2xl bg-slate-50/40 overflow-hidden">
+              {COMPETENCIES.map((comp) => {
+                const pts = result[comp.id].pontos;
+                const lost = 200 - pts;
+                return (
+                  <button
+                    key={comp.id}
+                    type="button"
+                    aria-label={`Ir para ${comp.code} ${comp.name}: ${pts} pontos`}
+                    onClick={() => openAndScrollToComp(comp.id)}
+                    className="w-full text-left px-4 py-3 hover:bg-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
+                  >
+                    <div className="flex items-center justify-between gap-3 mb-1.5">
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${comp.dotClass}`} aria-hidden="true" />
+                        <span className="text-sm font-semibold text-slate-900 truncate">
+                          {comp.code} · {comp.name}
+                        </span>
+                      </span>
+                      <span className="inline-flex items-center gap-2.5 shrink-0 tabular-nums">
+                        {lost > 0 ? (
+                          <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 rounded-full px-2 py-0.5">
+                            -{lost}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 rounded-full px-2 py-0.5">
+                            Máximo
+                          </span>
+                        )}
+                        <span
+                          className={`text-sm font-bold w-14 text-right ${
+                            pts <= 80 ? 'text-rose-700' : pts < 200 ? 'text-amber-700' : 'text-slate-900'
+                          }`}
+                        >
+                          {pts}/200
+                        </span>
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-200/70 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${comp.barClass} transition-[width] duration-300`}
+                        style={{ width: `${(pts / 200) * 100}%` }}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </Card>
 
       {/* Banner de Anulação */}

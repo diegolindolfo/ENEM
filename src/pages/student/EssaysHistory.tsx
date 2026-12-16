@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
@@ -6,6 +6,7 @@ import type { Essay, EssayStatus } from '../../types';
 import { Link } from 'react-router-dom';
 import { FileText, Plus, ArrowRight } from 'lucide-react';
 import { ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
+import { pluralize } from '../../lib/text/pluralize';
 import { buttonStyles } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { SearchInput } from '../../components/ui/FormField';
@@ -60,41 +61,80 @@ export default function EssaysHistory() {
     return () => unsubscribe();
   }, [userProfile]);
 
-  const filteredEssays = essays.filter((essay) => {
-    const matchesFilter = filter === 'all' || essay.status === filter;
-    const matchesSearch = (essay.themeTitle || '')
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase());
-    return matchesFilter && matchesSearch;
-  });
+  const searchMatchingEssays = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return essays;
+    return essays.filter((essay) => (essay.themeTitle || '').toLowerCase().includes(q));
+  }, [essays, searchTerm]);
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<FilterStatus, number> = {
+      all: searchMatchingEssays.length,
+      pending: 0,
+      grading: 0,
+      review_requested: 0,
+      graded: 0,
+    };
+    searchMatchingEssays.forEach((e) => {
+      if (e.status in counts) {
+        counts[e.status] += 1;
+      }
+    });
+    return counts;
+  }, [searchMatchingEssays]);
+
+  const attemptMetaByEssayId = useMemo(() => {
+    const groups = new Map<string, Essay[]>();
+    essays.forEach((essay) => {
+      const key = essay.themeId || (essay.themeTitle || '').trim().toLowerCase() || essay.id;
+      const list = groups.get(key) || [];
+      list.push(essay);
+      groups.set(key, list);
+    });
+
+    const result = new Map<string, { attemptNumber: number; totalAttempts: number }>();
+    groups.forEach((group) => {
+      const sortedAsc = [...group].sort(
+        (a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime()
+      );
+      sortedAsc.forEach((item, idx) => {
+        result.set(item.id, {
+          attemptNumber: idx + 1,
+          totalAttempts: sortedAsc.length,
+        });
+      });
+    });
+    return result;
+  }, [essays]);
+
+  const filteredEssays = useMemo(
+    () =>
+      searchMatchingEssays.filter(
+        (essay) => filter === 'all' || essay.status === filter
+      ),
+    [searchMatchingEssays, filter]
+  );
 
   return (
     <div>
       <PageHeader
         title="Minhas redações"
-        subtitle={`${essays.length} redação(ões) enviada(s)`}
+        subtitle={pluralize(essays.length, 'redação enviada', 'redações enviadas')}
         actions={
           <Link to="/student/new-essay" className={buttonStyles({ variant: 'primary', size: 'sm' })}>
             <Plus className="w-4 h-4" aria-hidden="true" />
             Nova redação
           </Link>
         }
-      >
-        <div className="space-y-3">
-          <SearchInput
-            value={searchTerm}
-            onChange={setSearchTerm}
-            placeholder="Buscar por tema..."
-            ariaLabel="Buscar redações por tema"
-          />
-
+        tabs={
           <div
             role="tablist"
             aria-label="Filtrar redações por status"
-            className="flex items-center gap-5 overflow-x-auto border-b border-slate-200/80 no-scrollbar"
+            className="flex items-center gap-5 overflow-x-auto no-scrollbar"
           >
             {FILTER_OPTIONS.map((opt) => {
               const active = filter === opt.value;
+              const count = statusCounts[opt.value];
               return (
                 <button
                   key={opt.value}
@@ -102,18 +142,34 @@ export default function EssaysHistory() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setFilter(opt.value)}
-                  className={`py-2.5 text-[13px] sm:text-sm whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                  className={`inline-flex items-center gap-2 py-2.5 text-[13px] sm:text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                     active
                       ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
                       : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
                   }`}
                 >
-                  {opt.label}
+                  <span>{opt.label}</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                      active
+                        ? 'bg-[#eff6ff] text-[#1d4ed8]'
+                        : 'bg-slate-200/70 text-slate-600'
+                    }`}
+                  >
+                    {count}
+                  </span>
                 </button>
               );
             })}
           </div>
-        </div>
+        }
+      >
+        <SearchInput
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Buscar por tema..."
+          ariaLabel="Buscar redações por tema"
+        />
       </PageHeader>
 
       <PageContainer>
@@ -168,6 +224,17 @@ export default function EssaysHistory() {
                     ? 'IA INEP'
                     : essay.correctorName || 'Prof. Diego'
                   : null;
+              const attemptInfo = attemptMetaByEssayId.get(essay.id);
+              const showAttempt = Boolean(attemptInfo && attemptInfo.totalAttempts > 1);
+              const submittedDate = formatDatePtBr(essay.submittedAt, {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              });
+              const parsedTime = new Date(essay.submittedAt);
+              const submittedTime = !Number.isNaN(parsedTime.getTime())
+                ? parsedTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+                : null;
 
               return (
                 <Link
@@ -175,26 +242,35 @@ export default function EssaysHistory() {
                   to={`/student/essay/${essay.id}`}
                   className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
                 >
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 space-y-1.5">
                     <h2 className="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug group-hover:text-[#1d4ed8] transition-colors">
                       {essay.themeTitle || 'Redação sem título'}
                     </h2>
-                    <p className="text-[13px] text-slate-600 tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                    <div className="text-[12px] text-slate-600 tabular-nums flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 bg-slate-100/90 rounded-md px-2 py-0.5 whitespace-nowrap">
                         <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
                         {statusMeta.label}
                       </span>
-                      {originLabel && <span>· {originLabel}</span>}
-                      {essay.rewriteOf && <span>· Reescrita</span>}
-                      <span>
-                        ·{' '}
-                        {formatDatePtBr(essay.submittedAt, {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
+                      {originLabel && (
+                        <span className="inline-flex items-center bg-slate-100/90 rounded-md px-2 py-0.5 text-slate-700 whitespace-nowrap">
+                          {originLabel}
+                        </span>
+                      )}
+                      {showAttempt && attemptInfo && (
+                        <span className="inline-flex items-center bg-indigo-50 text-indigo-700 font-semibold rounded-md px-2 py-0.5 whitespace-nowrap">
+                          Tentativa {attemptInfo.attemptNumber}
+                        </span>
+                      )}
+                      {essay.rewriteOf && (
+                        <span className="inline-flex items-center bg-blue-50 text-[#1d4ed8] font-medium rounded-md px-2 py-0.5 whitespace-nowrap">
+                          Reescrita
+                        </span>
+                      )}
+                      <span className="inline-flex items-center text-slate-500 whitespace-nowrap">
+                        {submittedDate}
+                        {submittedTime ? `, ${submittedTime}` : ''}
                       </span>
-                    </p>
+                    </div>
                   </div>
 
                   <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-6 shrink-0">

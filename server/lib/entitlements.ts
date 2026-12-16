@@ -294,6 +294,8 @@ export interface EntitlementStore {
     role?: ServerUserRole
   ): Promise<void>;
   createPendingOrder(order: BillingOrderSummary): Promise<void>;
+  updateOrderCheckoutUrl(orderId: string, checkoutUrl: string): Promise<void>;
+  cancelPendingOrder(uid: string, orderId: string): Promise<BillingOrderSummary>;
   getOrder(orderId: string): Promise<BillingOrderSummary | null>;
   fulfillApprovedPayment(params: {
     paymentId: string;
@@ -459,6 +461,37 @@ export class InMemoryEntitlementStore implements EntitlementStore {
 
   async createPendingOrder(order: BillingOrderSummary): Promise<void> {
     this.orders.set(order.id, order);
+  }
+
+  async updateOrderCheckoutUrl(orderId: string, checkoutUrl: string): Promise<void> {
+    const existing = this.orders.get(orderId);
+    if (existing) {
+      this.orders.set(orderId, { ...existing, checkoutUrl });
+    }
+  }
+
+  async cancelPendingOrder(uid: string, orderId: string): Promise<BillingOrderSummary> {
+    const existing = this.orders.get(orderId);
+    if (!existing || existing.uid !== uid) {
+      throw new EntitlementError(404, 'ORDER_NOT_FOUND', 'Pedido de pagamento não encontrado.');
+    }
+    if (existing.status === 'canceled') {
+      return existing;
+    }
+    if (existing.status !== 'pending') {
+      throw new EntitlementError(
+        400,
+        'AMOUNT_MISMATCH',
+        'Apenas pedidos pendentes podem ser cancelados.'
+      );
+    }
+    const updated: BillingOrderSummary = {
+      ...existing,
+      status: 'canceled',
+      canceledAt: new Date().toISOString(),
+    };
+    this.orders.set(orderId, updated);
+    return updated;
   }
 
   async getOrder(orderId: string): Promise<BillingOrderSummary | null> {
@@ -891,6 +924,44 @@ export class FirestoreEntitlementStore implements EntitlementStore {
 
   async createPendingOrder(order: BillingOrderSummary): Promise<void> {
     await this.db.collection('billingOrders').doc(order.id).set(order);
+  }
+
+  async updateOrderCheckoutUrl(orderId: string, checkoutUrl: string): Promise<void> {
+    await this.db.collection('billingOrders').doc(orderId).set({ checkoutUrl }, { merge: true });
+  }
+
+  async cancelPendingOrder(uid: string, orderId: string): Promise<BillingOrderSummary> {
+    const orderRef = this.db.collection('billingOrders').doc(orderId);
+    return this.db.runTransaction(async (tx) => {
+      const snap = await tx.get(orderRef);
+      if (!snap.exists) {
+        throw new EntitlementError(404, 'ORDER_NOT_FOUND', 'Pedido de pagamento não encontrado.');
+      }
+      const order = {
+        id: snap.id,
+        ...(snap.data() as Omit<BillingOrderSummary, 'id'>),
+      };
+      if (order.uid !== uid) {
+        throw new EntitlementError(404, 'ORDER_NOT_FOUND', 'Pedido de pagamento não encontrado.');
+      }
+      if (order.status === 'canceled') {
+        return order;
+      }
+      if (order.status !== 'pending') {
+        throw new EntitlementError(
+          400,
+          'AMOUNT_MISMATCH',
+          'Apenas pedidos pendentes podem ser cancelados.'
+        );
+      }
+      const canceledAt = new Date().toISOString();
+      tx.set(orderRef, { status: 'canceled', canceledAt }, { merge: true });
+      return {
+        ...order,
+        status: 'canceled',
+        canceledAt,
+      };
+    });
   }
 
   async getOrder(orderId: string): Promise<BillingOrderSummary | null> {

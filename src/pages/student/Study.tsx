@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Layers,
@@ -9,11 +9,16 @@ import {
   ChevronDown,
   Award,
   Compass,
+  Clock,
+  CheckCircle2,
+  Circle,
 } from 'lucide-react';
 import { useLocation, Link } from 'react-router-dom';
 import Markdown from 'react-markdown';
+import { useAuth } from '../../AuthContext';
 import { buttonStyles } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { Button } from '../../components/ui/Button';
 
 const categories = [
   { id: 'estrutura', name: 'Estrutura', icon: Layers },
@@ -29,10 +34,10 @@ const lessons = [
   { id: 2, categoryId: 'estrutura', title: 'Desenvolvimento e Tópico Frasal', desc: 'Como estruturar argumentos com causa, consequência e fundamentação.' },
   { id: 3, categoryId: 'estrutura', title: 'Conclusão: Os 5 Elementos', desc: 'Ação, Agente, Meio/Modo, Efeito e Detalhamento para 200 pontos.' },
   { id: 4, categoryId: 'competencias', title: 'C1: Norma Culta e Sintaxe', desc: 'Evite desvios recorrentes, truncamentos e períodos justapostos.' },
-  { id: 5, categoryId: 'competencias', title: 'C2: Evitando o Tangenciamento', desc: 'Como cobrir todas as palavras-chave da frase temática.' },
-  { id: 6, categoryId: 'competencias', title: 'C3: Projeto de Texto Estratégico', desc: 'Seleção, organização e defesa articulada de um ponto de vista.' },
+  { id: 5, categoryId: 'competencias', title: 'C2: Tema & Repertório sem Tangenciar', desc: 'Como cobrir todas as palavras-chave da frase temática.' },
+  { id: 6, categoryId: 'competencias', title: 'C3: Argumentação Estratégica', desc: 'Seleção, organização e defesa articulada de um ponto de vista.' },
   { id: 7, categoryId: 'competencias', title: 'C4: Coesão Intra e Interparágrafos', desc: 'Articulação semântica, operadores argumentativos e referenciação.' },
-  { id: 8, categoryId: 'competencias', title: 'C5: Proposta Completa e Travas', desc: 'Agentes válidos, detalhamento real e respeito aos direitos humanos.' },
+  { id: 8, categoryId: 'competencias', title: 'C5: Intervenção Completa e Travas', desc: 'Agentes válidos, detalhamento real e respeito aos direitos humanos.' },
   { id: 9, categoryId: 'conectivos', title: 'Tabela de Conectivos Coringas', desc: 'Conectivos organizados por função lógica e relação argumentativa.' },
   { id: 10, categoryId: 'conectivos', title: 'Conectivos por Parágrafo', desc: 'Quais operadores funcionam melhor na abertura de D1, D2 e Conclusão.' },
   { id: 11, categoryId: 'repertorio', title: 'Repertórios Legitimados na Prática', desc: 'O que a banca do ENEM reconhece como área do saber legítima.' },
@@ -174,10 +179,44 @@ Quando cada frase cumpre uma função planejada, sua nota em C3 sobe naturalment
 5. **Parte desconectada:** bilhetes ao corretor, orações religiosas, impropérios, ofensas ou zombaria em qualquer trecho do texto.`,
 };
 
+function estimateReadingMinutes(markdown: string): number {
+  const words = markdown.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(2, Math.ceil(words / 60));
+}
+
 export default function Study() {
   const location = useLocation();
+  const { userProfile } = useAuth();
+  const storageKey = `enem_study_completed_${userProfile?.uid || 'guest'}`;
+
   const [activeCategory, setActiveCategory] = useState('estrutura');
   const [openLessonId, setOpenLessonId] = useState<number | null>(null);
+  const [completedIds, setCompletedIds] = useState<number[]>(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed.filter((n): n is number => typeof n === 'number') : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setCompletedIds(parsed.filter((n): n is number => typeof n === 'number'));
+          return;
+        }
+      }
+      setCompletedIds([]);
+    } catch {
+      setCompletedIds([]);
+    }
+  }, [storageKey]);
 
   useEffect(() => {
     const state = location.state as { categoryId?: string } | null;
@@ -186,7 +225,26 @@ export default function Study() {
     }
   }, [location.state]);
 
+  const completedSet = useMemo(() => new Set(completedIds), [completedIds]);
+
+  const toggleLessonComplete = (lessonId: number) => {
+    setCompletedIds((prev) => {
+      const next = prev.includes(lessonId)
+        ? prev.filter((id) => id !== lessonId)
+        : [...prev, lessonId];
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  };
+
   const filteredLessons = lessons.filter((l) => l.categoryId === activeCategory);
+  const categoryDoneCount = filteredLessons.filter((l) => completedSet.has(l.id)).length;
+  const totalDoneCount = lessons.filter((l) => completedSet.has(l.id)).length;
+  const totalPct = Math.round((totalDoneCount / lessons.length) * 100);
 
   return (
     <div>
@@ -200,43 +258,72 @@ export default function Study() {
             <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         }
-      >
-        <div
-          role="tablist"
-          aria-label="Categorias de estudo"
-          className="flex items-center gap-6 overflow-x-auto border-b border-slate-200/80 no-scrollbar"
-        >
-          {categories.map((cat) => {
-            const isActive = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => {
-                  setActiveCategory(cat.id);
-                  setOpenLessonId(null);
-                }}
-                className={`py-2.5 text-[13px] sm:text-sm whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
-                  isActive
-                    ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
-                    : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
-                }`}
-              >
-                {cat.name}
-              </button>
-            );
-          })}
-        </div>
-      </PageHeader>
+        tabs={
+          <div
+            role="tablist"
+            aria-label="Categorias de estudo"
+            className="flex items-center gap-6 overflow-x-auto no-scrollbar"
+          >
+            {categories.map((cat) => {
+              const isActive = activeCategory === cat.id;
+              const catLessons = lessons.filter((l) => l.categoryId === cat.id);
+              const catDone = catLessons.filter((l) => completedSet.has(l.id)).length;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => {
+                    setActiveCategory(cat.id);
+                    setOpenLessonId(null);
+                  }}
+                  className={`inline-flex items-center gap-2 py-2.5 text-[13px] sm:text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                    isActive
+                      ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                      : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
+                  }`}
+                >
+                  <span>{cat.name}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                      isActive ? 'bg-[#eff6ff] text-[#1d4ed8]' : 'bg-slate-200/70 text-slate-600'
+                    }`}
+                  >
+                    {catDone}/{catLessons.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        }
+      />
 
-      <PageContainer>
-        <section aria-label="Lições da categoria selecionada" className="max-w-4xl">
+      <PageContainer className="space-y-5">
+        <div className="rounded-2xl bg-white border border-slate-200/90 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-slate-900 tabular-nums">
+              {totalDoneCount} de {lessons.length} lições concluídas ({totalPct}%)
+            </p>
+            <p className="text-xs text-slate-600 mt-0.5 tabular-nums">
+              Nesta categoria: {categoryDoneCount} de {filteredLessons.length} concluídas
+            </p>
+          </div>
+          <div className="w-full sm:w-56 h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div
+              className="h-full bg-emerald-600 transition-[width] duration-300"
+              style={{ width: `${totalPct}%` }}
+            />
+          </div>
+        </div>
+
+        <section aria-label="Lições da categoria selecionada">
           <div className="rounded-2xl bg-white border border-slate-200/90 divide-y divide-slate-200/80 overflow-hidden">
             {filteredLessons.map((lesson) => {
               const isOpen = openLessonId === lesson.id;
+              const isDone = completedSet.has(lesson.id);
               const content = lessonContent[lesson.id];
+              const readMinutes = estimateReadingMinutes(content);
               const panelId = `study-lesson-panel-${lesson.id}`;
 
               return (
@@ -248,25 +335,59 @@ export default function Study() {
                     onClick={() => setOpenLessonId(isOpen ? null : lesson.id)}
                     className="w-full px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4 hover:bg-slate-50/90 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
                   >
-                    <div className="flex-1 min-w-0">
-                      <h2 className="text-[15px] sm:text-base font-semibold text-slate-900">
-                        {lesson.title}
-                      </h2>
-                      <p className="text-[14px] text-slate-600 mt-0.5 line-clamp-2">{lesson.desc}</p>
+                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                      <span className="mt-0.5 shrink-0" aria-hidden="true">
+                        {isDone ? (
+                          <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                        ) : (
+                          <Circle className="w-5 h-5 text-slate-300" />
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h2 className="text-[15px] sm:text-base font-semibold text-slate-900">
+                          {lesson.title}
+                        </h2>
+                        <p className="text-[14px] text-slate-600 mt-0.5 line-clamp-2">{lesson.desc}</p>
+                      </div>
                     </div>
 
-                    <ChevronDown
-                      aria-hidden="true"
-                      className={`w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 text-[#1d4ed8]' : ''
-                      }`}
-                    />
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {isDone && (
+                        <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                          Concluída
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap">
+                        <Clock className="w-3 h-3 text-slate-500" aria-hidden="true" />
+                        {readMinutes} min
+                      </span>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={`w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180 text-[#1d4ed8]' : ''
+                        }`}
+                      />
+                    </div>
                   </button>
 
                   {isOpen && (
-                    <div id={panelId} className="px-5 sm:px-6 pb-6 border-t border-slate-200/70 pt-4 bg-[#f7f8fa]/50">
-                      <div className="prose prose-slate max-w-[65ch] text-[15px] leading-relaxed text-slate-700">
+                    <div id={panelId} className="px-5 sm:px-6 pb-6 border-t border-slate-200/70 pt-4 bg-[#f7f8fa]/50 space-y-4">
+                      <div className="prose prose-slate max-w-[70ch] text-[15px] leading-relaxed text-slate-700">
                         <Markdown>{content}</Markdown>
+                      </div>
+                      <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70">
+                        <span className="text-xs text-slate-500">
+                          Leitura estimada: {readMinutes} minutos
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={isDone ? 'success' : 'secondary'}
+                          iconLeft={<CheckCircle2 className="w-4 h-4" />}
+                          onClick={() => toggleLessonComplete(lesson.id)}
+                        >
+                          {isDone ? 'Concluída' : 'Marcar como concluída'}
+                        </Button>
                       </div>
                     </div>
                   )}

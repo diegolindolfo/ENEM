@@ -951,4 +951,53 @@ describe('Billing, Entitlements, Mercado Pago Webhook & Resend Email', () => {
     expect(patchOk.body.ticket.adminNotes).toContain('anonimizada');
     expect(patchOk.body.ticket.resolvedAt).toEqual(expect.any(String));
   });
+
+  it('persiste checkoutUrl em pedido pendente e permite cancelar apenas pedidos pendentes do próprio usuário', async () => {
+    const { app, store } = makeBillingTestApp();
+
+    const checkoutRes = await request(app)
+      .post('/api/billing/checkout')
+      .set('Authorization', 'Bearer token-student')
+      .send({ sku: 'pass_ai_annual' });
+    expect(checkoutRes.status).toBe(200);
+    const orderId = checkoutRes.body.orderId as string;
+    expect(checkoutRes.body.checkoutUrl).toContain(orderId);
+
+    const meRes = await request(app)
+      .get('/api/billing/me')
+      .set('Authorization', 'Bearer token-student');
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.recentOrders[0].checkoutUrl).toBe(checkoutRes.body.checkoutUrl);
+
+    // Outro usuário não pode cancelar o pedido
+    const otherCancel = await request(app)
+      .post(`/api/billing/orders/${orderId}/cancel`)
+      .set('Authorization', 'Bearer token-other');
+    expect(otherCancel.status).toBe(404);
+
+    // Próprio usuário cancela o pedido pendente
+    const cancelOk = await request(app)
+      .post(`/api/billing/orders/${orderId}/cancel`)
+      .set('Authorization', 'Bearer token-student');
+    expect(cancelOk.status).toBe(200);
+    expect(cancelOk.body.order.status).toBe('canceled');
+    expect(cancelOk.body.order.canceledAt).toEqual(expect.any(String));
+
+    // Pedido já aprovado não pode ser cancelado
+    const checkout2 = await request(app)
+      .post('/api/billing/checkout')
+      .set('Authorization', 'Bearer token-student')
+      .send({ sku: 'pass_ai_30d' });
+    const order2Id = checkout2.body.orderId as string;
+    await store.fulfillApprovedPayment({
+      paymentId: 'pay_approved_cancel_test',
+      orderId: order2Id,
+      providerStatus: 'approved',
+      rawAmountCents: 2990,
+    });
+    const cancelApproved = await request(app)
+      .post(`/api/billing/orders/${order2Id}/cancel`)
+      .set('Authorization', 'Bearer token-student');
+    expect(cancelApproved.status).toBe(400);
+  });
 });

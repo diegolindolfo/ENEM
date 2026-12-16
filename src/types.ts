@@ -25,8 +25,10 @@ export interface BillingOrderSummary {
   status: 'pending' | 'approved' | 'refunded' | 'canceled';
   provider: 'mercadopago';
   paymentId?: string | null;
+  checkoutUrl?: string | null;
   createdAt: string;
   paidAt?: string | null;
+  canceledAt?: string | null;
 }
 
 export interface UserProfile {

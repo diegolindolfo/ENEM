@@ -39,6 +39,7 @@ import {
   type AdminBillingOverview,
 } from '../../services/billing';
 import { formatBrl } from '../../lib/billing/catalog';
+import { pluralize } from '../../lib/text/pluralize';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
 import { Card } from '../../components/ui/Card';
@@ -291,20 +292,20 @@ export default function AdminDashboard() {
                   </Link>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <StatCard
-                    label="Receita Aprovada"
-                    value={formatBrl(billingOverview.approvedRevenueCents)}
-                    sublabel={`${billingOverview.approvedOrdersCount} pedido(s) pago(s)`}
-                    tone="emerald"
-                    icon={<Wallet className="w-5 h-5" />}
-                  />
-                  <StatCard
-                    label="Pedidos Pendentes"
-                    value={billingOverview.pendingOrdersCount}
-                    sublabel={`${billingOverview.refundedOrdersCount} reembolsado(s)`}
-                    tone="amber"
-                    icon={<Receipt className="w-5 h-5" />}
-                  />
+                    <StatCard
+                      label="Receita Aprovada"
+                      value={formatBrl(billingOverview.approvedRevenueCents)}
+                      sublabel={pluralize(billingOverview.approvedOrdersCount, 'pedido pago', 'pedidos pagos')}
+                      tone="emerald"
+                      icon={<Wallet className="w-5 h-5" />}
+                    />
+                    <StatCard
+                      label="Pedidos Pendentes"
+                      value={billingOverview.pendingOrdersCount}
+                      sublabel={pluralize(billingOverview.refundedOrdersCount, 'reembolsado', 'reembolsados')}
+                      tone="amber"
+                      icon={<Receipt className="w-5 h-5" />}
+                    />
                   <StatCard
                     label="Custo Estimado IA"
                     value={`R$ ${billingOverview.aiUsage.estimatedCostBrl.toFixed(2).replace('.', ',')}`}
@@ -394,19 +395,20 @@ export default function AdminDashboard() {
                     description="As médias por competência aparecerão após a primeira correção."
                   />
                 ) : (
-                  <div className="h-64">
+                  <div className="h-72">
                     <ResponsiveContainer width="100%" height="100%">
-                      <RadarChart cx="50%" cy="50%" outerRadius="72%" data={competencyData}>
+                      <RadarChart cx="50%" cy="52%" outerRadius="64%" data={competencyData}>
                         <PolarGrid stroke="#e2e8f0" />
                         <PolarAngleAxis
                           dataKey="subject"
                           tick={{ fill: '#475569', fontSize: 11, fontWeight: 600 }}
                         />
                         <PolarRadiusAxis
-                          angle={30}
+                          angle={54}
                           domain={[0, 200]}
-                          tick={{ fontSize: 10, fill: '#64748b' }}
-                          tickCount={6}
+                          ticks={[40, 80, 120, 160, 200]}
+                          axisLine={false}
+                          tick={{ fontSize: 10, fill: '#94a3b8' }}
                         />
                         <Radar
                           name="Média"

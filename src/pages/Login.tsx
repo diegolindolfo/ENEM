@@ -77,12 +77,12 @@ export default function Login() {
   ];
 
   return (
-    <main className="min-h-screen bg-slate-50 flex flex-col justify-center px-4 py-12 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#f7f8fa] flex flex-col justify-center px-4 py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <div className="flex justify-center mb-5">
           <BrandLogo to="/" size="lg" showWordmark={false} />
         </div>
-        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+        <h1 className="font-serif text-3xl sm:text-[2rem] font-semibold text-slate-900 tracking-[-0.025em]">
           Entrar no Enem AI
         </h1>
         <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-sm mx-auto">
@@ -131,20 +131,20 @@ export default function Login() {
           <div className="border-t border-slate-200/80 pt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <Link
               to="/"
-              className="font-semibold text-indigo-600 hover:text-indigo-700 rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="font-semibold text-[#1d4ed8] hover:text-[#1e40af] rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
             >
               Voltar ao início
             </Link>
             <div className="flex items-center gap-3">
               <Link
                 to="/termos"
-                className="hover:text-slate-900 rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="hover:text-slate-900 rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 Termos
               </Link>
               <Link
                 to="/privacidade"
-                className="hover:text-slate-900 rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="hover:text-slate-900 rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 Privacidade
               </Link>

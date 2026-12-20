@@ -277,7 +277,7 @@ export default function AdminUsers() {
                                     setPendingRoleChange({ user, nextRole });
                                   }
                                 }}
-                                className={`text-xs font-semibold rounded-full px-3 py-1.5 border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60 cursor-pointer ${ROLE_SELECT_TONES[role]}`}
+                                className={`text-xs font-semibold rounded-full px-3 py-1.5 border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] disabled:opacity-60 cursor-pointer ${ROLE_SELECT_TONES[role]}`}
                               >
                                 <option value="student">{ROLE_META.student.label}</option>
                                 <option value="corrector">{ROLE_META.corrector.label}</option>
@@ -340,7 +340,7 @@ export default function AdminUsers() {
           >
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Conceder Créditos / Cortesia</h2>
+                <h2 className="font-serif text-lg font-semibold tracking-[-0.025em] text-slate-900">Conceder Créditos / Cortesia</h2>
                 <p className="text-xs text-slate-600 mt-0.5">
                   {grantTarget.name} ({grantTarget.email})
                 </p>

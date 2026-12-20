@@ -102,7 +102,7 @@ export default function Terms() {
         <p>
           Para dúvidas, solicitações de reembolso (Art. 49 do CDC) ou suporte comercial, acesse a
           área{' '}
-          <Link to="/profile#suporte" className="text-indigo-600 font-semibold hover:underline">
+          <Link to="/profile#suporte" className="text-[#1d4ed8] hover:text-[#1e40af] font-semibold hover:underline">
             Privacidade e Suporte em Meu Perfil
           </Link>
           {SUPPORT_EMAIL && (
@@ -111,7 +111,7 @@ export default function Terms() {
               ou escreva para{' '}
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}
-                className="text-indigo-600 font-semibold hover:underline"
+                className="text-[#1d4ed8] hover:text-[#1e40af] font-semibold hover:underline"
               >
                 {SUPPORT_EMAIL}
               </a>
@@ -125,7 +125,7 @@ export default function Terms() {
                 href={SUPPORT_WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-indigo-600 font-semibold hover:underline"
+                className="text-[#1d4ed8] hover:text-[#1e40af] font-semibold hover:underline"
               >
                 WhatsApp comercial
               </a>

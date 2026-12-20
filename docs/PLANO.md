@@ -48,10 +48,11 @@
 ## ⏳ O que ainda falta
 
 ### A. Visual / Design (pequenas pendências encontradas no smoke test)
-- [ ] **Alinhar páginas públicas ao Cobalt Editorial** (`/`, `/planos`, `/login`):
-  - Trocar títulos `<h1>` de `Inter` (`font-extrabold`) para `Source Serif 4` (`font-serif`).
-  - Substituir destaques `text-indigo-600` restantes (`"Nota 1000"`, `"900+"`, `"Voltar ao início"`) por Cobalt `#1d4ed8`.
-- [ ] **Avaliar/revisar visualmente as áreas de Professor e Admin** caso deseje aplicar o mesmo padrão Cobalt Editorial `Source Serif 4` nessas telas.
+- [x] **Alinhar páginas públicas ao Cobalt Editorial** (`/`, `/planos`, `/login`, `/privacidade`, `/termos`):
+  - Títulos `<h1>` e `<h2>` principais atualizados para `Source Serif 4` (`font-serif font-semibold tracking-[-0.025em]`).
+  - Superfícies `bg-[#f7f8fa]`, destaques Cobalt `#1d4ed8` / `#1e40af` / `#eff6ff` (incluindo `"Nota 1000"`, `"900+"`, `"Voltar ao início"`, banner CTA, destaques de planos e links legais) e tom Cobalt em `Badge` e `StatCard`.
+- [x] **Revisar e alinhar as áreas de Professor e Admin ao Cobalt Editorial**:
+  - `corrector/` (`Dashboard`, `History`, `GradeEssay`) e `admin/` (`Dashboard`, `Operations`, `Themes`, `Users`) atualizados com acentos `#1d4ed8` / `#eff6ff`, focus rings `#1d4ed8` e títulos de modais em `Source Serif 4` (`<h1>` já herdava `Source Serif 4` via `PageHeader`).
 
 ### B. Configuração operacional e comercial (depende de você)
 - [ ] **E-mail e telefone profissionais** exclusivos para trabalho/suporte (você informou que ainda não criou).

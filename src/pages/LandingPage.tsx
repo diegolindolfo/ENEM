@@ -52,8 +52,8 @@ export default function LandingPage() {
       title: 'Tutor IA 24/7',
       description:
         'Tire dúvidas sobre sua correção a qualquer momento com um tutor contextualizado no seu texto e nas cinco competências.',
-      icon: <MessageSquare className="w-5 h-5 text-indigo-600" aria-hidden="true" />,
-      iconBg: 'bg-indigo-50',
+      icon: <MessageSquare className="w-5 h-5 text-[#1d4ed8]" aria-hidden="true" />,
+      iconBg: 'bg-[#eff6ff]',
     },
     {
       title: 'Plano de Reescrita',
@@ -107,19 +107,19 @@ export default function LandingPage() {
           <div className="hidden md:flex items-center gap-7">
             <a
               href="#features"
-              className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
             >
               Recursos
             </a>
             <a
               href="#how-it-works"
-              className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
             >
               Como funciona
             </a>
             <a
               href="#pricing"
-              className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
             >
               Planos
             </a>
@@ -135,7 +135,7 @@ export default function LandingPage() {
               <>
                 <Link
                   to="/login"
-                  className="text-sm font-semibold text-slate-700 hover:text-indigo-600 transition-colors rounded-lg px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  className="text-sm font-semibold text-slate-700 hover:text-[#1d4ed8] transition-colors rounded-lg px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                 >
                   Entrar
                 </Link>
@@ -150,10 +150,10 @@ export default function LandingPage() {
 
       <main>
         {/* Hero */}
-        <section className="py-16 sm:py-24 bg-slate-50/70 border-b border-slate-200/80">
+        <section className="py-16 sm:py-24 bg-[#f7f8fa] border-b border-slate-200/80">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl mx-auto text-center">
-              <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-4">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#1d4ed8] mb-4">
                 Motor Neuro-Simbólico · Matriz Oficial INEP
               </p>
 
@@ -168,8 +168,8 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-950 tracking-tight leading-[1.08] mb-6">
-                Sua jornada rumo à <span className="text-indigo-600">Nota 1000</span> começa aqui.
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold text-slate-950 tracking-[-0.025em] leading-[1.08] mb-6">
+                Sua jornada rumo à <span className="text-[#1d4ed8]">Nota 1000</span> começa aqui.
               </h1>
 
               <p className="text-base sm:text-xl text-slate-600 max-w-2xl mx-auto mb-9 leading-relaxed">
@@ -261,12 +261,12 @@ export default function LandingPage() {
                     </p>
                   </div>
 
-                  <div className="md:col-span-4 rounded-xl bg-indigo-50 border border-indigo-200/80 p-4">
-                    <div className="flex items-center gap-2 text-indigo-800 font-semibold text-xs uppercase tracking-wider mb-1.5">
-                      <BrainCircuit className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                  <div className="md:col-span-4 rounded-xl bg-[#eff6ff] border border-blue-200/80 p-4">
+                    <div className="flex items-center gap-2 text-[#1d4ed8] font-semibold text-xs uppercase tracking-wider mb-1.5">
+                      <BrainCircuit className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
                       Tutor IA
                     </div>
-                    <p className="text-xs sm:text-sm text-indigo-950 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-900 leading-relaxed">
                       Repertório legitimado (C2) e proposta com agente, ação e finalidade completos (C5).
                     </p>
                   </div>
@@ -280,10 +280,10 @@ export default function LandingPage() {
         <section id="features" className="py-16 sm:py-24 bg-white scroll-mt-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl mb-12">
-              <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#1d4ed8] mb-2">
                 Recursos da plataforma
               </p>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-slate-900">
                 Tudo o que você precisa para evoluir na redação.
               </h2>
             </div>
@@ -309,17 +309,17 @@ export default function LandingPage() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid lg:grid-cols-12 gap-12 items-start">
               <div className="lg:col-span-7">
-                <p className="text-xs font-bold uppercase tracking-widest text-indigo-300 mb-3">
+                <p className="text-xs font-bold uppercase tracking-widest text-blue-300 mb-3">
                   Metodologia
                 </p>
-                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-10">
+                <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-[-0.025em] mb-10">
                   Do rascunho ao espelho completo em quatro etapas.
                 </h2>
 
                 <div className="space-y-6">
                   {steps.map((item) => (
                     <div key={item.step} className="flex items-start gap-4">
-                      <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-sm font-extrabold text-indigo-300 tabular-nums shrink-0">
+                      <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-sm font-extrabold text-blue-300 tabular-nums shrink-0">
                         {item.step}
                       </span>
                       <div>
@@ -335,7 +335,7 @@ export default function LandingPage() {
 
               <div className="lg:col-span-5">
                 <div className="rounded-2xl bg-slate-800/90 border border-slate-700 p-6 sm:p-7">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-indigo-300 mb-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-blue-300 mb-1">
                     Matriz de Avaliação
                   </p>
                   <h3 className="text-xl font-bold text-white mb-5">
@@ -384,7 +384,7 @@ export default function LandingPage() {
                     <Badge tone="indigo">Correção Humana</Badge>
                     <Badge tone="emerald">Língua Portuguesa</Badge>
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                  <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-slate-900">
                     Quem corrige sua redação: Prof. Diego Lindolfo
                   </h2>
                   <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
@@ -415,7 +415,7 @@ export default function LandingPage() {
                 </div>
 
                 <div className="lg:col-span-4 flex flex-col gap-3 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-                  <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#1d4ed8]">
                     Fluxo Híbrido Inteligente
                   </p>
                   <p className="text-sm text-slate-700 leading-relaxed">
@@ -439,10 +439,10 @@ export default function LandingPage() {
         <section id="pricing" className="py-16 sm:py-24 bg-slate-50/80 border-t border-slate-200/80 scroll-mt-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl mb-12">
-              <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#1d4ed8] mb-2">
                 Planos transparentes · Pix ou Cartão em até 12x
               </p>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-slate-900">
                 Comece grátis e pague só pelo ritmo que você precisa.
               </h2>
               <p className="mt-3 text-sm sm:text-base text-slate-600">
@@ -478,7 +478,7 @@ export default function LandingPage() {
                 </div>
               </Card>
 
-              <Card padding="lg" className="flex flex-col justify-between border-indigo-500 ring-2 ring-indigo-100 shadow-md">
+              <Card padding="lg" className="flex flex-col justify-between border-[#1d4ed8] ring-2 ring-blue-100 shadow-md">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <h3 className="text-lg font-bold text-slate-900">Passe ENEM IA</h3>
@@ -488,7 +488,7 @@ export default function LandingPage() {
                     R$ 24,90
                     <span className="text-sm font-semibold text-slate-500 ml-1">/ 30 dias</span>
                   </p>
-                  <p className="text-xs text-indigo-700 font-semibold mt-1">
+                  <p className="text-xs text-[#1d4ed8] font-semibold mt-1">
                     Ou R$ 149,90 no Passe Anual 2027 (50% OFF)
                   </p>
                   <ul className="mt-5 space-y-2 text-sm text-slate-700">
@@ -554,10 +554,10 @@ export default function LandingPage() {
         <section id="faq" aria-labelledby="landing-faq-heading" className="py-16 sm:py-20 bg-white border-t border-slate-200/80 scroll-mt-20">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-10">
-              <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#1d4ed8] mb-2">
                 Dúvidas Frequentes
               </p>
-              <h2 id="landing-faq-heading" className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+              <h2 id="landing-faq-heading" className="font-serif text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-slate-900">
                 Tudo claro antes de você começar
               </h2>
             </div>
@@ -592,7 +592,7 @@ export default function LandingPage() {
                   <summary className="cursor-pointer list-none font-bold text-sm sm:text-base text-slate-900 flex items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
                     <span>{item.q}</span>
                     <span
-                      className="text-indigo-600 text-lg font-bold transition-transform group-open:rotate-45 shrink-0"
+                      className="text-[#1d4ed8] text-lg font-bold transition-transform group-open:rotate-45 shrink-0"
                       aria-hidden="true"
                     >
                       +
@@ -608,11 +608,11 @@ export default function LandingPage() {
         {/* CTA Section */}
         <section className="py-16 sm:py-24 bg-white">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="rounded-2xl bg-indigo-700 px-6 py-12 sm:px-12 sm:py-16 text-center text-white">
-              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight mb-4 max-w-2xl mx-auto">
+            <div className="rounded-2xl bg-[#1d4ed8] px-6 py-12 sm:px-12 sm:py-16 text-center text-white">
+              <h2 className="font-serif text-2xl sm:text-4xl font-semibold tracking-[-0.025em] mb-4 max-w-2xl mx-auto">
                 Pronto para elevar sua nota na redação do ENEM?
               </h2>
-              <p className="text-indigo-100 text-base sm:text-lg mb-8 max-w-xl mx-auto leading-relaxed">
+              <p className="text-blue-100 text-base sm:text-lg mb-8 max-w-xl mx-auto leading-relaxed">
                 Entre com sua conta Google, receba 2 correções gratuitas com o motor INEP e
                 acompanhe sua evolução por competência.
               </p>
@@ -633,25 +633,25 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-center justify-center gap-6">
               <Link
                 to="/planos"
-                className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 Planos
               </Link>
               <Link
                 to="/termos"
-                className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 Termos de Uso
               </Link>
               <Link
                 to="/privacidade"
-                className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 Privacidade
               </Link>
               <Link
                 to="/profile#suporte"
-                className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 Suporte
               </Link>

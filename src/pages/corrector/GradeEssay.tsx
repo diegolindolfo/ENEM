@@ -560,7 +560,7 @@ export default function GradeEssay() {
                     role="tab"
                     aria-selected={activeTab === 'text'}
                     onClick={() => setActiveTab('text')}
-                    className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                    className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                       activeTab === 'text'
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -573,13 +573,13 @@ export default function GradeEssay() {
                     role="tab"
                     aria-selected={activeTab === 'ai'}
                     onClick={() => setActiveTab('ai')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                       activeTab === 'ai'
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    <BrainCircuit className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
+                    <BrainCircuit className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
                     Pré-correção IA
                   </button>
                   <button
@@ -587,7 +587,7 @@ export default function GradeEssay() {
                     role="tab"
                     aria-selected={activeTab === 'facts'}
                     onClick={() => setActiveTab('facts')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                       activeTab === 'facts'
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -646,7 +646,7 @@ export default function GradeEssay() {
                         <button
                           type="button"
                           onClick={() => setShowAnnotationInput(true)}
-                          className="bg-slate-900 text-white px-3 py-1.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                          className="bg-slate-900 text-white px-3 py-1.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                         >
                           <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                           Comentar trecho
@@ -710,7 +710,7 @@ export default function GradeEssay() {
                   {annotations.length > 0 && (
                     <div className="pt-5 border-t border-slate-200/80 space-y-3">
                       <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                        <MessageSquare className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+                        <MessageSquare className="h-4 w-4 text-[#1d4ed8]" aria-hidden="true" />
                         Comentários Inline ({annotations.length})
                       </h2>
                       <div className="space-y-2.5">
@@ -766,7 +766,7 @@ export default function GradeEssay() {
                     />
                   ) : (
                     <EmptyState
-                      icon={<BrainCircuit className="w-6 h-6 text-indigo-600" />}
+                      icon={<BrainCircuit className="w-6 h-6 text-[#1d4ed8]" />}
                       title="Pré-correção IA ainda não executada"
                       description="Execute o motor neuro-simbólico Matriz INEP para auditar desvios C1, cópia, repertórios e os 5 elementos da proposta."
                       action={
@@ -820,7 +820,7 @@ export default function GradeEssay() {
                                   href={src.uri}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:underline break-all rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1d4ed8] hover:underline break-all rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                                 >
                                   <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                   {src.title || src.uri}
@@ -854,7 +854,7 @@ export default function GradeEssay() {
             {/* Gerador de Comentário Rápido */}
             <Card padding="md" className="space-y-3">
               <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <MessageSquarePlus className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+                <MessageSquarePlus className="h-4 w-4 text-[#1d4ed8]" aria-hidden="true" />
                 Gerador de Comentário Rápido (IA)
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -886,8 +886,8 @@ export default function GradeEssay() {
                 </div>
               </div>
               {generatedComment && (
-                <div className="bg-indigo-50 p-3.5 rounded-xl border border-indigo-200/80 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <p className="text-sm text-indigo-950 leading-relaxed">{generatedComment}</p>
+                <div className="bg-[#eff6ff] p-3.5 rounded-xl border border-blue-200/80 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <p className="text-sm text-slate-900 leading-relaxed">{generatedComment}</p>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -907,7 +907,7 @@ export default function GradeEssay() {
             <Card padding="none" className="overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-200/80 bg-slate-50/90 flex items-center justify-between gap-3">
                 <h2 className="text-base font-bold text-slate-900">Grade Final do Corretor</h2>
-                <p className="text-2xl font-black text-indigo-600 tabular-nums">
+                <p className="text-2xl font-black text-[#1d4ed8] tabular-nums">
                   {totalScore}
                   <span className="text-xs font-semibold text-slate-500 ml-1">/1000</span>
                 </p>
@@ -960,7 +960,7 @@ export default function GradeEssay() {
                           aria-pressed={quickBankComp === comp.id}
                           className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
                             quickBankComp === comp.id
-                              ? 'bg-indigo-600 text-white'
+                              ? 'bg-[#1d4ed8] text-white'
                               : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
                           }`}
                         >
@@ -980,7 +980,7 @@ export default function GradeEssay() {
                           );
                           showToast(`Comentário "${chip.label}" inserido no parecer.`, 'info');
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 hover:bg-indigo-50/60 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:text-[#1d4ed8] hover:bg-[#eff6ff] transition-colors cursor-pointer"
                       >
                         + {chip.label}
                       </button>

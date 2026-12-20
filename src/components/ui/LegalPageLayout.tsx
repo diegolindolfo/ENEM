@@ -21,7 +21,7 @@ export function LegalPageLayout({ title, updatedAt, children }: LegalPageLayoutP
             <Link
               to="/"
               aria-label="Voltar para a página inicial"
-              className="inline-flex items-center justify-center w-10 h-10 -ml-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="inline-flex items-center justify-center w-10 h-10 -ml-2 rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
             >
               <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </Link>
@@ -29,7 +29,7 @@ export function LegalPageLayout({ title, updatedAt, children }: LegalPageLayoutP
           </div>
           <Link
             to="/login"
-            className="text-sm font-semibold text-indigo-600 hover:text-indigo-700 rounded-lg px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="text-sm font-semibold text-[#1d4ed8] hover:text-[#1e40af] rounded-lg px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
           >
             Entrar
           </Link>
@@ -38,13 +38,13 @@ export function LegalPageLayout({ title, updatedAt, children }: LegalPageLayoutP
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <div className="mb-8 pb-6 border-b border-slate-200">
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-slate-900">
             {title}
           </h1>
           <p className="mt-2 text-sm font-medium text-slate-500">{updatedAt}</p>
         </div>
 
-        <article className="prose prose-slate max-w-none prose-headings:tracking-tight prose-headings:font-bold prose-a:text-indigo-600 hover:prose-a:text-indigo-700 prose-a:font-semibold">
+        <article className="prose prose-slate max-w-none prose-headings:tracking-tight prose-headings:font-bold prose-a:text-[#1d4ed8] hover:prose-a:text-[#1e40af] prose-a:font-semibold">
           {children}
         </article>
       </main>

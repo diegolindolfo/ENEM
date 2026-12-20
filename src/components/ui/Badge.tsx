@@ -12,7 +12,7 @@ interface BadgeProps {
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
   slate: 'bg-slate-100 text-slate-700 border-slate-200',
-  indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  indigo: 'bg-[#eff6ff] text-[#1d4ed8] border-blue-200/80',
   emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   amber: 'bg-amber-50 text-amber-800 border-amber-200',
   rose: 'bg-rose-50 text-rose-700 border-rose-200',
@@ -21,7 +21,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
   slate: 'bg-slate-500',
-  indigo: 'bg-indigo-600',
+  indigo: 'bg-[#1d4ed8]',
   emerald: 'bg-emerald-500',
   amber: 'bg-amber-500',
   rose: 'bg-rose-500',

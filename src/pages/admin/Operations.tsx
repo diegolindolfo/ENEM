@@ -258,7 +258,7 @@ export default function AdminOperations() {
             aria-pressed={activeTab === 'support'}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'support'
-                ? 'bg-indigo-600 text-white'
+                ? 'bg-[#1d4ed8] text-white'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
@@ -277,7 +277,7 @@ export default function AdminOperations() {
             aria-pressed={activeTab === 'coupons'}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'coupons'
-                ? 'bg-indigo-600 text-white'
+                ? 'bg-[#1d4ed8] text-white'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
@@ -434,7 +434,7 @@ export default function AdminOperations() {
           <section aria-label="Cupons promocionais" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <Card padding="md" className="lg:col-span-5">
               <h2 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <Plus className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                <Plus className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
                 Criar ou Atualizar Cupom
               </h2>
               <form onSubmit={handleSaveCoupon} className="space-y-4">
@@ -504,7 +504,7 @@ export default function AdminOperations() {
                           aria-pressed={active}
                           className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                             active
-                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              ? 'bg-[#1d4ed8] text-white border-[#1d4ed8]'
                               : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                           }`}
                         >
@@ -550,7 +550,7 @@ export default function AdminOperations() {
                 <LoadingState label="Carregando cupons..." />
               ) : coupons.length === 0 ? (
                 <EmptyState
-                  icon={<Tag className="w-6 h-6 text-indigo-600" />}
+                  icon={<Tag className="w-6 h-6 text-[#1d4ed8]" />}
                   title="Nenhum cupom criado"
                   description="Crie cupons ao lado para campanhas no WhatsApp, Instagram ou parceiros."
                 />

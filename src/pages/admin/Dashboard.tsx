@@ -286,7 +286,7 @@ export default function AdminDashboard() {
                   </h2>
                   <Link
                     to="/corrector"
-                    className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline rounded px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    className="text-xs font-semibold text-[#1d4ed8] hover:text-[#1e40af] hover:underline rounded px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                   >
                     Abrir fila de correção →
                   </Link>
@@ -328,7 +328,7 @@ export default function AdminDashboard() {
               <Card padding="md">
                 <div className="mb-5">
                   <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <BarChart3 className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                    <BarChart3 className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
                     Volume Operacional
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -381,7 +381,7 @@ export default function AdminDashboard() {
               <Card padding="md">
                 <div className="mb-5">
                   <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <Target className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                    <Target className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
                     Desempenho por Competência
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -438,7 +438,7 @@ export default function AdminDashboard() {
                 </h2>
                 <Link
                   to="/admin/users"
-                  className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline rounded px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  className="text-xs font-semibold text-[#1d4ed8] hover:text-[#1e40af] hover:underline rounded px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                 >
                   Gerenciar equipe
                 </Link>

@@ -85,7 +85,7 @@ export default function CorrectorHistory() {
               <Link
                 key={essay.id}
                 to={`/corrector/grade/${essay.id}`}
-                className="block group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="block group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 <Card interactive padding="sm" className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5 min-w-0 flex-1">
@@ -96,7 +96,7 @@ export default function CorrectorHistory() {
                       <CheckCircle2 className="w-5 h-5" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h2 className="text-sm sm:text-base font-semibold text-slate-900 truncate group-hover:text-indigo-700 transition-colors">
+                      <h2 className="text-sm sm:text-base font-semibold text-slate-900 truncate group-hover:text-[#1d4ed8] transition-colors">
                         {essay.themeTitle || 'Sem tema'}
                       </h2>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 mt-1">
@@ -117,7 +117,7 @@ export default function CorrectorHistory() {
                       Nota {essay.totalScore || 0}
                     </Badge>
                     <ChevronRight
-                      className="w-5 h-5 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all"
+                      className="w-5 h-5 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-all"
                       aria-hidden="true"
                     />
                   </div>

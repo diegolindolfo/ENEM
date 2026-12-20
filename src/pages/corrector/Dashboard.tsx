@@ -158,7 +158,7 @@ export default function CorrectorDashboard() {
         <section aria-labelledby="queue-heading" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="queue-heading" className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-              <ClipboardList className="w-5 h-5 text-indigo-600" aria-hidden="true" />
+              <ClipboardList className="w-5 h-5 text-[#1d4ed8]" aria-hidden="true" />
               Fila de Correção Humana
             </h2>
             <Badge tone="indigo" size="md" className="tabular-nums">
@@ -183,10 +183,10 @@ export default function CorrectorDashboard() {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setStatusFilter(opt.value)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                       active
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-slate-900'
+                        ? 'bg-[#1d4ed8] text-white'
+                        : 'bg-white text-slate-600 border border-slate-200 hover:border-blue-300 hover:text-slate-900'
                     }`}
                   >
                     {opt.label}
@@ -218,11 +218,11 @@ export default function CorrectorDashboard() {
                   <Link
                     key={essay.id}
                     to={`/corrector/grade/${essay.id}`}
-                    className="block group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    className="block group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                   >
                     <Card interactive padding="sm" className="flex items-center gap-4">
                       <div
-                        className="bg-indigo-50 text-indigo-600 w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                        className="bg-[#eff6ff] text-[#1d4ed8] w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
                         aria-hidden="true"
                       >
                         <FileText className="w-6 h-6" />
@@ -230,7 +230,7 @@ export default function CorrectorDashboard() {
 
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                          <h3 className="text-sm sm:text-base font-semibold text-slate-900 truncate group-hover:text-indigo-700 transition-colors">
+                          <h3 className="text-sm sm:text-base font-semibold text-slate-900 truncate group-hover:text-[#1d4ed8] transition-colors">
                             {essay.themeTitle || 'Redação sem tema'}
                           </h3>
                           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -254,7 +254,7 @@ export default function CorrectorDashboard() {
                       </div>
 
                       <ChevronRight
-                        className="w-5 h-5 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all shrink-0"
+                        className="w-5 h-5 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-all shrink-0"
                         aria-hidden="true"
                       />
                     </Card>

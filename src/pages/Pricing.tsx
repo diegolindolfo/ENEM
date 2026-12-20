@@ -256,7 +256,7 @@ export default function Pricing() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
       {/* Header */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200/90">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
@@ -274,7 +274,7 @@ export default function Pricing() {
               <>
                 <Link
                   to="/login?redirect=/planos"
-                  className="text-sm font-semibold text-slate-700 hover:text-indigo-600 transition-colors px-2.5 py-1.5"
+                  className="text-sm font-semibold text-slate-700 hover:text-[#1d4ed8] transition-colors rounded-lg px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                 >
                   Entrar
                 </Link>
@@ -296,8 +296,8 @@ export default function Pricing() {
           <Badge tone="indigo" size="md" icon={<Sparkles className="w-3.5 h-3.5" />}>
             Pix na hora · Cartão em até 12x · Sem fidelidade
           </Badge>
-          <h1 className="mt-4 text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-950">
-            Escolha como evoluir sua redação rumo aos <span className="text-indigo-600">900+</span>
+          <h1 className="font-serif mt-4 text-3xl sm:text-5xl font-semibold tracking-[-0.025em] text-slate-950">
+            Escolha como evoluir sua redação rumo aos <span className="text-[#1d4ed8]">900+</span>
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
             Combine treinos ilimitados no ritmo da sua semana com IA auditável na matriz INEP e
@@ -342,7 +342,7 @@ export default function Pricing() {
               className="flex flex-col sm:flex-row sm:items-center gap-3"
             >
               <div className="flex items-center gap-2 text-sm font-bold text-slate-800 shrink-0">
-                <Tag className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+                <Tag className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
                 <span>Tem um cupom de desconto?</span>
               </div>
               <div className="flex flex-1 gap-2">
@@ -390,7 +390,7 @@ export default function Pricing() {
             )}
 
             {!currentUser && cupomParam && !appliedCoupon && !couponError && (
-              <p className="mt-2.5 text-xs font-medium text-indigo-700">
+              <p className="mt-2.5 text-xs font-medium text-[#1d4ed8]">
                 Entre com sua conta Google para validar e aplicar o cupom{' '}
                 <strong>{cupomParam}</strong> no checkout.
               </p>
@@ -408,10 +408,10 @@ export default function Pricing() {
         <section aria-labelledby="ai-plans-heading" className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-1">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#1d4ed8] mb-1">
                 Treino Instantâneo
               </p>
-              <h2 id="ai-plans-heading" className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              <h2 id="ai-plans-heading" className="font-serif text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-slate-900">
                 Planos com Motor Auditável INEP
               </h2>
             </div>
@@ -469,7 +469,7 @@ export default function Pricing() {
                   key={sku}
                   padding="lg"
                   className={`flex flex-col justify-between ${
-                    item.highlighted ? 'border-indigo-500 ring-2 ring-indigo-100 shadow-md' : ''
+                    item.highlighted ? 'border-[#1d4ed8] ring-2 ring-blue-100 shadow-md' : ''
                   }`}
                 >
                   <div>
@@ -549,7 +549,7 @@ export default function Pricing() {
               </p>
               <h2
                 id="human-plans-heading"
-                className="text-2xl sm:text-3xl font-extrabold text-slate-900 flex items-center gap-2.5"
+                className="font-serif text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-slate-900 flex items-center gap-2.5"
               >
                 <GraduationCap className="w-7 h-7 text-emerald-600 shrink-0" aria-hidden="true" />
                 Pacotes com Professor de Língua Portuguesa
@@ -644,7 +644,7 @@ export default function Pricing() {
         {/* Trust strip */}
         <section className="rounded-2xl bg-white border border-slate-200/90 p-6 grid grid-cols-1 sm:grid-cols-3 gap-5 text-sm">
           <div className="flex items-start gap-3">
-            <QrCode className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <QrCode className="w-5 h-5 text-[#1d4ed8] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="font-bold text-slate-900">Pix instantâneo</p>
               <p className="text-slate-600 text-xs mt-0.5">
@@ -653,7 +653,7 @@ export default function Pricing() {
             </div>
           </div>
           <div className="flex items-start gap-3">
-            <CreditCard className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <CreditCard className="w-5 h-5 text-[#1d4ed8] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="font-bold text-slate-900">Cartão em até 12x</p>
               <p className="text-slate-600 text-xs mt-0.5">
@@ -674,7 +674,7 @@ export default function Pricing() {
 
         {/* FAQ */}
         <section aria-labelledby="faq-heading" className="max-w-3xl mx-auto space-y-4">
-          <h2 id="faq-heading" className="text-2xl font-extrabold text-slate-900 text-center mb-6">
+          <h2 id="faq-heading" className="font-serif text-2xl font-semibold tracking-[-0.025em] text-slate-900 text-center mb-6">
             Dúvidas frequentes sobre planos e pagamento
           </h2>
           <div className="space-y-3">

@@ -317,10 +317,10 @@ export default function AdminThemes() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setAxisFilter(ax)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                     active
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-slate-900'
+                      ? 'bg-[#1d4ed8] text-white'
+                      : 'bg-white text-slate-600 border border-slate-200 hover:border-blue-300 hover:text-slate-900'
                   }`}
                 >
                   {ax}
@@ -400,7 +400,7 @@ export default function AdminThemes() {
                         <td className="px-4 sm:px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div
-                              className="bg-indigo-50 text-indigo-600 w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                              className="bg-[#eff6ff] text-[#1d4ed8] w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                               aria-hidden="true"
                             >
                               <BookOpen className="w-4 h-4" />
@@ -427,7 +427,7 @@ export default function AdminThemes() {
                             type="button"
                             onClick={() => toggleActive(theme)}
                             aria-label={`Alternar status de ${theme.title}`}
-                            className="cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                            className="cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                           >
                             <Badge tone={theme.active ? 'emerald' : 'slate'} dot>
                               {theme.active ? 'Ativo' : 'Inativo'}
@@ -440,7 +440,7 @@ export default function AdminThemes() {
                               type="button"
                               aria-label={`Editar tema ${theme.title}`}
                               onClick={() => openModal(theme)}
-                              className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                              className="p-2 text-slate-500 hover:text-[#1d4ed8] hover:bg-[#eff6ff] rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                             >
                               <Edit2 className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -477,7 +477,7 @@ export default function AdminThemes() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 mb-6">
-              <h2 id={modalTitleId} className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              <h2 id={modalTitleId} className="font-serif text-xl sm:text-2xl font-semibold tracking-[-0.025em] text-slate-900">
                 {editingId ? 'Editar Tema' : 'Novo Tema'}
               </h2>
               <button
@@ -485,7 +485,7 @@ export default function AdminThemes() {
                 onClick={closeModal}
                 disabled={saving}
                 aria-label="Fechar modal"
-                className="p-2 -mr-2 -mt-1 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="p-2 -mr-2 -mt-1 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -603,11 +603,11 @@ export default function AdminThemes() {
                     role="switch"
                     aria-checked={formData.active}
                     onClick={() => setFormData({ ...formData, active: !formData.active })}
-                    className="inline-flex items-center gap-3 cursor-pointer rounded-xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    className="inline-flex items-center gap-3 cursor-pointer rounded-xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                   >
                     <span
                       className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors ${
-                        formData.active ? 'bg-indigo-600' : 'bg-slate-300'
+                        formData.active ? 'bg-[#1d4ed8]' : 'bg-slate-300'
                       }`}
                     >
                       <span

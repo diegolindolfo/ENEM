@@ -99,7 +99,7 @@ export default function Privacy() {
         </ul>
         <p>
           Você pode exercer esses direitos diretamente em{' '}
-          <Link to="/profile#suporte" className="text-indigo-600 font-semibold hover:underline">
+          <Link to="/profile#suporte" className="text-[#1d4ed8] hover:text-[#1e40af] font-semibold hover:underline">
             Meu Perfil → Privacidade (LGPD) e Suporte
           </Link>
           .
@@ -118,7 +118,7 @@ export default function Privacy() {
         <h2>8. Contato do Encarregado / Suporte</h2>
         <p>
           Para dúvidas sobre privacidade ou pedidos formais via LGPD, utilize o formulário em{' '}
-          <Link to="/profile#suporte" className="text-indigo-600 font-semibold hover:underline">
+          <Link to="/profile#suporte" className="text-[#1d4ed8] hover:text-[#1e40af] font-semibold hover:underline">
             Meu Perfil → Suporte
           </Link>
           {SUPPORT_EMAIL && (
@@ -127,7 +127,7 @@ export default function Privacy() {
               ou envie e-mail para{' '}
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}
-                className="text-indigo-600 font-semibold hover:underline"
+                className="text-[#1d4ed8] hover:text-[#1e40af] font-semibold hover:underline"
               >
                 {SUPPORT_EMAIL}
               </a>
@@ -141,7 +141,7 @@ export default function Privacy() {
                 href={SUPPORT_WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-indigo-600 font-semibold hover:underline"
+                className="text-[#1d4ed8] hover:text-[#1e40af] font-semibold hover:underline"
               >
                 WhatsApp comercial
               </a>

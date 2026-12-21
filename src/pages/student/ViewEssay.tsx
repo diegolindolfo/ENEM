@@ -223,14 +223,11 @@ export default function ViewEssay() {
         }
 
         if (essayData.status === 'graded') {
-          const directCorr = await getDoc(doc(db, 'corrections', id));
-          if (directCorr.exists()) {
-            setCorrection({ id: directCorr.id, ...(directCorr.data() as Omit<Correction, 'id'>) });
-          } else if (essayData.scores) {
+          if (essayData.gradedBy === 'ai' && essayData.scores) {
             setCorrection({
               essayId: essayData.id,
               correctorName: essayData.correctorName || 'Equipe Enem AI',
-              gradedBy: essayData.gradedBy || 'ai',
+              gradedBy: 'ai',
               scores: essayData.scores,
               totalScore: essayData.totalScore ?? 0,
               feedback: essayData.feedback || '',
@@ -238,21 +235,47 @@ export default function ViewEssay() {
               gradingResult: essayData.gradingResult || essayData.aiAnalysis?.gradingResult,
             });
           } else {
+            let foundDirect = false;
             try {
-              const q = query(
-                collection(db, 'corrections'),
-                where('essayId', '==', id),
-                where('studentId', '==', userProfile.uid)
-              );
-              const corrSnap = await getDocs(q);
-              if (!corrSnap.empty) {
-                setCorrection({
-                  id: corrSnap.docs[0].id,
-                  ...(corrSnap.docs[0].data() as Omit<Correction, 'id'>),
-                });
+              const directCorr = await getDoc(doc(db, 'corrections', id));
+              if (directCorr.exists()) {
+                setCorrection({ id: directCorr.id, ...(directCorr.data() as Omit<Correction, 'id'>) });
+                foundDirect = true;
               }
             } catch {
-              // Fallback silencioso
+              // Fallback silencioso para dados embutidos na redação ou query
+            }
+
+            if (!foundDirect) {
+              if (essayData.scores) {
+                setCorrection({
+                  essayId: essayData.id,
+                  correctorName: essayData.correctorName || 'Equipe Enem AI',
+                  gradedBy: essayData.gradedBy || 'ai',
+                  scores: essayData.scores,
+                  totalScore: essayData.totalScore ?? 0,
+                  feedback: essayData.feedback || '',
+                  annotations: essayData.annotations || [],
+                  gradingResult: essayData.gradingResult || essayData.aiAnalysis?.gradingResult,
+                });
+              } else {
+                try {
+                  const q = query(
+                    collection(db, 'corrections'),
+                    where('essayId', '==', id),
+                    where('studentId', '==', userProfile.uid)
+                  );
+                  const corrSnap = await getDocs(q);
+                  if (!corrSnap.empty) {
+                    setCorrection({
+                      id: corrSnap.docs[0].id,
+                      ...(corrSnap.docs[0].data() as Omit<Correction, 'id'>),
+                    });
+                  }
+                } catch {
+                  // Fallback silencioso
+                }
+              }
             }
           }
         }

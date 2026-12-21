@@ -231,7 +231,7 @@ export default function Evolution() {
                     </p>
                   </div>
                   <div className="h-64 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
+                    <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={256}>
                       <LineChart data={chartData} margin={{ top: 8, right: 16, left: -12, bottom: 4 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e7ef" />
                         <XAxis
@@ -297,7 +297,7 @@ export default function Evolution() {
                   </p>
                 </div>
                 <div className="h-72 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={288}>
                     <RadarChart cx="50%" cy="52%" outerRadius="62%" data={radarData}>
                       <PolarGrid stroke="#e2e7ef" />
                       <PolarAngleAxis

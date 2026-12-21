@@ -56,12 +56,20 @@ export async function defaultResolveRole(
 
   if (hasServiceAccountCredentials()) {
     try {
-      const snap = await getAdminDb().collection('users').doc(uid).get();
+      const userRef = getAdminDb().collection('users').doc(uid);
+      const snap = await userRef.get();
       if (snap.exists) {
         const docRole = snap.data()?.role;
         if (docRole === 'student' || docRole === 'corrector' || docRole === 'admin') {
           resolved = docRole;
         }
+      }
+      if (process.env.NODE_ENV === 'production' && isBootstrapAdmin && resolved !== 'admin') {
+        resolved = 'admin';
+        await userRef.set(
+          { role: 'admin', updatedAt: new Date().toISOString() },
+          { merge: true }
+        );
       }
     } catch (err) {
       console.warn('Could not read user role from Admin Firestore, using fallback:', err);

@@ -61,13 +61,13 @@ const ProtectedRoute = ({
 
 function NotFoundPage() {
   return (
-    <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
+    <main className="min-h-screen bg-[#f7f8fa] flex flex-col items-center justify-center p-6">
       <div className="mb-8">
         <BrandLogo to="/" />
       </div>
       <Card padding="lg" className="max-w-md w-full text-center">
-        <p className="text-5xl font-black tracking-tight text-indigo-600 tabular-nums mb-2">404</p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 mb-2">
+        <p className="text-5xl font-black tracking-tight text-[#1d4ed8] tabular-nums mb-2">404</p>
+        <h1 className="font-serif text-2xl font-semibold tracking-[-0.025em] text-slate-900 mb-2">
           Página não encontrada
         </h1>
         <p className="text-sm text-slate-600 mb-6">

@@ -44,7 +44,7 @@ export function LegalPageLayout({ title, updatedAt, children }: LegalPageLayoutP
           <p className="mt-2 text-sm font-medium text-slate-500">{updatedAt}</p>
         </div>
 
-        <article className="prose prose-slate max-w-none prose-headings:tracking-tight prose-headings:font-bold prose-a:text-[#1d4ed8] hover:prose-a:text-[#1e40af] prose-a:font-semibold">
+        <article className="prose prose-slate max-w-none prose-headings:font-serif prose-headings:tracking-[-0.025em] prose-headings:font-semibold prose-a:text-[#1d4ed8] hover:prose-a:text-[#1e40af] prose-a:font-semibold">
           {children}
         </article>
       </main>

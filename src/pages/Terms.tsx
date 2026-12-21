@@ -51,7 +51,7 @@ export default function Terms() {
           </li>
           <li>
             <strong>Créditos de Professor Humano:</strong> créditos avulsos ou em pacote (1, 5 ou
-            12 redações) <strong>não expiram</strong> enquanto sua conta estiver ativa. A devolutiva
+            12 redações) têm <strong>validade de 12 meses</strong> a partir da data da compra. A devolutiva
             comentada pelo professor tem prazo de até <strong>48 horas úteis</strong> após o envio.
           </li>
         </ul>

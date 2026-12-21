@@ -347,6 +347,8 @@ export default function Pricing() {
               </div>
               <div className="flex flex-1 gap-2">
                 <input
+                  id="promo-coupon-code"
+                  name="couponCode"
                   type="text"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
@@ -424,9 +426,11 @@ export default function Pricing() {
             {/* Free Tier */}
             <Card padding="lg" className="flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="mb-2 flex flex-col items-start gap-2">
+                  <div className="min-h-[22px] flex items-center">
+                    <Badge tone="slate">Para testar</Badge>
+                  </div>
                   <h3 className="text-lg font-bold text-slate-900">Plano Gratuito</h3>
-                  <Badge tone="slate">Para testar</Badge>
                 </div>
                 <p className="text-sm text-slate-600 leading-relaxed mb-5">
                   Experimente o espelho oficial por competências sem cadastrar cartão.
@@ -473,15 +477,17 @@ export default function Pricing() {
                   }`}
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="mb-2 flex flex-col items-start gap-2">
+                      <div className="min-h-[22px] flex items-center">
+                        {hasDiscount && appliedCoupon ? (
+                          <Badge tone="emerald">
+                            -{appliedCoupon.percentOff}% ({appliedCoupon.code})
+                          </Badge>
+                        ) : (
+                          item.badge && <Badge tone="indigo">{item.badge}</Badge>
+                        )}
+                      </div>
                       <h3 className="text-lg font-bold text-slate-900">{item.name}</h3>
-                      {hasDiscount && appliedCoupon ? (
-                        <Badge tone="emerald">
-                          -{appliedCoupon.percentOff}% ({appliedCoupon.code})
-                        </Badge>
-                      ) : (
-                        item.badge && <Badge tone="indigo">{item.badge}</Badge>
-                      )}
                     </div>
                     <p className="text-sm text-slate-600 leading-relaxed mb-5">
                       {item.shortDescription}
@@ -574,15 +580,17 @@ export default function Pricing() {
                   }`}
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="mb-2 flex flex-col items-start gap-2">
+                      <div className="min-h-[22px] flex items-center">
+                        {hasDiscount && appliedCoupon ? (
+                          <Badge tone="emerald">
+                            -{appliedCoupon.percentOff}% ({appliedCoupon.code})
+                          </Badge>
+                        ) : (
+                          item.badge && <Badge tone="emerald">{item.badge}</Badge>
+                        )}
+                      </div>
                       <h3 className="text-lg font-bold text-slate-900">{item.name}</h3>
-                      {hasDiscount && appliedCoupon ? (
-                        <Badge tone="emerald">
-                          -{appliedCoupon.percentOff}% ({appliedCoupon.code})
-                        </Badge>
-                      ) : (
-                        item.badge && <Badge tone="emerald">{item.badge}</Badge>
-                      )}
                     </div>
                     <p className="text-sm text-slate-600 leading-relaxed mb-5">
                       {item.shortDescription}

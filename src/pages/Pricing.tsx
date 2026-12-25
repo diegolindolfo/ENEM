@@ -53,6 +53,9 @@ export default function Pricing() {
   const [couponInput, setCouponInput] = useState(() =>
     (searchParams.get('cupom') || '').trim().toUpperCase()
   );
+  const [showCouponBox, setShowCouponBox] = useState(() =>
+    Boolean((searchParams.get('cupom') || '').trim())
+  );
   const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState<ValidateCouponResponse['coupon'] | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
@@ -311,8 +314,8 @@ export default function Pricing() {
             Escolha como evoluir sua redação rumo aos <span className="text-[#1d4ed8]">900+</span>
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-            Escreva no Editor Inteligente (LanguageTool 1-clique + checklist automático C1–C5) e
-            valide suas versões finais com áudio de até 90s do {PROFESSOR_PROFILE.name}.
+            Treine toda semana com correção rápida na hora e receba áudio de até 90s do{' '}
+            {PROFESSOR_PROFILE.name} explicando exatamente o que melhorar nas suas redações.
           </p>
 
           {currentUser && (
@@ -345,76 +348,26 @@ export default function Pricing() {
           </Alert>
         )}
 
-        {/* Coupon Box */}
-        <section aria-label="Cupom de desconto">
-          <Card padding="md" className="max-w-2xl mx-auto">
-            <form
-              onSubmit={handleApplyCoupon}
-              className="flex flex-col sm:flex-row sm:items-center gap-3"
-            >
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-800 shrink-0">
-                <Tag className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
-                <span>Tem um cupom de desconto?</span>
-              </div>
-              <div className="flex flex-1 gap-2">
-                <input
-                  id="promo-coupon-code"
-                  name="couponCode"
-                  type="text"
-                  value={couponInput}
-                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                  placeholder="Ex: ENEM20"
-                  aria-label="Código do cupom promocional"
-                  disabled={validatingCoupon || Boolean(appliedCoupon)}
-                  maxLength={24}
-                  className={`${inputClassName} flex-1 uppercase`}
-                />
-                {appliedCoupon ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={handleRemoveCoupon}
-                    iconLeft={<X className="w-4 h-4" />}
-                  >
-                    Remover
-                  </Button>
-                ) : (
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    loading={validatingCoupon}
-                    disabled={!couponInput.trim()}
-                  >
-                    Aplicar
-                  </Button>
-                )}
-              </div>
-            </form>
-
-            {appliedCoupon && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-                <span>
-                  Cupom <strong>{appliedCoupon.code}</strong> ativo: -{appliedCoupon.percentOff}% de
-                  desconto
-                  {appliedCoupon.description ? ` · ${appliedCoupon.description}` : ''}.
-                </span>
-              </div>
-            )}
-
-            {!currentUser && cupomParam && !appliedCoupon && !couponError && (
-              <p className="mt-2.5 text-xs font-medium text-[#1d4ed8]">
-                Entre com sua conta Google para validar e aplicar o cupom{' '}
-                <strong>{cupomParam}</strong> no checkout.
-              </p>
-            )}
-
-            {couponError && (
-              <p className="mt-2.5 text-xs font-semibold text-rose-700" role="alert">
-                {couponError}
-              </p>
-            )}
-          </Card>
+        {/* Quick decision helper */}
+        <section aria-label="Como escolher seu plano" className="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-4xl mx-auto text-sm">
+          <div className="rounded-xl bg-white border border-blue-200/90 px-4 py-3">
+            <p className="font-semibold text-[#1d4ed8]">Quer subir de nota mais rápido?</p>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Vá de <strong>Combo Híbrido (R$ 54,90)</strong> — IA para treinar + 3 revisões com áudio do professor.
+            </p>
+          </div>
+          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-3">
+            <p className="font-semibold text-slate-900">Quer treinar muito gastando pouco?</p>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Vá de <strong>Passe IA (R$ 24,90)</strong> — 30 correções completas por 30 dias.
+            </p>
+          </div>
+          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-3">
+            <p className="font-semibold text-emerald-800">Quer só o olhar do professor?</p>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Escolha um <strong>Pacote Humano</strong> — créditos que valem por 12 meses.
+            </p>
+          </div>
         </section>
 
         {/* Spotlight: Hybrid Combo */}
@@ -455,9 +408,9 @@ export default function Pricing() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700 bg-[#f7f8fa] border border-slate-200/80 rounded-xl px-3.5 py-2.5">
-                  <span className="text-[#1d4ed8]">1. Rascunho na IA auditável</span>
+                  <span className="text-[#1d4ed8]">1. Treine rascunhos com IA na hora</span>
                   <ArrowRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                  <span className="text-emerald-700">2. Versão final com o {PROFESSOR_PROFILE.shortName} + áudio 90s</span>
+                  <span className="text-emerald-700">2. Valide a versão final com o {PROFESSOR_PROFILE.shortName} + áudio 90s</span>
                 </div>
 
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-slate-700">
@@ -518,22 +471,105 @@ export default function Pricing() {
           </Card>
         </section>
 
+        {/* Discreet expandable Coupon Box below main recommendation */}
+        <section aria-label="Cupom de desconto" className="text-center">
+          {!showCouponBox && !appliedCoupon ? (
+            <button
+              type="button"
+              onClick={() => setShowCouponBox(true)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#1d4ed8] transition-colors cursor-pointer"
+            >
+              <Tag className="w-3.5 h-3.5" aria-hidden="true" />
+              Tem um cupom de desconto? Aplicar aqui
+            </button>
+          ) : (
+            <Card padding="md" className="max-w-2xl mx-auto text-left">
+              <form
+                onSubmit={handleApplyCoupon}
+                className="flex flex-col sm:flex-row sm:items-center gap-3"
+              >
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-800 shrink-0">
+                  <Tag className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
+                  <span>Cupom de desconto</span>
+                </div>
+                <div className="flex flex-1 gap-2">
+                  <input
+                    id="promo-coupon-code"
+                    name="couponCode"
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="Ex: ENEM20"
+                    aria-label="Código do cupom promocional"
+                    disabled={validatingCoupon || Boolean(appliedCoupon)}
+                    maxLength={24}
+                    className={`${inputClassName} flex-1 uppercase`}
+                  />
+                  {appliedCoupon ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={handleRemoveCoupon}
+                      iconLeft={<X className="w-4 h-4" />}
+                    >
+                      Remover
+                    </Button>
+                  ) : (
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      loading={validatingCoupon}
+                      disabled={!couponInput.trim()}
+                    >
+                      Aplicar
+                    </Button>
+                  )}
+                </div>
+              </form>
+
+              {appliedCoupon && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                  <span>
+                    Cupom <strong>{appliedCoupon.code}</strong> ativo: -{appliedCoupon.percentOff}% de
+                    desconto
+                    {appliedCoupon.description ? ` · ${appliedCoupon.description}` : ''}.
+                  </span>
+                </div>
+              )}
+
+              {!currentUser && cupomParam && !appliedCoupon && !couponError && (
+                <p className="mt-2.5 text-xs font-medium text-[#1d4ed8]">
+                  Entre com sua conta Google para validar e aplicar o cupom{' '}
+                  <strong>{cupomParam}</strong> no checkout.
+                </p>
+              )}
+
+              {couponError && (
+                <p className="mt-2.5 text-xs font-semibold text-rose-700" role="alert">
+                  {couponError}
+                </p>
+              )}
+            </Card>
+          )}
+        </section>
+
         {/* Section 2: AI Plans */}
         <section aria-labelledby="ai-plans-heading" className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] mb-1">
-                Somente IA Auditável
+                Somente correção com IA
               </p>
               <h2
                 id="ai-plans-heading"
                 className="font-serif text-2xl sm:text-3xl font-semibold text-slate-950"
               >
-                Planos com Motor Auditável INEP
+                Planos para treinar toda semana com IA
               </h2>
             </div>
             <p className="text-sm text-slate-600">
-              Resultado imediato com Selo Anti-Repertório de Bolso e Tutor IA.
+              Nota imediata nas 5 competências, alerta contra clichês e Tutor IA 24h.
             </p>
           </div>
 
@@ -560,7 +596,7 @@ export default function Pricing() {
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Auditoria Anti-Repertório de Bolso e guia C1–C5</span>
+                    <span>Alerta contra citações clichê e guia das 5 competências</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />

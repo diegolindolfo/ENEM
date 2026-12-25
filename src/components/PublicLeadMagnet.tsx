@@ -110,11 +110,11 @@ export function PublicLeadMagnet() {
             id="diagnostico-heading"
             className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-slate-950"
           >
-            Veja na prática como protegemos sua nota na C2 e na C5.
+            Teste um parágrafo agora e veja o que pode tirar pontos da sua nota.
           </h2>
           <p className="mt-2.5 text-[15px] sm:text-base text-slate-600 leading-relaxed">
-            Teste um parágrafo no termômetro Anti-Repertório de Bolso ou clique nos comentários de
-            uma amostra corrigida no formato real do {PROFESSOR_PROFILE.shortName}.
+            Descubra na hora se sua citação parece clichê ("repertório de bolso") ou clique numa
+            redação comentada pelo {PROFESSOR_PROFILE.shortName}.
           </p>
         </div>
 
@@ -138,7 +138,7 @@ export function PublicLeadMagnet() {
             }`}
           >
             <Search className="w-4 h-4" aria-hidden="true" />
-            Termômetro Anti-Repertório de Bolso
+            Testar se minha citação é clichê
           </button>
           <button
             type="button"
@@ -194,8 +194,7 @@ export function PublicLeadMagnet() {
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-slate-500">
-                  Análise local instantânea baseada nas travas da Cartilha INEP 2025/2026 (zero envio
-                  para terceiros).
+                  Resultado na hora · sem precisar criar conta.
                 </p>
                 <Button
                   type="button"
@@ -250,12 +249,12 @@ export function PublicLeadMagnet() {
                   </div>
                   <div className="rounded-xl bg-[#f7f8fa] border border-slate-200/80 p-3.5">
                     <p className="text-xs font-semibold text-slate-500 mb-1">
-                      Conectivos reconhecidos (C4)
+                      Conectivos encontrados (C4)
                     </p>
                     <p className="font-semibold text-slate-900">
                       {diagnostic.connectivesFound.length > 0
                         ? diagnostic.connectivesFound.join(', ')
-                        : 'Nenhum operador típico detectado'}
+                        : 'Nenhum conectivo detectado ainda'}
                     </p>
                   </div>
                   <div className="rounded-xl bg-[#f7f8fa] border border-slate-200/80 p-3.5">
@@ -310,15 +309,22 @@ export function PublicLeadMagnet() {
 
                 <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <p className="text-xs text-slate-600 leading-relaxed max-w-xl">
-                    Pré-diagnóstico instantâneo baseado em regras determinísticas. Para nota oficial
-                    C1–C5 completa ou revisão com áudio do {PROFESSOR_PROFILE.shortName}, crie sua
-                    conta grátis com 2 créditos IA.
+                    Quer receber sua nota completa nas 5 competências e continuar a partir deste
+                    trecho? Crie sua conta grátis com Google e ganhe 2 correções IA.
                   </p>
                   <Link
-                    to="/login"
+                    to="/login?redirect=/student/new-essay"
+                    onClick={() => {
+                      if (!analyzedText) return;
+                      try {
+                        localStorage.setItem('enem_lead_draft', analyzedText);
+                      } catch {
+                        // Ignore storage errors
+                      }
+                    }}
                     className={buttonStyles({ variant: 'primary', size: 'md' })}
                   >
-                    Fazer auditoria completa C1–C5 grátis
+                    Corrigir minha redação inteira grátis
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
                 </div>

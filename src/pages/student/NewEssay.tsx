@@ -31,9 +31,7 @@ import {
   Send,
   Camera,
   RefreshCw,
-  CheckSquare,
   Clock,
-  Play,
   CheckCircle2,
   BookOpen,
   Sparkles,
@@ -96,25 +94,25 @@ export default function NewEssay() {
     mimeType: string;
     name: string;
   } | null>(null);
-  const [showMotivatorsDrawer, setShowMotivatorsDrawer] = useState(false);
+  const [showMotivatorsDrawer, setShowMotivatorsDrawer] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
+  const [pendingLeadDraft, setPendingLeadDraft] = useState<string>(() => {
+    try {
+      return (localStorage.getItem('enem_lead_draft') || '').trim();
+    } catch {
+      return '';
+    }
+  });
 
-  const [step, setStep] = useState<'select' | 'prep' | 'write' | 'success'>(
-    initialThemeId ? 'prep' : 'select'
+  const [step, setStep] = useState<'select' | 'write' | 'success'>(
+    initialThemeId ? 'write' : 'select'
   );
   const [activeTab, setActiveTab] = useState<'new' | 'old'>('new');
   const [originalEssay, setOriginalEssay] = useState<Essay | null>(null);
   const [originalCorrection, setOriginalCorrection] = useState<Partial<Correction> | null>(null);
 
-  const [manualChecklist, setManualChecklist] = useState({
-    theme: false,
-    thesis: false,
-    arguments: false,
-    proposal: false,
-  });
-
   const [timeElapsed, setTimeElapsed] = useState(0);
-  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [isTimerRunning, setIsTimerRunning] = useState(Boolean(initialThemeId));
 
   const [wordCount, setWordCount] = useState(0);
   const [paragraphCount, setParagraphCount] = useState(0);
@@ -678,12 +676,12 @@ export default function NewEssay() {
           >
             <CheckCircle2 className="w-8 h-8" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 mb-2">
-            Redação Enviada!
+          <h1 className="font-serif text-2xl font-semibold tracking-tight text-slate-900 mb-2">
+            Redação enviada para o professor!
           </h1>
           <p className="text-sm text-slate-600 mb-7 leading-relaxed">
-            Sua redação entrou na fila de correção humana. Você será notificado assim que a nota
-            sair.
+            Seu texto já está na fila de correção humana. Assim que o parecer e o áudio ficarem
+            prontos, avisamos por e-mail.
           </p>
           <div className="space-y-3">
             <Link
@@ -714,26 +712,21 @@ export default function NewEssay() {
         title={
           step === 'select'
             ? 'Escolher tema'
-            : step === 'prep'
-            ? 'Preparação'
             : activeTheme?.title || 'Escrevendo redação'
         }
         subtitle={
           step === 'select'
-            ? 'Etapa 1 de 3 · Selecione a proposta temática'
-            : step === 'prep'
-            ? 'Etapa 2 de 3 · Leia os motivadores e revise seu projeto de texto'
-            : 'Etapa 3 de 3 · Redação dissertativo-argumentativa'
+            ? 'Passo 1 de 2 · Escolha um tema para abrir o editor na hora'
+            : 'Passo 2 de 2 · Escreva na folha ou envie uma foto do rascunho'
         }
         onBack={() => {
-          if (step === 'write') setStep('prep');
-          else if (step === 'prep' && !initialThemeId) setStep('select');
+          if (step === 'write' && !initialThemeId) setStep('select');
           else navigate('/student');
         }}
         actions={
           step === 'write' ? (
             <div className="flex flex-wrap items-center gap-2">
-              {activeTheme?.motivatingTexts && (
+              {activeTheme && (
                 <Button
                   variant={showMotivatorsDrawer ? 'subtle' : 'secondary'}
                   size="sm"
@@ -747,7 +740,7 @@ export default function NewEssay() {
                     />
                   }
                 >
-                  Motivadores
+                  {showMotivatorsDrawer ? 'Ocultar proposta' : 'Proposta e motivadores'}
                 </Button>
               )}
               <Button
@@ -756,7 +749,7 @@ export default function NewEssay() {
                 onClick={() => setShowInspector((v) => !v)}
                 iconLeft={<PanelRightOpen className="w-3.5 h-3.5" />}
               >
-                Análise IA
+                Assistente
                 {inspectorAlertsCount > 0 && (
                   <span className="ml-1 inline-flex items-center justify-center rounded-full bg-amber-100 text-amber-800 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums">
                     {inspectorAlertsCount}
@@ -778,8 +771,7 @@ export default function NewEssay() {
             >
               {[
                 { key: 'select', label: '1. Tema' },
-                { key: 'prep', label: '2. Preparação' },
-                { key: 'write', label: '3. Redação' },
+                { key: 'write', label: '2. Escrever' },
               ].map((item, idx, arr) => {
                 const current = step === item.key;
                 return (
@@ -798,15 +790,37 @@ export default function NewEssay() {
         }
       />
 
-      {/* Collapsible Motivators Drawer during writing */}
+      {/* Collapsible Proposal & Motivators Drawer during writing */}
       {step === 'write' && showMotivatorsDrawer && activeTheme && (
         <div className="bg-[#f1f4f9] border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-4">
-          <div className="max-w-7xl mx-auto">
-            <p className="text-[13px] font-semibold text-[#1d4ed8] mb-2">
-              Textos motivadores · {activeTheme.title}
-            </p>
-            <div className="text-[15px] text-slate-800 whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto bg-white p-4 rounded-xl border border-slate-200/80">
-              {activeTheme.motivatingTexts}
+          <div className="max-w-7xl mx-auto space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[13px] font-semibold text-[#1d4ed8]">
+                Proposta e textos motivadores · {activeTheme.title}
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowMotivatorsDrawer(false)}
+                className="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+              >
+                Recolher para focar na escrita ↑
+              </button>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-slate-200/80 space-y-3 max-h-60 overflow-y-auto">
+              {activeTheme.prompt && (
+                <p className="text-[14px] font-medium text-slate-900 leading-relaxed bg-[#eff6ff]/70 border border-blue-200/60 rounded-lg p-3">
+                  {activeTheme.prompt}
+                </p>
+              )}
+              {activeTheme.motivatingTexts ? (
+                <div className="text-[14px] text-slate-700 whitespace-pre-wrap leading-relaxed">
+                  {activeTheme.motivatingTexts}
+                </div>
+              ) : (
+                <p className="text-[13px] text-slate-500 italic">
+                  Use a proposta acima como guia para construir sua tese e seus argumentos.
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -843,7 +857,8 @@ export default function NewEssay() {
                     Qual tema você quer treinar hoje?
                   </h2>
                   <p className="text-[14px] text-slate-600">
-                    Escolha uma proposta ativa com textos motivadores e detecção automática de cópia.
+                    Escolha uma proposta com textos motivadores — o editor abre direto para você
+                    começar.
                   </p>
                 </div>
 
@@ -949,19 +964,23 @@ export default function NewEssay() {
                   size="lg"
                   fullWidth
                   disabled={!selectedTheme || themesLoading}
-                  onClick={() => setStep('prep')}
+                  onClick={() => {
+                    setStep('write');
+                    setIsTimerRunning(true);
+                    setShowMotivatorsDrawer(true);
+                  }}
                 >
-                  Avançar para preparação
+                  Abrir editor e começar a escrever
                 </Button>
               </Card>
             </div>
           );
         })()}
 
-        {/* STEP 2: PREPARATION */}
-        {step === 'prep' && themesLoading && <LoadingState label="Carregando tema selecionado..." />}
+        {/* STEP 2: WRITING */}
+        {step === 'write' && themesLoading && <LoadingState label="Carregando tema selecionado..." />}
 
-        {step === 'prep' && !themesLoading && !activeTheme && (
+        {step === 'write' && !themesLoading && !activeTheme && (
           <div className="max-w-md mx-auto w-full py-8">
             <EmptyState
               icon={<BookOpen className="w-6 h-6" />}
@@ -982,142 +1001,63 @@ export default function NewEssay() {
           </div>
         )}
 
-        {step === 'prep' && activeTheme && (
-          <div className="max-w-4xl mx-auto w-full space-y-6">
+        {step === 'write' && !themesLoading && activeTheme && (
+          <div className="flex-1 space-y-4">
             {rewriteOf && (
               <Alert variant="info" title="Modo reescrita de redação">
                 Aplique o feedback recebido na versão anterior para elevar sua nota.
               </Alert>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-              <div className="space-y-6">
-                <Card padding="md" className="space-y-4">
-                  <h2 className="text-lg font-semibold text-slate-900 leading-snug">
-                    {activeTheme.title}
-                  </h2>
-                  <div className="bg-[#eff6ff] rounded-xl p-4 border border-blue-200/80">
-                    <p className="text-[13px] font-semibold text-[#1d4ed8] mb-1.5">
-                      Proposta temática
-                    </p>
-                    <p className="text-[15px] text-slate-900 leading-relaxed whitespace-pre-wrap">
-                      {activeTheme.prompt}
-                    </p>
-                  </div>
-                </Card>
-
-                <Card padding="md">
-                  <h3 className="text-base font-semibold text-slate-900 mb-3 flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
-                    Textos motivadores
-                  </h3>
-                  {activeTheme.motivatingTexts ? (
-                    <div className="text-[15px] text-slate-700 whitespace-pre-wrap leading-relaxed max-h-72 overflow-y-auto pr-2">
-                      {activeTheme.motivatingTexts}
-                    </div>
-                  ) : (
-                    <p className="text-[14px] text-slate-500 italic">
-                      Este tema não possui textos motivadores extras cadastrados. Use a proposta
-                      acima para construir seu projeto de texto.
-                    </p>
-                  )}
-                </Card>
-              </div>
-
-              <Card padding="md" className="flex flex-col space-y-5">
-                <div>
-                  <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                    <CheckSquare className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
-                    Checklist de planejamento
-                  </h3>
-                  <p className="text-[14px] text-slate-600 mt-1">
-                    Antes de começar a escrever, confirme os pontos essenciais para evitar
-                    tangenciamento.
+            {pendingLeadDraft && !text.trim() && (
+              <div className="rounded-2xl bg-[#eff6ff] border border-blue-200/90 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900">
+                    Quer continuar o trecho que você testou na página inicial?
+                  </p>
+                  <p className="text-xs text-slate-600 line-clamp-1 mt-0.5 italic">
+                    “{pendingLeadDraft}”
                   </p>
                 </div>
-
-                <div className="space-y-2.5">
-                  {[
-                    {
-                      key: 'theme' as const,
-                      title: 'Compreensão do tema',
-                      desc: 'Li o recorte temático completo e os motivadores.',
-                    },
-                    {
-                      key: 'thesis' as const,
-                      title: 'Tese clara',
-                      desc: 'Defini meu posicionamento principal e dois eixos causais.',
-                    },
-                    {
-                      key: 'arguments' as const,
-                      title: 'Argumentos e repertório',
-                      desc: 'Planejei os dois desenvolvimentos com repertório legitimado.',
-                    },
-                    {
-                      key: 'proposal' as const,
-                      title: 'Proposta de intervenção',
-                      desc: 'Defini agente, ação, meio/modo, efeito e detalhamento.',
-                    },
-                  ].map((item) => {
-                    const checked = manualChecklist[item.key];
-                    return (
-                      <label
-                        key={item.key}
-                        className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${
-                          checked
-                            ? 'bg-[#eff6ff]/70 border-blue-200'
-                            : 'bg-slate-50/60 border-slate-200/80 hover:border-slate-300'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(e) =>
-                            setManualChecklist((prev) => ({ ...prev, [item.key]: e.target.checked }))
-                          }
-                          className="sr-only peer"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#1d4ed8] ${
-                            checked
-                              ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
-                              : 'bg-white border-slate-300 text-transparent'
-                          }`}
-                        >
-                          <Check className="w-3.5 h-3.5" strokeWidth={3} />
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block text-[14px] font-semibold text-slate-900">
-                            {item.title}
-                          </span>
-                          <span className="block text-[13px] text-slate-600 mt-0.5">{item.desc}</span>
-                        </span>
-                      </label>
-                    );
-                  })}
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      setText(pendingLeadDraft);
+                      setPendingLeadDraft('');
+                      setShowMotivatorsDrawer(false);
+                      try {
+                        localStorage.removeItem('enem_lead_draft');
+                      } catch {
+                        // Ignore
+                      }
+                      showToast('Trecho carregado no editor!', 'success');
+                    }}
+                  >
+                    Usar este trecho
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setPendingLeadDraft('');
+                      try {
+                        localStorage.removeItem('enem_lead_draft');
+                      } catch {
+                        // Ignore
+                      }
+                    }}
+                  >
+                    Descartar
+                  </Button>
                 </div>
+              </div>
+            )}
 
-                <Button
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  iconLeft={<Play className="w-4 h-4" />}
-                  onClick={() => {
-                    setStep('write');
-                    setIsTimerRunning(true);
-                  }}
-                >
-                  Começar a escrever
-                </Button>
-              </Card>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 3: WRITING */}
-        {step === 'write' && (
-          <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
             <Card
               padding="none"
               className={`overflow-hidden flex flex-col ${
@@ -1206,7 +1146,7 @@ export default function NewEssay() {
                         iconLeft={<Camera className="w-4 h-4 text-[#1d4ed8]" />}
                         onClick={() => fileInputRef.current?.click()}
                       >
-                        {isTranscribing ? 'Lendo folha...' : 'Foto ou PDF (OCR)'}
+                        {isTranscribing ? 'Lendo folha...' : 'Foto da folha ou PDF'}
                       </Button>
                     </div>
                   </div>
@@ -1251,13 +1191,15 @@ export default function NewEssay() {
                         {renderHighlightedText()}
                       </div>
                       <textarea
+                        id="essay-editor-textarea"
+                        name="essayText"
                         value={text}
                         maxLength={MAX_ESSAY_CHARS}
                         onChange={(e) => setText(e.target.value)}
                         onScroll={handleScroll}
                         aria-label="Texto da redação"
                         className="absolute inset-0 w-full h-full min-h-[400px] p-5 sm:p-8 resize-none focus:outline-none text-slate-900 leading-[1.85] text-[16px] sm:text-[17px] font-serif bg-transparent overflow-y-auto"
-                        placeholder="Comece a digitar sua redação aqui (ou envie uma foto/PDF da folha manuscrita)..."
+                        placeholder="Comece a digitar sua redação aqui (ou clique em 'Foto da folha ou PDF' para transcrever sua folha manuscrita)..."
                       />
                     </div>
 
@@ -1285,49 +1227,81 @@ export default function NewEssay() {
                   </div>
 
                   {/* Dual Submit Bar */}
-                  <div className="p-4 sm:px-6 border-t border-slate-200/80 bg-[#f7f8fa]/90 space-y-3">
-                    {userProfile?.role === 'student' && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600 px-1">
-                        <span className="tabular-nums">
-                          Saldo disponível: <strong className="text-[#1d4ed8]">{billing.aiCreditsRemaining} IA</strong> ·{' '}
-                          <strong className="text-emerald-700">{billing.humanCreditsRemaining} Professor</strong>
-                        </span>
-                        <Link
-                          to="/planos"
-                          className="font-semibold text-[#1d4ed8] hover:underline"
-                        >
-                          Adquirir créditos (Pix / Cartão)
-                        </Link>
-                      </div>
-                    )}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <Button
-                        variant="secondary"
-                        size="lg"
-                        fullWidth
-                        loading={submittingMode === 'ai_instant'}
-                        disabled={submittingMode !== null || !text.trim() || isTranscribing}
-                        iconLeft={<Sparkles className="w-4 h-4 text-[#1d4ed8]" />}
-                        onClick={() => handleSubmitEssay('ai_instant')}
-                      >
-                        {submittingMode === 'ai_instant'
-                          ? 'Avaliando (Matriz ENEM)...'
-                          : 'Corrigir agora com IA'}
-                      </Button>
+                  {(() => {
+                    const isStudent = userProfile?.role === 'student';
+                    const aiIsPrimary =
+                      isStudent &&
+                      billing.humanCreditsRemaining < 1 &&
+                      billing.aiCreditsRemaining > 0;
+                    const aiLabel =
+                      submittingMode === 'ai_instant'
+                        ? 'Corrigindo sua redação...'
+                        : isStudent
+                        ? `Corrigir agora com IA (${billing.aiCreditsRemaining} ${billing.aiCreditsRemaining === 1 ? 'crédito' : 'créditos'})`
+                        : 'Corrigir agora com IA';
+                    const humanLabel =
+                      submittingMode === 'human'
+                        ? 'Enviando...'
+                        : isStudent
+                        ? billing.humanCreditsRemaining > 0
+                          ? `Enviar para o Prof. Diego · Áudio 90s (${billing.humanCreditsRemaining})`
+                          : 'Enviar para o Prof. Diego · Ver pacotes'
+                        : 'Enviar para o Prof. Diego · Áudio 90s';
 
-                      <Button
-                        variant="primary"
-                        size="lg"
-                        fullWidth
-                        loading={submittingMode === 'human'}
-                        disabled={submittingMode !== null || !text.trim() || isTranscribing}
-                        iconLeft={<Send className="w-4 h-4" />}
-                        onClick={() => handleSubmitEssay('human')}
-                      >
-                        {submittingMode === 'human' ? 'Enviando...' : 'Enviar para professor'}
-                      </Button>
-                    </div>
-                  </div>
+                    return (
+                      <div className="p-4 sm:px-6 border-t border-slate-200/80 bg-[#f7f8fa]/90 space-y-3">
+                        {isStudent && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600 px-1">
+                            <span className="tabular-nums">
+                              Seu saldo:{' '}
+                              <strong className="text-[#1d4ed8]">
+                                {billing.aiCreditsRemaining} IA
+                              </strong>{' '}
+                              ·{' '}
+                              <strong className="text-emerald-700">
+                                {billing.humanCreditsRemaining} Professor
+                              </strong>
+                            </span>
+                            <Link
+                              to="/planos"
+                              className="font-semibold text-[#1d4ed8] hover:underline"
+                            >
+                              Ver planos e pacotes (Pix / Cartão) →
+                            </Link>
+                          </div>
+                        )}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <Button
+                            variant={aiIsPrimary ? 'primary' : 'secondary'}
+                            size="lg"
+                            fullWidth
+                            loading={submittingMode === 'ai_instant'}
+                            disabled={submittingMode !== null || !text.trim() || isTranscribing}
+                            iconLeft={
+                              <Sparkles
+                                className={`w-4 h-4 ${aiIsPrimary ? 'text-white' : 'text-[#1d4ed8]'}`}
+                              />
+                            }
+                            onClick={() => handleSubmitEssay('ai_instant')}
+                          >
+                            {aiLabel}
+                          </Button>
+
+                          <Button
+                            variant={aiIsPrimary ? 'secondary' : 'primary'}
+                            size="lg"
+                            fullWidth
+                            loading={submittingMode === 'human'}
+                            disabled={submittingMode !== null || !text.trim() || isTranscribing}
+                            iconLeft={<Send className="w-4 h-4" />}
+                            onClick={() => handleSubmitEssay('human')}
+                          >
+                            {humanLabel}
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -1408,6 +1382,7 @@ export default function NewEssay() {
                 </div>
               </Card>
             )}
+          </div>
           </div>
         )}
       </PageContainer>

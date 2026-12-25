@@ -71,9 +71,9 @@ export default function Login() {
   }
 
   const highlights = [
-    'Correção humana com o Prof. Diego + áudio de até 90s',
-    'IA auditável nas 5 competências com Selo Anti-Repertório de Bolso',
-    'Suporte a digitação, foto manuscrita e PDF',
+    '2 correções gratuitas com nota nas 5 competências do ENEM',
+    'Corretor de português em 1 clique + checklist antes de enviar',
+    'Digite na hora ou envie foto da sua folha escrita à mão',
   ];
 
   return (
@@ -86,7 +86,7 @@ export default function Login() {
           Entrar no Enem AI
         </h1>
         <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-sm mx-auto">
-          Prof. Diego Lindolfo · Correção Humana com Áudio + IA Auditável na matriz oficial do INEP.
+          Comece grátis agora — sem cartão de crédito e pronto para escrever em 10 segundos.
         </p>
       </div>
 
@@ -110,6 +110,9 @@ export default function Login() {
           >
             {signingIn ? 'Conectando...' : 'Entrar com Google'}
           </Button>
+          <p className="-mt-3 text-center text-xs text-slate-500">
+            Grátis para testar · 2 correções completas ao entrar
+          </p>
 
           <div className="border-t border-slate-200/80 pt-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">

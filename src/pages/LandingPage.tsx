@@ -55,30 +55,30 @@ export default function LandingPage() {
 
   const features = [
     {
-      title: 'Correção Híbrida + Áudio (90s)',
+      title: 'Correção do Professor + Áudio (90s)',
       description:
-        'Rascunhe com IA auditável e envie sua versão final para o mesmo professor de Português, com comentários linha a linha e áudio de até 90s.',
+        'Treine rascunhos com correção rápida na hora e mande sua versão final para o Prof. Diego corrigir linha a linha com áudio explicativo.',
       icon: <Mic className="w-5 h-5 text-emerald-700" aria-hidden="true" />,
       iconBg: 'bg-emerald-50',
     },
     {
-      title: 'Editor Inteligente de Redação',
+      title: 'Assistente enquanto você escreve',
       description:
-        'LanguageTool PT-BR com correção em 1 clique e checklist automático de estrutura, tese, repertório e 5 elementos C5 (Gemini Decision 2).',
+        'Corrija erros de português em 1 clique e veja na hora se falta tese, conectivo ou algum dos 5 elementos da conclusão.',
       icon: <RefreshCw className="w-5 h-5 text-[#1d4ed8]" aria-hidden="true" />,
       iconBg: 'bg-[#eff6ff]',
     },
     {
-      title: 'Anti-Repertório de Bolso',
+      title: 'Alerta contra citações clichê',
       description:
-        'Auditoria alinhada à Cartilha INEP 2025/2026 que identifica citações coringa e evita perda de pontos silenciosa na C2.',
+        'Identifica citações decoradas ("repertório de bolso") sem ligação com o tema e protege sua nota na Competência 2.',
       icon: <Sparkles className="w-5 h-5 text-amber-700" aria-hidden="true" />,
       iconBg: 'bg-amber-50',
     },
     {
-      title: 'Mesmo Professor Sempre',
+      title: 'O mesmo professor te acompanhando',
       description:
-        'Esqueça plataformas com corretores anônimos que mudam toda semana. O Prof. Diego acompanha sua trajetória do 600 ao 900+.',
+        'Sem corretores anônimos que mudam toda semana. O Prof. Diego conhece sua evolução e mostra exatamente o que ajustar até os 900+.',
       icon: <ShieldCheck className="w-5 h-5 text-sky-700" aria-hidden="true" />,
       iconBg: 'bg-sky-50',
     },
@@ -87,23 +87,23 @@ export default function LandingPage() {
   const steps = [
     {
       step: '01',
-      title: 'Escreva no Editor Inteligente',
-      desc: 'Digite na folha pautada (ou envie foto/PDF com OCR) e corrija desvios com LanguageTool em 1 clique enquanto o checklist automático valida tema, tese, repertório e os 5 elementos da C5.',
+      title: 'Escolha um tema e comece a escrever',
+      desc: 'Digite direto na plataforma ou envie uma foto da sua folha escrita à mão. O assistente corrige português em 1 clique enquanto você escreve.',
     },
     {
       step: '02',
-      title: 'Checagem rápida com Gemini Decision 2',
-      desc: 'Em milissegundos e sem gastar crédito de correção, o checklist sinaliza prontidão do rascunho e alertas Anti-Repertório de Bolso antes de enviar.',
+      title: 'Cheque sua estrutura antes de enviar',
+      desc: 'Sem gastar crédito de correção, o checklist avisa na hora se falta tese, conectivo, repertório bem ligado ao tema ou os 5 elementos da proposta.',
     },
     {
       step: '03',
-      title: 'Versão final com o Prof. Diego + áudio',
-      desc: 'Envie seu texto lapidado para receber marcações linha a linha, notas C1–C5 e áudio explicativo de até 90 segundos.',
+      title: 'Receba sua nota na hora ou mande para o professor',
+      desc: 'Use a correção rápida com IA para treinar toda semana e reserve os envios humanos para receber marcações linha a linha + áudio de 90s do Prof. Diego.',
     },
     {
       step: '04',
-      title: 'Reescreva medindo cada ponto ganho',
-      desc: 'Compare a 1ª versão com a reescrita no mesmo painel e use o Tutor IA entre um envio humano e outro.',
+      title: 'Reescreva e veja sua nota subir',
+      desc: 'Compare a 1ª versão com a reescrita lado a lado e tire dúvidas a qualquer hora com o Tutor IA.',
     },
   ];
 
@@ -177,14 +177,16 @@ export default function LandingPage() {
               </p>
 
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold text-slate-950 tracking-tight leading-[1.1] mb-6">
-                Treine rascunhos na IA auditável. Valide sua versão final com{' '}
-                <span className="text-[#1d4ed8]">o mesmo professor</span> — e áudio de 90s.
+                Treine redação do ENEM sem achismo: correção na hora e{' '}
+                <span className="text-[#1d4ed8]">áudio do professor</span> na versão final.
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto mb-8 leading-relaxed">
-                Corretor genérico virou grátis até no app do MEC. Aqui você junta auditoria
-                determinística Anti-Repertório de Bolso com acompanhamento real do{' '}
-                <strong className="text-slate-900 font-semibold">{PROFESSOR_PROFILE.name}</strong>.
+                Escreva com corretor de português em 1 clique e checklist automático antes de
+                enviar. Na versão final, o{' '}
+                <strong className="text-slate-900 font-semibold">{PROFESSOR_PROFILE.name}</strong>{' '}
+                corrige linha a linha e grava um áudio de até 90s explicando exatamente como subir
+                sua nota.
               </p>
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
@@ -195,7 +197,7 @@ export default function LandingPage() {
                   className="w-full sm:w-auto"
                   iconRight={<ArrowRight className="w-4 h-4" />}
                 >
-                  {currentUser ? 'Acessar meu painel' : 'Começar grátis (2 correções IA)'}
+                  {currentUser ? 'Acessar meu painel' : 'Começar grátis (2 correções)'}
                 </Button>
                 <a
                   href="#diagnostico"
@@ -205,9 +207,15 @@ export default function LandingPage() {
                     className: 'w-full sm:w-auto',
                   })}
                 >
-                  Testar termômetro grátis
+                  Testar 1 parágrafo sem login
                 </a>
               </div>
+
+              {!currentUser && (
+                <p className="mt-3 text-xs text-slate-500">
+                  Sem cartão de crédito · entre em 10 segundos com sua conta Google
+                </p>
+              )}
 
               {/* Authority Strip */}
               <div className="mt-10 inline-flex flex-col sm:flex-row items-center gap-3.5 rounded-2xl bg-white border border-slate-200/90 px-4 py-3 shadow-xs text-left max-w-xl mx-auto">
@@ -217,7 +225,7 @@ export default function LandingPage() {
                     {PROFESSOR_PROFILE.name}
                   </p>
                   <p className="text-xs text-slate-600 mt-0.5 leading-snug">
-                    {PROFESSOR_PROFILE.role} · Correção humana com áudio + Selo Anti-Repertório de Bolso
+                    {PROFESSOR_PROFILE.role} · Correção linha a linha + áudio de 90s + notas fiéis ao ENEM
                   </p>
                 </div>
               </div>
@@ -236,7 +244,7 @@ export default function LandingPage() {
                 Por que é diferente
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-slate-950">
-                Tudo o que falta nas IAs grátis e nas fábricas de correção.
+                Tudo o que você precisa para sair do rascunho e passar dos 900.
               </h2>
             </div>
 
@@ -370,8 +378,8 @@ export default function LandingPage() {
                     Combo Híbrido 30 dias · R$ 54,90
                   </p>
                   <p className="text-sm text-slate-700 leading-relaxed">
-                    Rascunhe com 30 correções na IA auditável e reserve 3 envios decisivos para o{' '}
-                    {PROFESSOR_PROFILE.shortName} gravar o feedback em áudio.
+                    Treine toda semana com 30 correções rápidas e reserve 3 envios decisivos para o{' '}
+                    {PROFESSOR_PROFILE.shortName} corrigir com áudio explicativo.
                   </p>
                   <Link
                     to="/planos"
@@ -413,7 +421,7 @@ export default function LandingPage() {
                   <ul className="mt-5 space-y-2 text-sm text-slate-700">
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>Espelho C1–C5 + Anti-Repertório de Bolso</span>
+                      <span>Nota detalhada nas 5 competências + alerta de clichês</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
@@ -449,7 +457,7 @@ export default function LandingPage() {
                   <ul className="mt-5 space-y-2 text-sm text-slate-700">
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>Editor Inteligente (LanguageTool + Checklist C1–C5)</span>
+                      <span>Corretor de português em 1 clique + checklist ENEM</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
@@ -457,7 +465,7 @@ export default function LandingPage() {
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>Áudio explicativo + Anti-Repertório de Bolso</span>
+                      <span>Áudio de 90s + alerta contra repertório de bolso</span>
                     </li>
                   </ul>
                 </div>
@@ -572,11 +580,11 @@ export default function LandingPage() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="rounded-2xl bg-[#1d4ed8] px-6 py-12 sm:px-12 sm:py-16 text-center text-white">
               <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight mb-4 max-w-2xl mx-auto">
-                Pronto para sair do genérico e evoluir com um professor fixo?
+                Pronto para descobrir sua nota real e evoluir a cada redação?
               </h2>
               <p className="text-blue-100 text-base sm:text-lg mb-8 max-w-xl mx-auto leading-relaxed">
-                Entre com sua conta Google, receba 2 correções gratuitas na matriz INEP e teste o
-                diagnóstico Anti-Repertório de Bolso.
+                Entre com sua conta Google em 10 segundos e ganhe 2 correções gratuitas nas 5
+                competências do ENEM — sem precisar de cartão.
               </p>
               <Button variant="inverted" size="lg" onClick={handleCTA}>
                 {currentUser ? 'Ir para o meu painel' : 'Criar minha conta grátis'}

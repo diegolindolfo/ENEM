@@ -323,10 +323,66 @@ export default function StudentDashboard() {
       </PageHeader>
 
       <PageContainer className="space-y-8">
-        {/* Faixa arquitetônica unificada de desempenho e meta */}
+        {/* Boas-vindas para primeiro acesso OU faixa de desempenho */}
         <section aria-label="Resumo de desempenho">
           {loading ? (
             <div className="h-32 rounded-2xl bg-white border border-slate-200/80 animate-pulse" />
+          ) : essays.length === 0 ? (
+            <div className="rounded-2xl bg-white border border-[#1d4ed8]/25 ring-1 ring-blue-100 p-6 sm:p-7 space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-1.5 max-w-2xl">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff6ff] border border-blue-200/80 px-3 py-1 text-xs font-semibold text-[#1d4ed8]">
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    Você tem {pluralize(studentBilling.aiCreditsRemaining, 'correção grátis', 'correções grátis')} com IA
+                  </span>
+                  <h2 className="font-serif text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-slate-950">
+                    Escreva sua 1ª redação e veja sua nota nas 5 competências
+                  </h2>
+                  <p className="text-[15px] text-slate-600 leading-relaxed">
+                    Clique em qualquer tema abaixo para abrir o editor na hora — você pode digitar
+                    ou enviar uma foto da sua folha escrita à mão.
+                  </p>
+                </div>
+                <div className="shrink-0">
+                  <Link
+                    to="/student/new-essay"
+                    className={buttonStyles({ variant: 'primary', size: 'lg' })}
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    Ver todos os temas
+                  </Link>
+                </div>
+              </div>
+
+              {!themesLoading && suggestedThemes.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+                  {suggestedThemes.slice(0, 3).map((theme) => (
+                    <Link
+                      key={theme.id}
+                      to="/student/new-essay"
+                      state={{ themeId: theme.id }}
+                      className="group rounded-xl border border-slate-200/90 bg-[#f7f8fa] hover:bg-[#eff6ff]/60 hover:border-blue-300 p-4 flex flex-col justify-between gap-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+                    >
+                      <div className="space-y-1">
+                        <p className="text-xs font-medium text-slate-600">
+                          {theme.axis || 'Tema atual'}
+                          {theme.source === 'oficial' && theme.year
+                            ? ` · ENEM ${theme.year}`
+                            : ''}
+                        </p>
+                        <p className="text-sm font-semibold text-slate-900 group-hover:text-[#1d4ed8] line-clamp-2 leading-snug">
+                          {theme.title}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1d4ed8]">
+                        Começar este tema
+                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           ) : (
             <div className="rounded-2xl bg-white border border-slate-200/90 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 grid grid-cols-1 md:grid-cols-3">
               <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">

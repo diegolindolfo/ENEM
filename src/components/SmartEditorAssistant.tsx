@@ -99,10 +99,10 @@ export function SmartEditorAssistant({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold text-slate-900 text-[15px] leading-tight">
-            Editor Inteligente
+            Assistente de escrita
           </h2>
           <p className="text-[12px] text-slate-600 mt-0.5 leading-snug">
-            LanguageTool + checklist automático ENEM
+            Revisão em tempo real enquanto você escreve
           </p>
         </div>
 
@@ -135,7 +135,7 @@ export function SmartEditorAssistant({
             iconLeft={<Sparkles className="w-3.5 h-3.5" />}
             onClick={onRunDecisionChecklist}
           >
-            {isCheckingDecision ? 'Checando elementos...' : 'Checklist de elementos'}
+            {isCheckingDecision ? 'Checando estrutura...' : 'Checar estrutura ENEM'}
           </Button>
           <Button
             variant="secondary"
@@ -146,7 +146,7 @@ export function SmartEditorAssistant({
             iconLeft={<SpellCheck className="w-3.5 h-3.5 text-[#1d4ed8]" />}
             onClick={onRunGrammarCheck}
           >
-            {isCheckingGrammar ? 'Revisando gramática...' : 'Gramática (LanguageTool)'}
+            {isCheckingGrammar ? 'Revisando português...' : 'Corrigir português'}
           </Button>
         </div>
 
@@ -172,7 +172,7 @@ export function SmartEditorAssistant({
             <h3 className="text-[12px] font-semibold text-slate-700">
               Termômetro instantâneo
             </h3>
-            <span className="text-[11px] font-medium text-slate-500">0 ms · local</span>
+            <span className="text-[11px] font-medium text-slate-500">Na hora</span>
           </div>
 
           {localDiagnostics?.pocketAlerts.map((alert) => (
@@ -252,8 +252,8 @@ export function SmartEditorAssistant({
               <span className="inline-flex items-center gap-1 rounded-full bg-[#eff6ff] border border-blue-200 px-2 py-0.5 font-semibold text-[#1d4ed8]">
                 <Sparkles className="w-3 h-3" aria-hidden="true" />
                 {checklist.engine === 'gemini-decision-2'
-                  ? `Gemini Decision 2 · ${checklist.latencyMs} ms`
-                  : 'Motor IA · Fallback'}
+                  ? `Checagem automática · ${checklist.latencyMs} ms`
+                  : 'Checagem automática'}
               </span>
               <span className="text-slate-500 tabular-nums">
                 C5: {checklist.c5Count}/5
@@ -368,10 +368,10 @@ export function SmartEditorAssistant({
 
       {/* Layer 3: LanguageTool 1-Click Grammar Fix */}
       {grammarErrors.length > 0 && (
-        <section aria-label="Correções gramaticais LanguageTool" className="space-y-2 pt-3 border-t border-slate-200/80">
+        <section aria-label="Sugestões de português" className="space-y-2 pt-3 border-t border-slate-200/80">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[12px] font-semibold text-slate-700 tabular-nums">
-              LanguageTool ({grammarErrors.length})
+              Português ({grammarErrors.length})
             </h3>
             <span className="text-[11px] text-slate-500">1 clique para aplicar</span>
           </div>

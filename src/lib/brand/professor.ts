@@ -15,15 +15,15 @@ export const PROFESSOR_PROFILE = {
   name: 'Prof. Diego Lindolfo',
   shortName: 'Prof. Diego',
   initials: 'DL',
-  role: 'Professor de Língua Portuguesa',
+  role: 'Professor de Redação e Língua Portuguesa · 15 anos de experiência',
   shortTagline: 'Com Prof. Diego Lindolfo · Prática guiada e correção com áudio',
   photoUrl: '',
-  bio: 'Professor de Língua Portuguesa que corrige seguindo a matriz oficial do INEP (C1–C5). Em vez de corretores anônimos que mudam a cada envio, é sempre o mesmo professor acompanhando sua preparação, com marcações linha a linha e áudio explicativo de até 90 segundos para você saber exatamente o que ajustar e evoluir sua nota.',
+  bio: 'Professor de Redação e Língua Portuguesa há 15 anos, desenvolvedor de ferramentas digitais voltadas para o ensino e criador de conteúdo sobre redação do ENEM. Une a vivência de sala de aula com tecnologia para tornar o preparo de qualidade mais acessível — acompanhando sempre o mesmo estudante, com correções na matriz oficial do INEP (C1–C5), marcações no texto e áudio explicativo de até 90 segundos.',
   highlights: [
+    '15 anos de sala de aula em Redação e Língua Portuguesa',
     'O mesmo professor acompanha sua evolução em cada redação',
     'Correção seguindo a matriz oficial do INEP (C1–C5)',
-    'Áudio explicativo de até 90s gravado sobre o seu texto',
-    'Devolutiva humana entregue em até 48h úteis',
+    'Áudio explicativo de até 90s gravado sobre o seu texto (até 48h úteis)',
   ],
 } as const;
 

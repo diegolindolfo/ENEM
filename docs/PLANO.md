@@ -72,7 +72,7 @@
   - Superfícies `bg-[#f7f8fa]`, destaques Cobalt `#1d4ed8` / `#1e40af` / `#eff6ff` (incluindo `"Nota 1000"`, `"900+"`, `"Voltar ao início"`, banner CTA, destaques de planos e links legais) e tom Cobalt em `Badge` e `StatCard`.
 - [x] **Revisar e alinhar as áreas de Professor e Admin ao Cobalt Editorial**:
   - `corrector/` (`Dashboard`, `History`, `GradeEssay`) e `admin/` (`Dashboard`, `Operations`, `Themes`, `Users`) atualizados com acentos `#1d4ed8` / `#eff6ff`, focus rings `#1d4ed8` e títulos de modais em `Source Serif 4` (`<h1>` já herdava `Source Serif 4` via `PageHeader`).
-- [ ] **Adicionar foto real do Prof. Diego Lindolfo** em `public/assets/prof-diego.jpg` e preencher `PROFESSOR_PROFILE.photoUrl` em `src/lib/brand/professor.ts`.
+- [ ] *(Opcional)* **Adicionar foto real do Prof. Diego Lindolfo** em `public/assets/prof-diego.jpg` e preencher `PROFESSOR_PROFILE.photoUrl` em `src/lib/brand/professor.ts` (por ora mantido sem foto, com monograma `DL`).
 
 ### B. Configuração operacional e comercial (depende de você)
 - [ ] **E-mail e telefone profissionais** exclusivos para trabalho/suporte (você informou que ainda não criou).
@@ -113,7 +113,7 @@
 - [ ] **Configurar `VITE_GA4_ID`** nas variáveis de ambiente da Vercel/Firebase quando criar a propriedade GA4.
 
 **Depende do Prof. Diego**
-- [ ] Foto real + bio com números (anos de aula, redações corrigidas, alunos).
+- [x] Bio real com credenciais atualizada em `src/lib/brand/professor.ts` (15 anos de experiência, desenvolvedor de ferramentas digitais para ensino e criador de conteúdo sobre redação do ENEM; mantido sem foto por decisão do Prof. Diego).
 - [ ] 2–3 depoimentos (alunos beta) e 1 antes/depois de nota autorizado (preencher `TESTIMONIALS` em `src/lib/brand/professor.ts`).
 - [ ] 1 áudio real de correção (autorizado) para a amostra da home (preencher `SAMPLE_CORRECTION_AUDIO_URL` em `src/lib/brand/professor.ts`).
 

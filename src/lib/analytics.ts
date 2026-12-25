@@ -63,8 +63,10 @@ function loadGa(): void {
   if (gaLoaded || !GA_ID || typeof document === 'undefined') return;
   gaLoaded = true;
   window.dataLayer = window.dataLayer || [];
-  window.gtag = function gtag(...args: unknown[]) {
-    window.dataLayer!.push(args);
+  // gtag.js exige o objeto `arguments` (não um Array) no dataLayer.
+  window.gtag = function gtag() {
+    // eslint-disable-next-line prefer-rest-params
+    window.dataLayer!.push(arguments);
   };
   window.gtag('js', new Date());
   window.gtag('config', GA_ID, { anonymize_ip: true });

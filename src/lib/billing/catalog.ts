@@ -32,6 +32,7 @@ export interface CatalogItem {
   installmentsNote?: string;
   badge?: string;
   highlighted?: boolean;
+  hiddenFromStorefront?: boolean;
   aiCreditsGrant: number;
   humanCreditsGrant: number;
   durationDays?: number;
@@ -49,113 +50,116 @@ export const BILLING_CATALOG: Record<BillingSku, CatalogItem> = {
   combo_hybrid_30d: {
     sku: 'combo_hybrid_30d',
     category: 'hybrid_combo',
-    name: 'Combo Híbrido ENEM · 30 dias',
+    name: 'Com Professor',
     shortDescription:
-      'Treine seus rascunhos com correção rápida na hora e mande 3 versões finais para o Prof. Diego corrigir com áudio.',
+      'Passe único de 30 dias com trilhas de prática, 30 correções com IA e 3 correções do Prof. Diego com áudio de até 90s.',
     priceCents: 5490,
     priceFormatted: 'R$ 54,90',
-    installmentsNote: 'à vista no Pix ou parcelado no cartão · sem renovação automática',
-    badge: 'Mais recomendado · Método Híbrido',
+    installmentsNote: 'passe único de 30 dias · sem renovação automática',
+    badge: 'Recomendado',
     highlighted: true,
     aiCreditsGrant: PASS_MONTHLY_AI_CREDITS,
     humanCreditsGrant: 3,
     durationDays: 30,
     features: [
-      '30 correções rápidas com IA por 30 dias para treinar',
-      '3 correções humanas com o Prof. Diego + áudio de até 90s',
-      'Corretor de português em 1 clique + checklist ENEM enquanto escreve',
-      'Alerta contra citações clichê (repertório de bolso)',
-      'Créditos humanos válidos por 12 meses para usar no seu ritmo',
+      'Trilhas de prática + 30 correções com IA por 30 dias',
+      '3 correções com o Prof. Diego + áudio de até 90s (retorno em até 48h úteis)',
+      'Nota nas 5 competências, como no ENEM, e plano de estudo',
+      'Alerta de citação decorada (repertório de bolso) + corretor em 1 clique',
+      'Créditos com o professor válidos por 12 meses',
     ],
   },
   pass_ai_30d: {
     sku: 'pass_ai_30d',
     category: 'ai_pass',
-    name: 'Passe ENEM IA · 30 dias',
+    name: 'Prática',
     shortDescription:
-      'Para treinar no ritmo da prova sem assinatura automática nem fidelidade.',
+      'Passe único de 30 dias com trilhas de prática e 30 correções com IA — sem renovação automática.',
     priceCents: 2490,
     priceFormatted: 'R$ 24,90',
-    installmentsNote: 'à vista no Pix ou cartão',
+    installmentsNote: 'passe único de 30 dias · sem renovação automática',
+    badge: '30 dias',
     aiCreditsGrant: PASS_MONTHLY_AI_CREDITS,
     humanCreditsGrant: 0,
     durationDays: 30,
     features: [
-      '30 correções completas com nota fiel às 5 competências do ENEM',
-      'Corretor de português em 1 clique + checklist ENEM enquanto escreve',
-      'Alerta contra citações clichê (repertório de bolso)',
-      'Plano passo a passo de reescrita para subir sua nota',
-      'Tutor IA 24h (até 60 msgs/dia) + envio por foto da folha escrita à mão',
+      'Trilhas de prática + 30 correções com IA por 30 dias',
+      'Nota nas 5 competências, como no ENEM',
+      'Corretor de português em 1 clique + checklist enquanto escreve',
+      'Alerta de citação decorada (repertório de bolso)',
+      'Plano de estudo e envio por foto da folha escrita à mão',
     ],
   },
   pass_ai_annual: {
     sku: 'pass_ai_annual',
     category: 'ai_pass',
-    name: 'Passe ENEM 2027 · 12 meses',
+    name: 'Prática Anual · 12 meses',
     shortDescription:
-      'Preparação completa até o ENEM com renovação mensal de 30 créditos IA.',
+      'Preparação de 12 meses com trilhas de prática e renovação mensal de 30 correções com IA.',
     priceCents: 14990,
     priceFormatted: 'R$ 149,90',
     installmentsNote: 'ou até 12x no cartão · Pix na hora',
-    badge: '50% OFF no IA',
+    badge: '50% OFF',
     highlighted: false,
+    hiddenFromStorefront: true,
     aiCreditsGrant: PASS_MONTHLY_AI_CREDITS,
     humanCreditsGrant: 0,
     durationDays: 365,
     features: [
-      '30 correções IA/mês durante 12 meses (360/ano)',
-      'Corretor de português em 1 clique + checklist ENEM enquanto escreve',
-      'Alerta contra citações clichê (repertório de bolso)',
-      'Economia de 50% comparado ao passe de 30 dias',
-      'Garantia incondicional de 7 dias (Art. 49 CDC)',
+      '30 correções com IA por mês durante 12 meses (360/ano)',
+      'Trilhas de prática + corretor de português em 1 clique',
+      'Nota nas 5 competências, como no ENEM',
+      'Alerta de citação decorada (repertório de bolso)',
+      'Garantia de 7 dias se os créditos não forem usados',
     ],
   },
   human_1: {
     sku: 'human_1',
     category: 'human_pack',
-    name: '1 Correção com Professor',
+    name: '1 Correção com o Professor',
     shortDescription:
-      'Avaliação humana avulsa por professor de Língua Portuguesa.',
+      'Ideal para testar o olhar detalhado do Prof. Diego em uma redação avulsa, sem compromisso.',
     priceCents: 1990,
     priceFormatted: 'R$ 19,90',
     installmentsNote: 'crédito válido por 12 meses',
+    badge: '1ª correção · R$ 19,90',
     aiCreditsGrant: 0,
     humanCreditsGrant: 1,
     durationDays: 365,
     features: [
       '1 correção detalhada com o Prof. Diego Lindolfo',
       'Áudio explicativo do professor (até 90s)',
-      'Anotações direto no texto e notas oficiais C1–C5',
+      'Anotações direto no texto e nota nas 5 competências, como no ENEM',
       'Retorno em até 48 horas úteis',
     ],
   },
   human_5: {
     sku: 'human_5',
     category: 'human_pack',
-    name: 'Pacote 5 Correções Humanas',
+    name: '5 Correções com o Professor',
     shortDescription:
-      'Ideal para manter ritmo semanal com revisão de professor.',
+      'Ideal para manter ritmo semanal com acompanhamento do mesmo professor.',
     priceCents: 7990,
     priceFormatted: 'R$ 79,90',
     installmentsNote: 'Pix ou parcelado no cartão',
     badge: 'R$ 15,98 / redação',
-    highlighted: true,
+    highlighted: false,
     aiCreditsGrant: 0,
     humanCreditsGrant: 5,
     durationDays: 365,
     features: [
       '5 créditos de correção com o Prof. Diego Lindolfo',
       'Áudio explicativo do professor (até 90s) em cada redação',
-      'Validade ampla de 12 meses para enviar no seu ritmo',
-      'Marcações linha a linha + notificação por e-mail',
+      'Retorno em até 48 horas úteis por redação',
+      'Validade de 12 meses para enviar no seu ritmo',
     ],
   },
   human_12: {
     sku: 'human_12',
     category: 'human_pack',
-    name: 'Pacote 12 Correções Humanas',
+    name: '12 Correções com o Professor',
     shortDescription:
-      'Melhor valor por correção humana para quem busca 900+ consistente.',
+      'Melhor custo por correção para acompanhamento contínuo com o professor.',
     priceCents: 15990,
     priceFormatted: 'R$ 159,90',
     installmentsNote: 'ou até 12x no cartão · Pix na hora',
@@ -167,7 +171,7 @@ export const BILLING_CATALOG: Record<BillingSku, CatalogItem> = {
       '12 créditos de correção com o Prof. Diego Lindolfo',
       'Áudio explicativo do professor (até 90s) em cada redação',
       'Economia de 33% em relação à unidade avulsa',
-      'Validade de 12 meses para usar quando quiser',
+      'Retorno em até 48 horas úteis · validade de 12 meses',
     ],
   },
 };
@@ -185,11 +189,11 @@ export function getCatalogItem(sku: string): CatalogItem | null {
 export function getPlanLabel(plan: PlanTier): string {
   switch (plan) {
     case 'ai_annual':
-      return 'Passe ENEM 2027 (Anual)';
+      return 'Prática Anual (12 meses)';
     case 'ai_30d':
-      return 'Passe ENEM IA (30 dias)';
+      return 'Prática (30 dias)';
     case 'free':
     default:
-      return 'Plano Gratuito';
+      return 'Grátis';
   }
 }

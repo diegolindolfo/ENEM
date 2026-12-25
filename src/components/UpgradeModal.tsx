@@ -2,6 +2,7 @@ import React, { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Sparkles, GraduationCap, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { BILLING_CATALOG, type BillingSku } from '../lib/billing/catalog';
+import { track } from '../lib/analytics';
 import { createCheckout } from '../services/billing';
 import type { UserBilling } from '../types';
 import { useToast } from './Toast';
@@ -35,24 +36,30 @@ export function UpgradeModal({ isOpen, onClose, reason, billing }: UpgradeModalP
   const isHuman = reason === 'human';
   const featuredSkus: BillingSku[] = isHuman
     ? ['combo_hybrid_30d', 'human_1']
-    : ['combo_hybrid_30d', 'pass_ai_annual'];
+    : ['combo_hybrid_30d', 'pass_ai_30d'];
 
   const title =
     reason === 'human'
       ? 'Adquira correções com o Prof. Diego'
       : reason === 'daily_limit'
       ? 'Limite diário de apoio atingido'
-      : 'Seus créditos de correção IA acabaram';
+      : 'Seus créditos de correção com IA acabaram';
 
   const subtitle =
     reason === 'human'
       ? 'Sua redação é corrigida pessoalmente pelo Prof. Diego Lindolfo com anotações linha a linha e áudio explicativo de até 90s em até 48h úteis.'
       : reason === 'daily_limit'
-      ? 'Ative o Combo Híbrido ou o Passe ENEM IA para liberar mais análises de rascunho, OCR e sessões diárias do Tutor IA.'
-      : 'Ative o Combo Híbrido para treinar rascunhos na IA e validar 3 versões finais com áudio do Prof. Diego.';
+      ? 'Ative o plano Com Professor ou o plano Prática para liberar mais análises de rascunho, envio por foto e trilhas de prática.'
+      : 'Ative o plano Com Professor para treinar com IA e validar 3 versões finais com áudio do Prof. Diego, ou escolha o plano Prática.';
 
   const handleCheckout = async (sku: BillingSku) => {
     setLoadingSku(sku);
+    track('checkout_open', { sku, has_coupon: false });
+    try {
+      window.sessionStorage.setItem('enem_last_checkout_sku', sku);
+    } catch {
+      // Ignore storage errors
+    }
     try {
       const { checkoutUrl } = await createCheckout(sku);
       window.location.href = checkoutUrl;
@@ -188,7 +195,7 @@ export function UpgradeModal({ isOpen, onClose, reason, billing }: UpgradeModalP
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
-              Pagamento seguro via Mercado Pago · Garantia de 7 dias · Seu rascunho não foi perdido
+              Pagamento seguro via Mercado Pago · Garantia de 7 dias se os créditos não forem usados · Seu rascunho não foi perdido
             </span>
             <Link
               to="/planos"

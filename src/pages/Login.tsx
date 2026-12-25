@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { signInWithGoogle } from '../firebase';
+import { track } from '../lib/analytics';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useToast } from '../components/Toast';
 import { BrandLogo } from '../components/ui/BrandLogo';
@@ -57,7 +58,19 @@ export default function Login() {
   const handleLogin = async () => {
     setSigningIn(true);
     try {
-      await signInWithGoogle();
+      const user = await signInWithGoogle();
+      if (user) {
+        const createdMs = user.metadata?.creationTime ? Date.parse(user.metadata.creationTime) : NaN;
+        const lastSignInMs = user.metadata?.lastSignInTime ? Date.parse(user.metadata.lastSignInTime) : NaN;
+        const isNewUser =
+          Number.isFinite(createdMs) &&
+          Number.isFinite(lastSignInMs) &&
+          Math.abs(lastSignInMs - createdMs) < 10_000;
+        if (isNewUser) {
+          track('signup', { method: 'google' });
+        }
+        track('login', { method: 'google' });
+      }
     } catch (error) {
       console.error(error);
       showToast('Erro ao fazer login com o Google.', 'error');
@@ -71,8 +84,8 @@ export default function Login() {
   }
 
   const highlights = [
-    '2 correções gratuitas com nota nas 5 competências do ENEM',
-    'Corretor de português em 1 clique + checklist antes de enviar',
+    '2 correções gratuitas com IA e nota nas 5 competências, como no ENEM',
+    'Diagnóstico por competência e plano de estudo personalizado',
     'Digite na hora ou envie foto da sua folha escrita à mão',
   ];
 
@@ -86,7 +99,7 @@ export default function Login() {
           Entrar no Enem AI
         </h1>
         <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-sm mx-auto">
-          Comece grátis agora — sem cartão de crédito e pronto para escrever em 10 segundos.
+          Comece grátis: 2 correções com IA + diagnóstico por competência e plano de estudo.
         </p>
       </div>
 
@@ -111,7 +124,7 @@ export default function Login() {
             {signingIn ? 'Conectando...' : 'Entrar com Google'}
           </Button>
           <p className="-mt-3 text-center text-xs text-slate-500">
-            Grátis para testar · 2 correções completas ao entrar
+            Sem cartão de crédito · entra com Google em 10s
           </p>
 
           <div className="border-t border-slate-200/80 pt-5">

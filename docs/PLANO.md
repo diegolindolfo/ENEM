@@ -90,30 +90,32 @@
 ### D. Produto & Marketing (revisão 25/12/2026)
 > Detalhes: revisão de produto/marketing e estratégia de oferta discutidas com o Prof. Diego.
 
-**Decisões estratégicas em aberto (planejar juntos)**
-- [ ] **Posicionamento:** plataforma de correção × curso × híbrido ("treino guiado com correção").
-- [ ] **Trilhas:** validar formato (trilhas de prática por competência + diagnóstico inicial) e quais lançar primeiro.
-- [ ] **Catálogo:** simplificar de 7 SKUs para 3 ofertas principais + avulso humano.
+**Decisões estratégicas**
+- [x] **Posicionamento:** prática guiada com correção (não é curso de vídeo, não é só créditos de IA; "treinar" usado como verbo na copy; capacidade do Prof. Diego: 4–5 correções humanas/dia = ~20–25/sem ≈ 28–35 alunos ativos no plano Com Professor/mês).
+- [x] **Trilhas (MVP sem vídeo):** diagnóstico automático após a 1ª redação + trilhas práticas de **C5 (Intervenção)** e **C2 (Repertório)** com exercício imediato sem gastar crédito (`/student/trilhas`).
+- [x] **Catálogo:** simplificado na vitrine para 3 planos (**Grátis**, **Com Professor** R$ 54,90, **Prática** R$ 24,90) + correção avulsa com o professor (destaque `human_1` R$ 19,90); `pass_ai_annual` oculto por padrão (acessível via `?anual=1` / `?sku=pass_ai_annual`).
 - [ ] **Marca + domínio definitivos** (pré-requisito para tráfego pago; "Enem AI" tem risco de marca INEP).
 
 **Execução (aprovado)**
-- [ ] **Analytics + funil:** eventos `lead_magnet_used` → `signup` → `first_essay` → `checkout_open` → `purchase` + captura de `utm_*` no cadastro.
-- [ ] **Novo hero:** lead magnet acima da dobra, 1 CTA principal + 1 secundário; reduzir CTAs da navegação.
-- [ ] **Trocar jargão:** "IA auditável", "espelho oficial", "Selo Anti-Repertório de Bolso", "Tutor IA", "Combo Híbrido" (→ "Plano Professor"); FAQ com link de suporte em vez de `/profile#suporte`.
-- [ ] **Revisar claims:** "corretor no modelo oficial do ENEM" → "corrige seguindo a matriz oficial do INEP"; não prometer 900+.
-- [ ] **Bloco "Para pais"** (quem paga): acompanhamento, relatório de evolução, professor identificado, Pix/12x.
-- [ ] **Amostra real de correção** na home (espelho + player de áudio de ~20s).
-- [ ] **Captura de leads sem login:** "Tema da semana" (e-mail/WhatsApp) + PDF "Repertórios que não são de bolso" + diagnóstico do lead magnet por e-mail.
-- [ ] **Indicação no momento de pico** (após ver a nota) + **cartão de nota compartilhável** (stories).
-- [ ] **E-mail de reativação** D+3 para quem cadastrou e não escreveu.
-- [ ] **Destacar "1ª correção com o professor por R$ 19,90"** (SKU `human_1`) como porta de entrada para o humano.
-- [ ] **Garantia em linguagem simples** ("Não gostou da primeira correção? Devolvemos seu dinheiro").
+- [x] **Analytics + funil:** `src/lib/analytics.ts` (`VITE_GA4_ID` opcional), eventos `lead_magnet_used`, `lead_magnet_cta`, `lead_captured`, `signup`, `login`, `first_essay`, `essay_submitted`, `trail_step_completed`, `checkout_open`, `purchase`, `referral_shared`, `share_card` + gravação first/last-touch de `utm_*` via `POST /api/me/acquisition`.
+- [x] **Novo hero:** lead magnet acima da dobra (2 colunas no desktop), headline orientada a resultado, 1 CTA principal (*"Começar grátis: 2 correções + diagnóstico"*), navegação limpa e bloco de dados reais INEP (2024/2025/Cartilha 2026).
+- [x] **Trocar jargão:** removidos "IA auditável", "espelho oficial", "Selo Anti-Repertório de Bolso", "Tutor IA" como destaque e "Combo Híbrido" (→ "Com Professor"); FAQ com link clicável de suporte.
+- [x] **Revisar claims:** "corretor no modelo oficial do ENEM" → "corrige seguindo a matriz oficial do INEP (C1–C5)"; removidas promessas de nota garantida.
+- [x] **Bloco "Para pais"** (quem paga): acompanhamento pelo mesmo professor, evolução por competência, Pix/12x sem renovação automática, garantia 7 dias.
+- [x] **Amostra de correção** na home (espelho interativo C1/C2 + transcrição de áudio; pronto para plugar `SAMPLE_CORRECTION_AUDIO_URL` com áudio real).
+- [x] **Captura de leads sem login (base + Tema da semana):** `POST /api/leads` (Firestore `leads` deduplicado, LGPD, honeypot, rate limit) + `<LeadCaptureForm />` na home. *(Pendente: disparo automático semanal + PDF de repertórios + fluxo de descadastro LGPD.)*
+- [x] **Indicação no momento de pico** (card discreto após ver a nota em `ViewEssay.tsx`) + tracking no **cartão de nota compartilhável**.
+- [x] **Destacar "1ª correção com o professor por R$ 19,90"** (SKU `human_1`) como porta de entrada para o humano.
+- [x] **Garantia em linguagem simples** (*"Não gostou? Devolvemos seu dinheiro em até 7 dias, desde que os créditos não tenham sido usados"*).
+- [ ] **E-mail de reativação** D+3 para quem cadastrou e não escreveu (exige cron/scheduled function).
 - [ ] **SEO programático** `/temas/<slug>` com os 22 temas do banco.
+- [ ] **Migrar progresso das trilhas** de `localStorage` (`src/lib/trails/progress.ts`) para Firestore e adicionar trilhas de C1, C3 e C4.
+- [ ] **Configurar `VITE_GA4_ID`** nas variáveis de ambiente da Vercel/Firebase quando criar a propriedade GA4.
 
 **Depende do Prof. Diego**
 - [ ] Foto real + bio com números (anos de aula, redações corrigidas, alunos).
-- [ ] 2–3 depoimentos (alunos beta) e 1 antes/depois de nota autorizado.
-- [ ] 1 áudio real de correção (autorizado) para a amostra da home.
+- [ ] 2–3 depoimentos (alunos beta) e 1 antes/depois de nota autorizado (preencher `TESTIMONIALS` em `src/lib/brand/professor.ts`).
+- [ ] 1 áudio real de correção (autorizado) para a amostra da home (preencher `SAMPLE_CORRECTION_AUDIO_URL` em `src/lib/brand/professor.ts`).
 
 **Calendário orgânico**
 - [ ] Jan/2027 (notas ENEM 2026): campanha "Sua nota de redação veio baixa? Descubra por quê".

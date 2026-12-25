@@ -1,0 +1,834 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { collection, getDocs, orderBy, query, where } from 'firebase/firestore';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Circle,
+  Clock,
+  Compass,
+  Mic,
+  PenLine,
+  Sparkles,
+} from 'lucide-react';
+import { db } from '../../firebase';
+import { useAuth } from '../../AuthContext';
+import type { Essay } from '../../types';
+import { resolveClientBilling } from '../../services/billing';
+import { DEV_PREVIEW_ESSAYS, isDevStudentPreview } from '../../lib/devPreview';
+import {
+  TRAILS,
+  evaluateTrailPractice,
+  getTrailById,
+  type PracticeEvaluation,
+  type Trail,
+  type TrailStep,
+} from '../../lib/trails/data';
+import { diagnoseCompetencies } from '../../lib/trails/diagnosis';
+import {
+  getOverallTrailsStats,
+  getTrailCompletionStats,
+  isStepCompleted,
+  loadTrailsProgress,
+  markStepCompleted,
+  toggleStepCompleted,
+  type TrailsProgressState,
+} from '../../lib/trails/progress';
+import { buttonStyles, textareaClassName } from '../../lib/design/styles';
+import { PageContainer, PageHeader } from '../../components/ui/PageHeader';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/States';
+import { useToast } from '../../components/Toast';
+
+function computeAverageScores(essays: Essay[]) {
+  const graded = essays.filter((e) => e.status === 'graded' && e.scores);
+  if (graded.length === 0) return null;
+  const sums = { c1: 0, c2: 0, c3: 0, c4: 0, c5: 0 };
+  for (const e of graded) {
+    sums.c1 += e.scores?.c1 || 0;
+    sums.c2 += e.scores?.c2 || 0;
+    sums.c3 += e.scores?.c3 || 0;
+    sums.c4 += e.scores?.c4 || 0;
+    sums.c5 += e.scores?.c5 || 0;
+  }
+  const n = graded.length;
+  return {
+    c1: Math.round(sums.c1 / n),
+    c2: Math.round(sums.c2 / n),
+    c3: Math.round(sums.c3 / n),
+    c4: Math.round(sums.c4 / n),
+    c5: Math.round(sums.c5 / n),
+  };
+}
+
+function TrailsIndexView({
+  progress,
+  uid,
+}: {
+  progress: TrailsProgressState;
+  uid?: string | null;
+}) {
+  const [essays, setEssays] = useState<Essay[]>([]);
+  const [loadingDiagnosis, setLoadingDiagnosis] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const loadEssays = async () => {
+      if (!uid) {
+        if (active) setLoadingDiagnosis(false);
+        return;
+      }
+      if (import.meta.env.DEV && isDevStudentPreview()) {
+        if (active) {
+          setEssays(DEV_PREVIEW_ESSAYS);
+          setLoadingDiagnosis(false);
+        }
+        return;
+      }
+      try {
+        const q = query(
+          collection(db, 'essays'),
+          where('studentId', '==', uid),
+          orderBy('submittedAt', 'desc')
+        );
+        const snap = await getDocs(q);
+        if (active) {
+          setEssays(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Essay, 'id'>) })));
+        }
+      } catch {
+        // Silencioso: as trilhas funcionam mesmo sem histórico carregado
+      } finally {
+        if (active) setLoadingDiagnosis(false);
+      }
+    };
+    loadEssays();
+    return () => {
+      active = false;
+    };
+  }, [uid]);
+
+  const avgScores = useMemo(() => computeAverageScores(essays), [essays]);
+  const diagnosis = useMemo(
+    () => (avgScores ? diagnoseCompetencies(avgScores) : null),
+    [avgScores]
+  );
+  const overall = useMemo(() => getOverallTrailsStats(progress, TRAILS), [progress]);
+  const recommendedTrail = diagnosis ? getTrailById(diagnosis.recommendedTrailId) : undefined;
+
+  return (
+    <div>
+      <PageHeader
+        title="Trilhas de prática"
+        subtitle="Leitura curta, exercício guiado com feedback imediato no navegador e aplicação direto na redação."
+        sticky={false}
+      />
+
+      <PageContainer className="space-y-8">
+        {/* Recomendação personalizada ou convite para diagnóstico */}
+        {!loadingDiagnosis && (
+          <section aria-label="Recomendação de trilha">
+            {diagnosis && recommendedTrail ? (
+              <Card padding="md" className="border-l-4 border-l-[#1d4ed8]">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1.5 max-w-[65ch]">
+                    <p className="text-[13px] font-semibold text-[#1d4ed8]">
+                      Recomendada pelo seu histórico
+                    </p>
+                    <h2 className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900">
+                      {diagnosis.headline}
+                    </h2>
+                    <p className="text-[15px] text-slate-600 leading-relaxed">{diagnosis.reason}</p>
+                  </div>
+                  <div className="shrink-0">
+                    <Link
+                      to={`/student/trilhas/${recommendedTrail.id}`}
+                      className={buttonStyles({ variant: 'primary' })}
+                    >
+                      Ir para {recommendedTrail.shortTitle}
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              </Card>
+            ) : (
+              <Card padding="md" className="bg-[#f1f4f9] border-slate-200/90">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1 max-w-[65ch]">
+                    <h2 className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900">
+                      Quer saber qual trilha priorizar primeiro?
+                    </h2>
+                    <p className="text-[15px] text-slate-600 leading-relaxed">
+                      Envie sua primeira redação grátis para receber a nota nas 5 competências e um
+                      diagnóstico automático. Você também pode praticar qualquer trilha abaixo sem
+                      gastar créditos.
+                    </p>
+                  </div>
+                  <div className="shrink-0">
+                    <Link
+                      to="/student/new-essay"
+                      className={buttonStyles({ variant: 'primary' })}
+                    >
+                      Fazer diagnóstico grátis
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              </Card>
+            )}
+          </section>
+        )}
+
+        {/* Progresso geral discreto quando já começou */}
+        {overall.completedSteps > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+            <p className="text-[14px] font-medium text-slate-700 tabular-nums">
+              Progresso geral: <strong className="text-slate-900">{overall.completedSteps}</strong>{' '}
+              de {overall.totalSteps} etapas concluídas ({overall.percent}%)
+            </p>
+            <div className="w-full sm:w-56 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-[#1d4ed8] transition-[width] duration-300"
+                style={{ width: `${overall.percent}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Lista de trilhas */}
+        <section aria-labelledby="trails-list-heading" className="space-y-5">
+          <div>
+            <h2
+              id="trails-list-heading"
+              className="text-lg font-semibold tracking-tight text-slate-900"
+            >
+              Trilhas disponíveis
+            </h2>
+            <p className="text-[15px] text-slate-600 mt-0.5">
+              100% prática guiada, alinhada à matriz do INEP e à Cartilha 2026.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {TRAILS.map((trail) => {
+              const stats = getTrailCompletionStats(progress, trail);
+              const isRecommended = diagnosis?.recommendedTrailId === trail.id;
+              const nextStepIndex = stats.nextStepId
+                ? trail.steps.findIndex((s) => s.id === stats.nextStepId) + 1
+                : null;
+              const ctaText = stats.isDone
+                ? 'Revisar trilha'
+                : stats.completedCount > 0 && nextStepIndex
+                ? `Continuar etapa ${nextStepIndex}`
+                : 'Começar trilha';
+
+              return (
+                <Card
+                  key={trail.id}
+                  padding="lg"
+                  className={`flex flex-col justify-between gap-6 ${
+                    isRecommended ? 'border-[#1d4ed8]/40 ring-1 ring-blue-100' : ''
+                  }`}
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-3 text-[13px] text-slate-600 tabular-nums">
+                      <span className="font-semibold text-[#1d4ed8]">
+                        {trail.competencyCode} · {trail.steps.length} etapas
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                        {trail.estimatedMinutes} min
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      <h3 className="font-serif text-2xl font-semibold tracking-[-0.02em] text-slate-900 leading-snug">
+                        {trail.title}
+                      </h3>
+                      <p className="text-[15px] text-slate-600 leading-relaxed">{trail.summary}</p>
+                    </div>
+
+                    {/* Progresso da trilha */}
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex items-center justify-between text-[13px] font-medium text-slate-700 tabular-nums">
+                        <span>
+                          {stats.completedCount} de {stats.totalCount} etapas concluídas
+                        </span>
+                        <span className="text-[#1d4ed8] font-semibold">{stats.percent}%</span>
+                      </div>
+                      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-[#1d4ed8] transition-[width] duration-300"
+                          style={{ width: `${stats.percent}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Prévia das etapas */}
+                    <ol className="space-y-2 pt-2 border-t border-slate-200/80">
+                      {trail.steps.map((step) => {
+                        const done = isStepCompleted(progress, trail.id, step.id);
+                        return (
+                          <li
+                            key={step.id}
+                            className="flex items-start gap-2.5 text-[14px] leading-snug"
+                          >
+                            {done ? (
+                              <CheckCircle2
+                                className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Circle
+                                className="w-4 h-4 text-slate-300 shrink-0 mt-0.5"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span className={done ? 'text-slate-600 line-through' : 'text-slate-800'}>
+                              {step.order}. {step.title}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+
+                  <div className="pt-2">
+                    <Link
+                      to={`/student/trilhas/${trail.id}`}
+                      className={buttonStyles({
+                        variant: stats.isDone ? 'secondary' : 'primary',
+                        fullWidth: true,
+                      })}
+                    >
+                      {ctaText}
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          <p className="text-[14px] text-slate-600 pt-2">
+            Em preparação: novas trilhas guiadas para C1 (Norma Culta), C3 (Argumentação) e C4
+            (Coesão).
+          </p>
+        </section>
+      </PageContainer>
+    </div>
+  );
+}
+
+function TrailDetailView({
+  trail,
+  progress,
+  uid,
+  humanCreditsRemaining,
+  onProgressChange,
+}: {
+  trail: Trail;
+  progress: TrailsProgressState;
+  uid?: string | null;
+  humanCreditsRemaining: number;
+  onProgressChange: (next: TrailsProgressState) => void;
+}) {
+  const { showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const stats = getTrailCompletionStats(progress, trail);
+
+  const initialStepId = useMemo(() => {
+    const paramStep = searchParams.get('step');
+    if (paramStep && trail.steps.some((s) => s.id === paramStep)) {
+      return paramStep;
+    }
+    return stats.nextStepId || trail.steps[0].id;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trail.id]);
+
+  const [activeStepId, setActiveStepId] = useState<string>(initialStepId);
+  const [draftsByStep, setDraftsByStep] = useState<Record<string, string>>({});
+  const [evaluationsByStep, setEvaluationsByStep] = useState<
+    Record<string, PracticeEvaluation | undefined>
+  >({});
+
+  useEffect(() => {
+    const paramStep = searchParams.get('step');
+    if (paramStep && trail.steps.some((s) => s.id === paramStep)) {
+      setActiveStepId(paramStep);
+    } else {
+      const nextStats = getTrailCompletionStats(progress, trail);
+      setActiveStepId(nextStats.nextStepId || trail.steps[0].id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trail.id]);
+
+  const activeStepIndex = Math.max(
+    0,
+    trail.steps.findIndex((s) => s.id === activeStepId)
+  );
+  const activeStep: TrailStep = trail.steps[activeStepIndex] || trail.steps[0];
+  const isLastStep = activeStepIndex === trail.steps.length - 1;
+  const stepDone = isStepCompleted(progress, trail.id, activeStep.id);
+
+  const currentDraft = draftsByStep[activeStep.id] ?? '';
+  const currentEvaluation = evaluationsByStep[activeStep.id];
+  const liveWordCount = currentDraft.trim()
+    ? currentDraft.trim().split(/\s+/).filter(Boolean).length
+    : 0;
+
+  const selectStep = (stepId: string) => {
+    setActiveStepId(stepId);
+    setSearchParams({ step: stepId }, { replace: true });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDraftChange = (value: string) => {
+    setDraftsByStep((prev) => ({ ...prev, [activeStep.id]: value }));
+    if (evaluationsByStep[activeStep.id]) {
+      const updated = evaluateTrailPractice(activeStep, value);
+      setEvaluationsByStep((prev) => ({ ...prev, [activeStep.id]: updated }));
+    }
+  };
+
+  const handleEvaluatePractice = () => {
+    if (!currentDraft.trim()) {
+      showToast('Escreva sua prática no campo antes de analisar.', 'info');
+      return;
+    }
+    const result = evaluateTrailPractice(activeStep, currentDraft);
+    setEvaluationsByStep((prev) => ({ ...prev, [activeStep.id]: result }));
+
+    if (result.passed && !stepDone) {
+      const next = markStepCompleted(uid, trail.id, activeStep.id);
+      onProgressChange(next);
+      showToast('Etapa concluída! Seu progresso foi salvo.', 'success');
+    }
+  };
+
+  const handleToggleComplete = () => {
+    const { state: next, completed } = toggleStepCompleted(uid, trail.id, activeStep.id);
+    onProgressChange(next);
+    showToast(
+      completed ? 'Etapa marcada como concluída.' : 'Conclusão da etapa desmarcada.',
+      completed ? 'success' : 'info'
+    );
+  };
+
+  const applyUrl = `/student/new-essay?trail=${encodeURIComponent(trail.id)}&focus=${encodeURIComponent(trail.competency)}`;
+  const checkpointUrl = `${applyUrl}&checkpoint=professor`;
+
+  return (
+    <div>
+      <PageHeader
+        title={trail.title}
+        subtitle={`${stats.completedCount} de ${stats.totalCount} etapas concluídas · Prática guiada sem gastar créditos`}
+        backTo="/student/trilhas"
+        backLabel="Voltar para Trilhas de prática"
+        sticky={false}
+      >
+        <div className="space-y-3">
+          <div className="h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#1d4ed8] transition-[width] duration-300"
+              style={{ width: `${stats.percent}%` }}
+            />
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Etapas da trilha"
+            className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
+          >
+            {trail.steps.map((step) => {
+              const selected = step.id === activeStep.id;
+              const done = isStepCompleted(progress, trail.id, step.id);
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => selectStep(step.id)}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-[13px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                    selected
+                      ? 'bg-[#eff6ff] border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                      : 'bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50 font-medium'
+                  }`}
+                >
+                  {done ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <span
+                      className={`w-5 h-5 rounded-full text-[12px] font-semibold inline-flex items-center justify-center tabular-nums shrink-0 ${
+                        selected ? 'bg-[#1d4ed8] text-white' : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {step.order}
+                    </span>
+                  )}
+                  <span className="truncate max-w-[200px] sm:max-w-none">{step.title}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </PageHeader>
+
+      <PageContainer className="space-y-6 max-w-4xl">
+        {/* Cabeçalho da etapa ativa */}
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <p className="text-[13px] font-semibold text-[#1d4ed8] tabular-nums">
+              Etapa {activeStep.order} de {trail.steps.length} · Leitura de {activeStep.readingMinutes}{' '}
+              min
+            </p>
+            <h2 className="font-serif text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.02em] text-slate-900 mt-1">
+              {activeStep.title}
+            </h2>
+          </div>
+          {stepDone && (
+            <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700">
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+              Etapa concluída
+            </span>
+          )}
+        </div>
+
+        {/* BLOCO 1: ENTENDER */}
+        <Card as="section" padding="lg" className="space-y-6" aria-labelledby="block-understand">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-200/80">
+            <BookOpen className="w-5 h-5 text-[#1d4ed8] shrink-0" aria-hidden="true" />
+            <h3 id="block-understand" className="text-base font-semibold text-slate-900">
+              1. Entender
+            </h3>
+          </div>
+
+          <div className="space-y-3 max-w-[65ch]">
+            <h4 className="font-serif text-xl font-semibold text-slate-900">
+              {activeStep.understand.conceptTitle}
+            </h4>
+            <p className="text-[15px] text-slate-700 leading-relaxed">
+              {activeStep.understand.concept}
+            </p>
+          </div>
+
+          <ul className="space-y-2 max-w-[65ch]">
+            {activeStep.understand.keyPoints.map((point, idx) => (
+              <li
+                key={idx}
+                className="flex items-start gap-2.5 text-[15px] text-slate-700 leading-relaxed"
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-[#1d4ed8] mt-2.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div className="rounded-xl bg-emerald-50/50 border border-emerald-200/80 border-l-4 border-l-emerald-600 p-4 space-y-2">
+              <p className="text-[13px] font-semibold text-emerald-800">
+                {activeStep.understand.goodExample.label}
+              </p>
+              <p className="text-[14px] text-slate-900 leading-relaxed font-serif">
+                “{activeStep.understand.goodExample.text}”
+              </p>
+              <p className="text-[13px] text-emerald-900/90 leading-relaxed pt-1 border-t border-emerald-200/70">
+                {activeStep.understand.goodExample.whyItWorks}
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-rose-50/50 border border-rose-200/80 border-l-4 border-l-rose-500 p-4 space-y-2">
+              <p className="text-[13px] font-semibold text-rose-800">
+                {activeStep.understand.commonMistake.label}
+              </p>
+              <p className="text-[14px] text-slate-900 leading-relaxed font-serif">
+                “{activeStep.understand.commonMistake.text}”
+              </p>
+              <p className="text-[13px] text-rose-900/90 leading-relaxed pt-1 border-t border-rose-200/70">
+                {activeStep.understand.commonMistake.whyItLosesPoints}
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        {/* BLOCO 2: PRATICAR */}
+        <Card as="section" padding="lg" className="space-y-5" aria-labelledby="block-practice">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
+            <div className="flex items-center gap-2.5">
+              <PenLine className="w-5 h-5 text-[#1d4ed8] shrink-0" aria-hidden="true" />
+              <h3 id="block-practice" className="text-base font-semibold text-slate-900">
+                2. Praticar
+              </h3>
+            </div>
+            <span className="text-[13px] font-medium text-slate-600">
+              Feedback imediato no navegador · sem gastar crédito
+            </span>
+          </div>
+
+          <div className="space-y-3 max-w-[65ch]">
+            <p className="text-[15px] font-medium text-slate-900 leading-relaxed">
+              {activeStep.practice.prompt}
+            </p>
+            {activeStep.practice.context && (
+              <div className="rounded-xl bg-[#f1f4f9] border border-slate-200/90 p-4 text-[14px] text-slate-800 leading-relaxed">
+                {activeStep.practice.context}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[13px] text-slate-600">
+              <label htmlFor={`practice-${activeStep.id}`} className="font-medium text-slate-700">
+                Sua resposta prática
+              </label>
+              <span className="tabular-nums">
+                {liveWordCount} {liveWordCount === 1 ? 'palavra' : 'palavras'} (mín.{' '}
+                {activeStep.practice.minWords})
+              </span>
+            </div>
+            <textarea
+              id={`practice-${activeStep.id}`}
+              rows={5}
+              value={currentDraft}
+              onChange={(e) => handleDraftChange(e.target.value)}
+              placeholder={activeStep.practice.placeholder}
+              className={`${textareaClassName} font-serif text-[15px] leading-relaxed`}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button
+              type="button"
+              variant="primary"
+              iconLeft={<Sparkles className="w-4 h-4" />}
+              onClick={handleEvaluatePractice}
+            >
+              Analisar minha prática
+            </Button>
+
+            <button
+              type="button"
+              onClick={handleToggleComplete}
+              className="text-[13px] font-semibold text-slate-700 hover:text-[#1d4ed8] underline-offset-4 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] rounded-md px-1 py-1"
+            >
+              {stepDone ? 'Desmarcar etapa concluída' : 'Marcar etapa como concluída'}
+            </button>
+          </div>
+
+          {/* Resultado da análise imediata */}
+          {currentEvaluation && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`rounded-xl border p-4 sm:p-5 space-y-4 ${
+                currentEvaluation.passed
+                  ? 'bg-emerald-50/60 border-emerald-200'
+                  : 'bg-amber-50/60 border-amber-200'
+              }`}
+            >
+              <p
+                className={`text-[15px] font-semibold ${
+                  currentEvaluation.passed ? 'text-emerald-900' : 'text-amber-900'
+                }`}
+              >
+                {currentEvaluation.summary}
+              </p>
+
+              <ul className="space-y-2.5">
+                {currentEvaluation.checks.map((item) => (
+                  <li key={item.id} className="flex items-start gap-2.5 text-[14px]">
+                    {item.ok ? (
+                      <CheckCircle2
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <AlertTriangle
+                        className="w-4 h-4 text-amber-600 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div className="space-y-0.5">
+                      <span className={item.ok ? 'text-slate-900 font-medium' : 'text-slate-900 font-semibold'}>
+                        {item.label}
+                      </span>
+                      {!item.ok && item.hint && (
+                        <p className="text-[13px] text-slate-700 leading-relaxed">{item.hint}</p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              {currentEvaluation.pocketAlerts.length > 0 && (
+                <div className="rounded-xl bg-white border border-rose-200 p-4 space-y-2.5">
+                  <p className="text-[13px] font-semibold text-rose-800">
+                    Alerta de citação decorada
+                  </p>
+                  <ul className="space-y-2">
+                    {currentEvaluation.pocketAlerts.map((alert) => (
+                      <li key={alert.id} className="text-[13px] text-slate-700 leading-relaxed">
+                        <strong className="text-slate-900">{alert.label}</strong> (trecho:{' '}
+                        <span className="italic">“{alert.matchedText}”</span>): {alert.tip}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+
+        {/* BLOCO 3: APLICAR */}
+        <Card as="section" padding="lg" className="space-y-5" aria-labelledby="block-apply">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-200/80">
+            <Compass className="w-5 h-5 text-[#1d4ed8] shrink-0" aria-hidden="true" />
+            <h3 id="block-apply" className="text-base font-semibold text-slate-900">
+              3. Aplicar na redação
+            </h3>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p className="text-[15px] text-slate-700 leading-relaxed max-w-[65ch]">
+              {activeStep.apply.focusHint}
+            </p>
+            <Link
+              to={applyUrl}
+              className={buttonStyles({ variant: 'primary', className: 'shrink-0' })}
+            >
+              {activeStep.apply.ctaLabel}
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {/* Checkpoint do Professor na última etapa */}
+          {isLastStep && (
+            <div className="rounded-xl bg-[#eff6ff] border border-blue-200/90 p-5 space-y-3">
+              <div className="flex items-center gap-2 text-[#1d4ed8]">
+                <Mic className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <h4 className="text-[15px] font-semibold">Checkpoint do Professor</h4>
+              </div>
+              <p className="text-[14px] text-slate-800 leading-relaxed max-w-[65ch]">
+                {trail.checkpointPrompt}
+              </p>
+              <div className="pt-1">
+                {humanCreditsRemaining > 0 ? (
+                  <Link
+                    to={checkpointUrl}
+                    className={buttonStyles({ variant: 'primary', size: 'sm' })}
+                  >
+                    Enviar versão final para o Prof. Diego ({humanCreditsRemaining}{' '}
+                    {humanCreditsRemaining === 1 ? 'crédito disponível' : 'créditos disponíveis'})
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Link
+                      to="/planos"
+                      className={buttonStyles({ variant: 'primary', size: 'sm' })}
+                    >
+                      Ver planos com áudio de 90s do Prof. Diego
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                    <span className="text-[13px] text-slate-600">
+                      Você está sem créditos de correção humana no momento.
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </Card>
+
+        {/* Navegação entre etapas */}
+        <nav
+          aria-label="Navegação entre etapas"
+          className="flex items-center justify-between gap-3 pt-2"
+        >
+          {activeStepIndex > 0 ? (
+            <Button
+              type="button"
+              variant="secondary"
+              iconLeft={<ArrowLeft className="w-4 h-4" />}
+              onClick={() => selectStep(trail.steps[activeStepIndex - 1].id)}
+            >
+              Etapa anterior
+            </Button>
+          ) : (
+            <Link to="/student/trilhas" className={buttonStyles({ variant: 'secondary' })}>
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              Todas as trilhas
+            </Link>
+          )}
+
+          {!isLastStep ? (
+            <Button
+              type="button"
+              variant="primary"
+              iconRight={<ArrowRight className="w-4 h-4" />}
+              onClick={() => selectStep(trail.steps[activeStepIndex + 1].id)}
+            >
+              Próxima etapa
+            </Button>
+          ) : (
+            <Link to="/student/trilhas" className={buttonStyles({ variant: 'secondary' })}>
+              Voltar para trilhas
+            </Link>
+          )}
+        </nav>
+      </PageContainer>
+    </div>
+  );
+}
+
+export default function Trails() {
+  const { trailId } = useParams();
+  const { userProfile } = useAuth();
+  const uid = userProfile?.uid;
+  const studentBilling = resolveClientBilling(userProfile?.billing);
+
+  const [progress, setProgress] = useState<TrailsProgressState>(() => loadTrailsProgress(uid));
+
+  useEffect(() => {
+    setProgress(loadTrailsProgress(uid));
+  }, [uid]);
+
+  if (!trailId) {
+    return <TrailsIndexView progress={progress} uid={uid} />;
+  }
+
+  const trail = getTrailById(trailId);
+  if (!trail) {
+    return (
+      <PageContainer>
+        <EmptyState
+          icon={<Compass className="w-6 h-6" />}
+          title="Trilha não encontrada"
+          description="Escolha uma das trilhas disponíveis para praticar passo a passo."
+          action={
+            <Link to="/student/trilhas" className={buttonStyles({ variant: 'primary' })}>
+              Ver trilhas de prática
+            </Link>
+          }
+        />
+      </PageContainer>
+    );
+  }
+
+  return (
+    <TrailDetailView
+      trail={trail}
+      progress={progress}
+      uid={uid}
+      humanCreditsRemaining={studentBilling.humanCreditsRemaining}
+      onProgressChange={setProgress}
+    />
+  );
+}

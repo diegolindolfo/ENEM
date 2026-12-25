@@ -106,13 +106,13 @@ export function EssayMirror({
         ).length;
         const pocketCount = reps.filter((r) => Boolean(r.repertorio_de_bolso)).length;
         if (pocketCount > 0 && productiveCount === 0) {
-          return 'Repertório de bolso detectado';
+          return 'Alerta de citação decorada (repertório de bolso)';
         }
         if (pocketCount > 0 && productiveCount > 0) {
-          return `${pluralize(productiveCount, 'repertório produtivo', 'repertórios produtivos')} · ${pluralize(pocketCount, 'alerta de bolso', 'alertas de bolso')}`;
+          return `${pluralize(productiveCount, 'repertório produtivo', 'repertórios produtivos')} · ${pluralize(pocketCount, 'citação decorada', 'citações decoradas')}`;
         }
         if (productiveCount > 0 && pocketCount === 0) {
-          return `Selo Autoral · ${pluralize(productiveCount, 'repertório produtivo', 'repertórios produtivos')}`;
+          return `Repertório autoral · ${pluralize(productiveCount, 'repertório produtivo', 'repertórios produtivos')}`;
         }
         return pluralize(productiveCount, 'repertório produtivo', 'repertórios produtivos');
       }
@@ -219,12 +219,12 @@ export function EssayMirror({
             {pocketCount === 0 && productiveCount > 0 && (
               <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
                 <Check className="w-3.5 h-3.5 text-emerald-600" strokeWidth={2.5} aria-hidden="true" />
-                Selo Anti-Repertório de Bolso · Repertório autoral articulado ao tema
+                Repertório autoral articulado ao tema (sem citação decorada)
               </div>
             )}
             {pocketCount > 0 && (
               <Alert variant="warning">
-                Alerta Cartilha INEP 2025/2026: {pluralize(pocketCount, 'citação classificada como repertório de bolso/coringa', 'citações classificadas como repertório de bolso/coringa')}. Articule diretamente ao recorte temático para não perder pontos na C2.
+                Alerta de citação decorada (repertório de bolso): {pluralize(pocketCount, 'citação genérica detectada', 'citações genéricas detectadas')}. Articule diretamente ao recorte temático para não perder pontos na C2.
               </Alert>
             )}
             {reps.length === 0 ? (
@@ -416,7 +416,7 @@ export function EssayMirror({
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200/80">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">
-                Espelho oficial ENEM
+                Nota nas 5 competências, como no ENEM
               </p>
               {result.copia_percentual !== undefined && result.copia_percentual > 0 && (
                 <span
@@ -502,7 +502,7 @@ export function EssayMirror({
               {!(onApplyToGrade || showPrintButton) && (
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">
-                    Espelho oficial ENEM
+                    Nota nas 5 competências, como no ENEM
                   </p>
                   {result.copia_percentual !== undefined && result.copia_percentual > 0 && (
                     <span

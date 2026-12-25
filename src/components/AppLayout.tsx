@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Users,
   Sparkles,
+  Compass,
 } from 'lucide-react';
 import { logOut } from '../firebase';
 import { useAuth } from '../AuthContext';
@@ -32,6 +33,7 @@ export default function AppLayout() {
         return [
           { path: '/student', icon: Home, label: 'Início', exact: true },
           { path: '/student/essays', icon: FileText, label: 'Redações', exact: false },
+          { path: '/student/trilhas', icon: Compass, label: 'Trilhas', exact: false },
           { path: '/student/study', icon: BookOpen, label: 'Estudar', exact: false },
           { path: '/student/evolution', icon: TrendingUp, label: 'Evolução', exact: false },
           { path: '/profile', icon: User, label: 'Perfil', exact: false },

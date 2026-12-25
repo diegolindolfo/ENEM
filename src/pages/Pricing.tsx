@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -12,6 +12,7 @@ import {
   Tag,
   X,
   Mic,
+  Star,
 } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import {
@@ -21,6 +22,7 @@ import {
   getPlanLabel,
   type BillingSku,
 } from '../lib/billing/catalog';
+import { track } from '../lib/analytics';
 import { PROFESSOR_PROFILE } from '../lib/brand/professor';
 import {
   createCheckout,
@@ -38,6 +40,43 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Alert } from '../components/ui/States';
 import { buttonStyles, inputClassName } from '../lib/design/styles';
+
+const LAST_CHECKOUT_SKU_KEY = 'enem_last_checkout_sku';
+
+function readLastCheckoutSku(): string | undefined {
+  try {
+    return window.sessionStorage.getItem(LAST_CHECKOUT_SKU_KEY) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function saveLastCheckoutSku(sku: BillingSku): void {
+  try {
+    window.sessionStorage.setItem(LAST_CHECKOUT_SKU_KEY, sku);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function clearLastCheckoutSku(): void {
+  try {
+    window.sessionStorage.removeItem(LAST_CHECKOUT_SKU_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function markPurchaseTracked(key: string): boolean {
+  try {
+    const storageKey = `enem_purchase_tracked_${key}`;
+    if (window.sessionStorage.getItem(storageKey)) return false;
+    window.sessionStorage.setItem(storageKey, '1');
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 export default function Pricing() {
   const { currentUser, userProfile } = useAuth();
@@ -63,11 +102,20 @@ export default function Pricing() {
     variant: 'success' | 'info' | 'warning' | 'error';
     message: string;
   } | null>(null);
+  const trackedPurchaseRef = useRef(false);
 
   const checkoutState = searchParams.get('checkout');
   const cupomParam = (searchParams.get('cupom') || '').trim().toUpperCase();
+  const skuParam = (searchParams.get('sku') || '').trim();
+  const anualParam = (searchParams.get('anual') || '').trim();
   const paymentIdParam =
     searchParams.get('payment_id') || searchParams.get('collection_id') || '';
+
+  const annualItem = BILLING_CATALOG.pass_ai_annual;
+  const showAnnualOffer =
+    !annualItem.hiddenFromStorefront ||
+    anualParam === '1' ||
+    skuParam === 'pass_ai_annual';
 
   useEffect(() => {
     setBilling(resolveClientBilling(userProfile?.billing));
@@ -131,7 +179,8 @@ export default function Pricing() {
           'Seu pagamento está pendente de compensação. Assim que o Pix ou boleto confirmar, seus créditos serão liberados automaticamente.',
       });
     }
-    if (currentUser && paymentIdParam && paymentIdParam !== 'null') {
+    const hasPaymentId = Boolean(paymentIdParam && paymentIdParam !== 'null');
+    if (currentUser && hasPaymentId) {
       reconcilePayment(paymentIdParam)
         .then((res) => {
           setBilling(res.billing);
@@ -142,6 +191,12 @@ export default function Pricing() {
                 ? 'Pagamento aprovado! Seus novos créditos já foram liberados na sua conta.'
                 : 'Pagamento confirmado! Seus créditos já estão ativos.',
             });
+            if (!trackedPurchaseRef.current && markPurchaseTracked(paymentIdParam)) {
+              trackedPurchaseRef.current = true;
+              const purchasedSku = skuParam || readLastCheckoutSku();
+              track('purchase', { sku: purchasedSku });
+              clearLastCheckoutSku();
+            }
             const nextParams = new URLSearchParams(searchParams);
             nextParams.delete('payment_id');
             nextParams.delete('collection_id');
@@ -157,8 +212,14 @@ export default function Pricing() {
         message:
           'Recebemos o retorno do seu pagamento! Seus créditos serão atualizados automaticamente em instantes.',
       });
+      if (!hasPaymentId && !trackedPurchaseRef.current && markPurchaseTracked(`return_${skuParam || 'default'}`)) {
+        trackedPurchaseRef.current = true;
+        const purchasedSku = skuParam || readLastCheckoutSku();
+        track('purchase', { sku: purchasedSku });
+        clearLastCheckoutSku();
+      }
     }
-  }, [checkoutState, paymentIdParam, currentUser, searchParams, setSearchParams]);
+  }, [checkoutState, paymentIdParam, skuParam, currentUser, searchParams, setSearchParams]);
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,6 +275,8 @@ export default function Pricing() {
       return;
     }
     setLoadingSku(sku);
+    track('checkout_open', { sku, has_coupon: Boolean(appliedCoupon) });
+    saveLastCheckoutSku(sku);
     try {
       const couponToSend = appliedCoupon && isCouponApplicableToSku(sku) ? appliedCoupon.code : undefined;
       const { checkoutUrl } = await createCheckout(sku, couponToSend);
@@ -231,7 +294,13 @@ export default function Pricing() {
   const hybridHasDiscount = Boolean(appliedCoupon && isCouponApplicableToSku('combo_hybrid_30d'));
   const hybridFinalCents = getDiscountedPriceCents(hybridItem.priceCents, 'combo_hybrid_30d');
 
-  const aiSkus: BillingSku[] = ['pass_ai_30d', 'pass_ai_annual'];
+  const practiceItem = BILLING_CATALOG.pass_ai_30d;
+  const practiceHasDiscount = Boolean(appliedCoupon && isCouponApplicableToSku('pass_ai_30d'));
+  const practiceFinalCents = getDiscountedPriceCents(practiceItem.priceCents, 'pass_ai_30d');
+
+  const annualHasDiscount = Boolean(appliedCoupon && isCouponApplicableToSku('pass_ai_annual'));
+  const annualFinalCents = getDiscountedPriceCents(annualItem.priceCents, 'pass_ai_annual');
+
   const humanSkus: BillingSku[] = ['human_1', 'human_5', 'human_12'];
 
   const dashboardPath =
@@ -243,24 +312,24 @@ export default function Pricing() {
 
   const faqs = [
     {
-      q: 'Como funciona o Combo Híbrido ENEM · 30 dias?',
-      a: 'Você recebe 30 correções com IA auditável (30 dias) para testar rascunhos e corrigir deslizes antes de enviar + 3 créditos de correção humana com o Prof. Diego Lindolfo (com áudio explicativo de até 90s). Os 3 créditos humanos valem por 12 meses.',
+      q: 'Como funciona o plano Com Professor (30 dias)?',
+      a: 'É um passe único de 30 dias sem renovação automática: você recebe trilhas de prática, 30 correções com IA para treinar seus rascunhos e 3 correções feitas pelo Prof. Diego Lindolfo com áudio explicativo de até 90 segundos. Os 3 créditos com o professor valem por 12 meses.',
     },
     {
       q: 'Como funciona o áudio explicativo do professor?',
-      a: 'Em toda correção humana (no Combo Híbrido ou nos pacotes avulsos), o professor grava um áudio curto de até 90 segundos comentando seus pontos fortes e o que ajustar na próxima versão. O player aparece dentro do espelho da redação com ajuste de velocidade (1x, 1.25x, 1.5x).',
+      a: 'Em toda correção com o professor (no plano Com Professor ou na correção avulsa), o Prof. Diego corrige seguindo a matriz oficial do INEP (C1–C5) e grava um áudio curto de até 90 segundos explicando seus pontos fortes e o que ajustar na próxima versão. O retorno chega em até 48 horas úteis com player de áudio (1x, 1.25x, 1.5x).',
     },
     {
       q: 'Como funciona o pagamento via Pix ou Cartão?',
-      a: 'O checkout é processado com segurança pelo Mercado Pago. No Pix, o QR Code ou Pix Copia e Cola libera seus créditos na mesma hora. No cartão, você pode parcelar o passe anual ou os pacotes em até 12x.',
+      a: 'O checkout é processado com segurança pelo Mercado Pago. No Pix, o QR Code ou Pix Copia e Cola libera seus créditos na mesma hora. No cartão de crédito, você pode pagar à vista ou parcelar.',
     },
     {
-      q: 'O Passe ou o Combo renova automaticamente no meu cartão?',
-      a: 'Não! Todos os planos funcionam como passe pré-pago sem cobrança recorrente surpresa. Quando quiser continuar, basta renovar com 1 clique.',
+      q: 'Os planos renovam automaticamente no meu cartão?',
+      a: 'Não! Todos os planos funcionam como passe único pré-pago, sem cobrança recorrente surpresa. Quando quiser continuar, basta escolher novamente.',
     },
     {
-      q: 'Existe garantia de reembolso?',
-      a: 'Sim. Conforme o Código de Defesa do Consumidor (Art. 49), você tem até 7 dias corridos após a compra para solicitar reembolso caso não fique satisfeito e não tenha consumido o pacote contratado.',
+      q: 'Como funciona a garantia de reembolso?',
+      a: 'Não gostou? Devolvemos seu dinheiro em até 7 dias, desde que os créditos não tenham sido usados (garantido também pelo Art. 49 do CDC).',
     },
   ];
 
@@ -308,13 +377,13 @@ export default function Pricing() {
             icon={<Sparkles className="w-3.5 h-3.5" />}
             className="bg-[#eff6ff] text-[#1d4ed8] border-blue-200"
           >
-            Pix na hora · Cartão em até 12x · Sem fidelidade
+            Pix na hora · Cartão · Sem renovação automática
           </Badge>
           <h1 className="mt-4 font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-slate-950">
-            Escolha como evoluir sua redação rumo aos <span className="text-[#1d4ed8]">900+</span>
+            Escolha como evoluir sua redação <span className="text-[#1d4ed8]">para o ENEM</span>
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-            Treine toda semana com correção rápida na hora e receba áudio de até 90s do{' '}
+            Treine toda semana com correção instantânea e receba áudio de até 90s do{' '}
             {PROFESSOR_PROFILE.name} explicando exatamente o que melhorar nas suas redações.
           </p>
 
@@ -349,71 +418,144 @@ export default function Pricing() {
         )}
 
         {/* Quick decision helper */}
-        <section aria-label="Como escolher seu plano" className="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-4xl mx-auto text-sm">
+        <section
+          aria-label="Como escolher seu plano"
+          className="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-4xl mx-auto text-sm"
+        >
           <div className="rounded-xl bg-white border border-blue-200/90 px-4 py-3">
-            <p className="font-semibold text-[#1d4ed8]">Quer subir de nota mais rápido?</p>
+            <p className="font-semibold text-[#1d4ed8]">Quer evoluir mais rápido?</p>
             <p className="text-xs text-slate-600 mt-0.5">
-              Vá de <strong>Combo Híbrido (R$ 54,90)</strong> — IA para treinar + 3 revisões com áudio do professor.
+              Vá de <strong>Com Professor (R$ 54,90)</strong> — trilhas + 30 correções com IA + 3 correções com áudio do professor.
             </p>
           </div>
           <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-3">
-            <p className="font-semibold text-slate-900">Quer treinar muito gastando pouco?</p>
+            <p className="font-semibold text-slate-900">Quer treinar bastante gastando pouco?</p>
             <p className="text-xs text-slate-600 mt-0.5">
-              Vá de <strong>Passe IA (R$ 24,90)</strong> — 30 correções completas por 30 dias.
+              Vá de <strong>Prática (R$ 24,90)</strong> — trilhas de prática + 30 correções com IA por 30 dias.
             </p>
           </div>
           <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-3">
-            <p className="font-semibold text-emerald-800">Quer só o olhar do professor?</p>
+            <p className="font-semibold text-emerald-800">Quer testar o áudio do professor?</p>
             <p className="text-xs text-slate-600 mt-0.5">
-              Escolha um <strong>Pacote Humano</strong> — créditos que valem por 12 meses.
+              Comece na <strong>Correção avulsa (R$ 19,90)</strong> — 1ª correção com o professor, crédito válido por 12 meses.
             </p>
           </div>
         </section>
 
-        {/* Spotlight: Hybrid Combo */}
-        <section aria-labelledby="hybrid-plan-heading">
-          <Card
-            padding="lg"
-            className="border-[#1d4ed8] ring-2 ring-blue-100 shadow-md bg-white overflow-hidden"
-          >
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-7 space-y-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  {hybridHasDiscount && appliedCoupon ? (
-                    <Badge tone="emerald">
-                      -{appliedCoupon.percentOff}% ({appliedCoupon.code})
-                    </Badge>
-                  ) : (
-                    hybridItem.badge && (
-                      <Badge tone="slate" className="bg-[#eff6ff] text-[#1d4ed8] border-blue-200">
-                        {hybridItem.badge}
+        {/* Main 3-Plan Storefront: Grátis · Com Professor · Prática */}
+        <section aria-labelledby="main-plans-heading" className="space-y-6">
+          <div className="sr-only">
+            <h2 id="main-plans-heading">Planos principais</h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+            {/* 1. Grátis */}
+            <Card padding="lg" className="flex flex-col justify-between bg-white">
+              <div>
+                <div className="mb-3 flex flex-col items-start gap-2">
+                  <div className="min-h-[24px] flex items-center">
+                    <Badge tone="slate">Para começar</Badge>
+                  </div>
+                  <h3 className="font-serif text-2xl font-semibold text-slate-950">Grátis</h3>
+                </div>
+                <p className="text-sm text-slate-600 leading-relaxed mb-5">
+                  2 correções com IA + diagnóstico das 5 competências e plano de estudo.
+                </p>
+                <p className="text-4xl font-bold text-slate-950 tabular-nums">R$ 0</p>
+                <p className="text-xs text-slate-500 mt-1">sem cartão de crédito · entra em 10s</p>
+
+                <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{FREE_INITIAL_AI_CREDITS} correções com IA ao criar sua conta</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>Diagnóstico nas 5 competências, como no ENEM</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>Plano de estudo personalizado para a próxima redação</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>Alerta de citação decorada (repertório de bolso)</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="mt-8">
+                <Link
+                  to={currentUser ? '/student/new-essay' : '/login'}
+                  className={buttonStyles({ variant: 'secondary', size: 'lg', fullWidth: true })}
+                >
+                  {currentUser ? 'Escrever redação' : 'Começar grátis'}
+                </Link>
+              </div>
+            </Card>
+
+            {/* 2. Com Professor (Recomendado) */}
+            <Card
+              padding="lg"
+              className="flex flex-col justify-between border-[#1d4ed8] ring-2 ring-blue-100 shadow-md bg-white"
+            >
+              <div>
+                <div className="mb-3 flex flex-col items-start gap-2">
+                  <div className="min-h-[24px] flex flex-wrap items-center gap-2">
+                    {hybridHasDiscount && appliedCoupon ? (
+                      <Badge tone="emerald">
+                        -{appliedCoupon.percentOff}% ({appliedCoupon.code})
                       </Badge>
-                    )
-                  )}
-                  <Badge tone="emerald" icon={<Mic className="w-3 h-3" />}>
-                    Com áudio do professor
-                  </Badge>
+                    ) : (
+                      <Badge
+                        tone="slate"
+                        icon={<Star className="w-3 h-3 fill-current" />}
+                        className="bg-[#eff6ff] text-[#1d4ed8] border-blue-200"
+                      >
+                        {hybridItem.badge || 'Recomendado'}
+                      </Badge>
+                    )}
+                    <Badge tone="emerald" icon={<Mic className="w-3 h-3" />}>
+                      Áudio até 90s
+                    </Badge>
+                  </div>
+                  <h3 className="font-serif text-2xl font-semibold text-slate-950">
+                    {hybridItem.name}
+                  </h3>
                 </div>
 
-                <div>
-                  <h2
-                    id="hybrid-plan-heading"
-                    className="font-serif text-2xl sm:text-3xl font-semibold text-slate-950"
-                  >
-                    {hybridItem.name}
-                  </h2>
-                  <p className="mt-2 text-sm sm:text-base text-slate-600 leading-relaxed">
-                    {hybridItem.shortDescription}
+                <p className="text-sm text-slate-600 leading-relaxed mb-5">
+                  {hybridItem.shortDescription}
+                </p>
+
+                {hybridHasDiscount ? (
+                  <div className="flex items-baseline gap-2.5 flex-wrap">
+                    <span className="text-lg font-semibold text-slate-400 line-through tabular-nums">
+                      {hybridItem.priceFormatted}
+                    </span>
+                    <p className="text-4xl font-bold text-emerald-700 tabular-nums">
+                      {formatBrl(hybridFinalCents)}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-4xl font-bold text-slate-950 tabular-nums">
+                    {hybridItem.priceFormatted}
+                  </p>
+                )}
+                {hybridItem.installmentsNote && (
+                  <p className="text-xs text-slate-500 mt-1">{hybridItem.installmentsNote}</p>
+                )}
+
+                <div className="mt-3 rounded-xl bg-[#eff6ff] border border-blue-200/80 px-3.5 py-2.5 space-y-0.5">
+                  <p className="text-xs font-semibold text-[#1d4ed8]">
+                    Separados custariam R$ 84,60 — economia de R$ 29,70
+                  </p>
+                  <p className="text-xs font-medium text-slate-600">
+                    Menos que 1 aula particular
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700 bg-[#f7f8fa] border border-slate-200/80 rounded-xl px-3.5 py-2.5">
-                  <span className="text-[#1d4ed8]">1. Treine rascunhos com IA na hora</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                  <span className="text-emerald-700">2. Valide a versão final com o {PROFESSOR_PROFILE.shortName} + áudio 90s</span>
-                </div>
-
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-slate-700">
+                <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
                   {hybridItem.features.map((feat) => (
                     <li key={feat} className="flex items-start gap-2">
                       <CheckCircle2
@@ -426,31 +568,7 @@ export default function Pricing() {
                 </ul>
               </div>
 
-              <div className="lg:col-span-5 rounded-2xl bg-[#f7f8fa] border border-slate-200/90 p-6 space-y-5 text-center lg:text-left">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                    Passe único · sem renovação automática
-                  </p>
-                  {hybridHasDiscount ? (
-                    <div className="flex items-baseline justify-center lg:justify-start gap-2.5 flex-wrap">
-                      <span className="text-lg font-semibold text-slate-400 line-through tabular-nums">
-                        {hybridItem.priceFormatted}
-                      </span>
-                      <p className="text-4xl font-bold text-emerald-700 tabular-nums">
-                        {formatBrl(hybridFinalCents)}
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="text-4xl font-bold text-slate-950 tabular-nums">
-                      {hybridItem.priceFormatted}
-                    </p>
-                  )}
-                  <p className="text-xs text-slate-500 mt-1">{hybridItem.installmentsNote}</p>
-                  <p className="text-xs text-[#1d4ed8] font-semibold mt-2">
-                    Separados custariam R$ 84,60 (economia de R$ 29,70)
-                  </p>
-                </div>
-
+              <div className="mt-8">
                 <Button
                   variant="primary"
                   size="lg"
@@ -463,15 +581,170 @@ export default function Pricing() {
                   {loadingSku === 'combo_hybrid_30d'
                     ? 'Abrindo Mercado Pago...'
                     : currentUser
-                    ? 'Garantir Combo Híbrido'
-                    : 'Entrar e garantir Combo'}
+                    ? 'Escolher Com Professor'
+                    : 'Entrar e ativar'}
                 </Button>
               </div>
-            </div>
-          </Card>
+            </Card>
+
+            {/* 3. Prática */}
+            <Card padding="lg" className="flex flex-col justify-between bg-white">
+              <div>
+                <div className="mb-3 flex flex-col items-start gap-2">
+                  <div className="min-h-[24px] flex items-center">
+                    {practiceHasDiscount && appliedCoupon ? (
+                      <Badge tone="emerald">
+                        -{appliedCoupon.percentOff}% ({appliedCoupon.code})
+                      </Badge>
+                    ) : (
+                      <Badge tone="slate">Passe de 30 dias</Badge>
+                    )}
+                  </div>
+                  <h3 className="font-serif text-2xl font-semibold text-slate-950">
+                    {practiceItem.name}
+                  </h3>
+                </div>
+
+                <p className="text-sm text-slate-600 leading-relaxed mb-5">
+                  {practiceItem.shortDescription}
+                </p>
+
+                {practiceHasDiscount ? (
+                  <div className="flex items-baseline gap-2.5 flex-wrap">
+                    <span className="text-lg font-semibold text-slate-400 line-through tabular-nums">
+                      {practiceItem.priceFormatted}
+                    </span>
+                    <p className="text-4xl font-bold text-emerald-700 tabular-nums">
+                      {formatBrl(practiceFinalCents)}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-4xl font-bold text-slate-950 tabular-nums">
+                    {practiceItem.priceFormatted}
+                  </p>
+                )}
+                {practiceItem.installmentsNote && (
+                  <p className="text-xs text-slate-500 mt-1">{practiceItem.installmentsNote}</p>
+                )}
+
+                <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
+                  {practiceItem.features.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2">
+                      <CheckCircle2
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mt-8">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  fullWidth
+                  loading={loadingSku === 'pass_ai_30d'}
+                  disabled={Boolean(loadingSku && loadingSku !== 'pass_ai_30d')}
+                  onClick={() => handleBuy('pass_ai_30d')}
+                  iconRight={<ArrowRight className="w-4 h-4" />}
+                >
+                  {loadingSku === 'pass_ai_30d'
+                    ? 'Abrindo Mercado Pago...'
+                    : currentUser
+                    ? 'Escolher Prática'
+                    : 'Entrar e ativar'}
+                </Button>
+              </div>
+            </Card>
+          </div>
         </section>
 
-        {/* Discreet expandable Coupon Box below main recommendation */}
+        {/* Optional Campaign Card: Annual Pass (only via ?anual=1 or ?sku=pass_ai_annual) */}
+        {showAnnualOffer && (
+          <section aria-labelledby="annual-plan-heading">
+            <Card padding="lg" className="border-slate-300 bg-white shadow-xs">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div className="lg:col-span-8 space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {annualHasDiscount && appliedCoupon ? (
+                      <Badge tone="emerald">
+                        -{appliedCoupon.percentOff}% ({appliedCoupon.code})
+                      </Badge>
+                    ) : (
+                      annualItem.badge && (
+                        <Badge tone="slate" className="bg-[#eff6ff] text-[#1d4ed8] border-blue-200">
+                          {annualItem.badge}
+                        </Badge>
+                      )
+                    )}
+                    <Badge tone="slate">Oferta anual</Badge>
+                  </div>
+                  <h2
+                    id="annual-plan-heading"
+                    className="font-serif text-2xl font-semibold text-slate-950"
+                  >
+                    {annualItem.name}
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    {annualItem.shortDescription}
+                  </p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-slate-700 pt-1">
+                    {annualItem.features.map((feat) => (
+                      <li key={feat} className="flex items-start gap-2">
+                        <CheckCircle2
+                          className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="lg:col-span-4 rounded-2xl bg-[#f7f8fa] border border-slate-200/90 p-5 space-y-4 text-center lg:text-left">
+                  <div>
+                    {annualHasDiscount ? (
+                      <div className="flex items-baseline justify-center lg:justify-start gap-2.5 flex-wrap">
+                        <span className="text-base font-semibold text-slate-400 line-through tabular-nums">
+                          {annualItem.priceFormatted}
+                        </span>
+                        <p className="text-3xl font-bold text-emerald-700 tabular-nums">
+                          {formatBrl(annualFinalCents)}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-3xl font-bold text-slate-950 tabular-nums">
+                        {annualItem.priceFormatted}
+                      </p>
+                    )}
+                    {annualItem.installmentsNote && (
+                      <p className="text-xs text-slate-500 mt-1">{annualItem.installmentsNote}</p>
+                    )}
+                  </div>
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    fullWidth
+                    loading={loadingSku === 'pass_ai_annual'}
+                    disabled={Boolean(loadingSku && loadingSku !== 'pass_ai_annual')}
+                    onClick={() => handleBuy('pass_ai_annual')}
+                    iconRight={<ArrowRight className="w-4 h-4" />}
+                  >
+                    {loadingSku === 'pass_ai_annual'
+                      ? 'Abrindo Mercado Pago...'
+                      : currentUser
+                      ? 'Ativar passe anual'
+                      : 'Entrar e ativar'}
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          </section>
+        )}
+
+        {/* Discreet expandable Coupon Box */}
         <section aria-label="Cupom de desconto" className="text-center">
           {!showCouponBox && !appliedCoupon ? (
             <button
@@ -554,177 +827,30 @@ export default function Pricing() {
           )}
         </section>
 
-        {/* Section 2: AI Plans */}
-        <section aria-labelledby="ai-plans-heading" className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] mb-1">
-                Somente correção com IA
-              </p>
-              <h2
-                id="ai-plans-heading"
-                className="font-serif text-2xl sm:text-3xl font-semibold text-slate-950"
-              >
-                Planos para treinar toda semana com IA
-              </h2>
-            </div>
-            <p className="text-sm text-slate-600">
-              Nota imediata nas 5 competências, alerta contra clichês e Tutor IA 24h.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            {/* Free Tier */}
-            <Card padding="lg" className="flex flex-col justify-between bg-white">
-              <div>
-                <div className="mb-2 flex flex-col items-start gap-2">
-                  <div className="min-h-[22px] flex items-center">
-                    <Badge tone="slate">Para testar</Badge>
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900">Plano Gratuito</h3>
-                </div>
-                <p className="text-sm text-slate-600 leading-relaxed mb-5">
-                  Experimente o espelho oficial por competências sem cadastrar cartão.
-                </p>
-                <p className="text-3xl font-bold text-slate-950 tabular-nums">R$ 0</p>
-                <p className="text-xs text-slate-500 mt-1">sem compromisso</p>
-
-                <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>{FREE_INITIAL_AI_CREDITS} correções IA completas ao criar sua conta</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Alerta contra citações clichê e guia das 5 competências</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Banco de 27 repertórios em 9 eixos</span>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="mt-8">
-                <Link
-                  to={currentUser ? '/student/new-essay' : '/login'}
-                  className={buttonStyles({ variant: 'secondary', size: 'lg', fullWidth: true })}
-                >
-                  {currentUser ? 'Escrever redação' : 'Começar grátis'}
-                </Link>
-              </div>
-            </Card>
-
-            {aiSkus.map((sku) => {
-              const item = BILLING_CATALOG[sku];
-              const hasDiscount = Boolean(appliedCoupon && isCouponApplicableToSku(sku));
-              const finalCents = getDiscountedPriceCents(item.priceCents, sku);
-              return (
-                <Card
-                  key={sku}
-                  padding="lg"
-                  className="flex flex-col justify-between bg-white"
-                >
-                  <div>
-                    <div className="mb-2 flex flex-col items-start gap-2">
-                      <div className="min-h-[22px] flex items-center">
-                        {hasDiscount && appliedCoupon ? (
-                          <Badge tone="emerald">
-                            -{appliedCoupon.percentOff}% ({appliedCoupon.code})
-                          </Badge>
-                        ) : (
-                          item.badge && (
-                            <Badge
-                              tone="slate"
-                              className="bg-[#eff6ff] text-[#1d4ed8] border-blue-200"
-                            >
-                              {item.badge}
-                            </Badge>
-                          )
-                        )}
-                      </div>
-                      <h3 className="text-lg font-bold text-slate-900">{item.name}</h3>
-                    </div>
-                    <p className="text-sm text-slate-600 leading-relaxed mb-5">
-                      {item.shortDescription}
-                    </p>
-                    {hasDiscount ? (
-                      <div className="flex items-baseline gap-2.5 flex-wrap">
-                        <span className="text-base font-semibold text-slate-400 line-through tabular-nums">
-                          {item.priceFormatted}
-                        </span>
-                        <p className="text-3xl font-bold text-emerald-700 tabular-nums">
-                          {formatBrl(finalCents)}
-                        </p>
-                      </div>
-                    ) : (
-                      <p className="text-3xl font-bold text-slate-950 tabular-nums">
-                        {item.priceFormatted}
-                      </p>
-                    )}
-                    {item.installmentsNote && (
-                      <p className="text-xs text-slate-500 mt-1">{item.installmentsNote}</p>
-                    )}
-
-                    <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
-                      {item.features.map((feat) => (
-                        <li key={feat} className="flex items-start gap-2">
-                          <CheckCircle2
-                            className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
-                            aria-hidden="true"
-                          />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="mt-8">
-                    <Button
-                      variant="secondary"
-                      size="lg"
-                      fullWidth
-                      loading={loadingSku === sku}
-                      disabled={Boolean(loadingSku && loadingSku !== sku)}
-                      onClick={() => handleBuy(sku)}
-                      iconRight={<ArrowRight className="w-4 h-4" />}
-                    >
-                      {loadingSku === sku
-                        ? 'Abrindo Mercado Pago...'
-                        : currentUser
-                        ? 'Ativar com Pix / Cartão'
-                        : 'Entrar e ativar'}
-                    </Button>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Section 3: Human Professor Packs */}
+        {/* Section 2: Correção avulsa com o professor */}
         <section aria-labelledby="human-plans-heading" className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700 mb-1">
-                Correção Humana + Áudio (90s)
+                Áudio explicativo de até 90s · Retorno em até 48h úteis
               </p>
               <h2
                 id="human-plans-heading"
                 className="font-serif text-2xl sm:text-3xl font-semibold text-slate-950 flex items-center gap-2.5"
               >
                 <GraduationCap className="w-7 h-7 text-emerald-600 shrink-0" aria-hidden="true" />
-                Pacotes avulsos com o {PROFESSOR_PROFILE.name}
+                Correção avulsa com o professor
               </h2>
             </div>
             <p className="text-sm text-slate-600">
-              Créditos válidos por 12 meses. Mesmo professor em todas as redações.
+              {PROFESSOR_PROFILE.name} corrige seguindo a matriz oficial do INEP (C1–C5). Créditos válidos por 12 meses.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
             {humanSkus.map((sku) => {
               const item = BILLING_CATALOG[sku];
+              const isEntryDoor = sku === 'human_1';
               const hasDiscount = Boolean(appliedCoupon && isCouponApplicableToSku(sku));
               const finalCents = getDiscountedPriceCents(item.priceCents, sku);
               return (
@@ -732,7 +858,7 @@ export default function Pricing() {
                   key={sku}
                   padding="lg"
                   className={`flex flex-col justify-between bg-white ${
-                    item.highlighted ? 'border-emerald-500 ring-2 ring-emerald-100 shadow-md' : ''
+                    isEntryDoor ? 'border-emerald-500 ring-2 ring-emerald-100 shadow-md' : ''
                   }`}
                 >
                   <div>
@@ -769,6 +895,12 @@ export default function Pricing() {
                       <p className="text-xs text-slate-500 mt-1">{item.installmentsNote}</p>
                     )}
 
+                    {isEntryDoor && (
+                      <p className="mt-3 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2 text-xs font-semibold text-emerald-800">
+                        1ª correção com o professor por R$ 19,90 — experimente o áudio de até 90s
+                      </p>
+                    )}
+
                     <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
                       {item.features.map((feat) => (
                         <li key={feat} className="flex items-start gap-2">
@@ -784,7 +916,7 @@ export default function Pricing() {
 
                   <div className="mt-8">
                     <Button
-                      variant={item.highlighted ? 'primary' : 'secondary'}
+                      variant={isEntryDoor ? 'primary' : 'secondary'}
                       size="lg"
                       fullWidth
                       loading={loadingSku === sku}
@@ -795,7 +927,9 @@ export default function Pricing() {
                       {loadingSku === sku
                         ? 'Abrindo Mercado Pago...'
                         : currentUser
-                        ? 'Comprar pacote'
+                        ? isEntryDoor
+                          ? 'Garantir 1ª correção'
+                          : 'Comprar pacote'
                         : 'Entrar e comprar'}
                     </Button>
                   </div>
@@ -819,7 +953,7 @@ export default function Pricing() {
           <div className="flex items-start gap-3">
             <CreditCard className="w-5 h-5 text-[#1d4ed8] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p className="font-bold text-slate-900">Cartão em até 12x</p>
+              <p className="font-bold text-slate-900">Cartão de crédito</p>
               <p className="text-slate-600 text-xs mt-0.5">
                 Checkout seguro processado diretamente pelo Mercado Pago.
               </p>
@@ -830,7 +964,7 @@ export default function Pricing() {
             <div>
               <p className="font-bold text-slate-900">Garantia de 7 dias</p>
               <p className="text-slate-600 text-xs mt-0.5">
-                Direito de arrependimento garantido pelo Art. 49 do CDC.
+                Não gostou? Devolvemos seu dinheiro em até 7 dias, desde que os créditos não tenham sido usados.
               </p>
             </div>
           </div>

@@ -15,11 +15,16 @@ import {
   Share2,
   ArrowRight,
   TrendingUp,
+  Compass,
+  Users,
 } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { generateRewritePlan, createTutorChat } from '../../services/ai';
 import { ApiQuotaError, resolveClientBilling } from '../../services/billing';
 import { shareOrDownloadScoreCard } from '../../lib/shareCard';
+import { track } from '../../lib/analytics';
+import { diagnoseCompetencies } from '../../lib/trails/diagnosis';
+import { getTrailById } from '../../lib/trails/data';
 import { useAuth } from '../../AuthContext';
 import { useToast } from '../../components/Toast';
 import { EssayMirror } from '../../components/EssayMirror';
@@ -65,7 +70,7 @@ const COMPETENCY_DETAILS: Record<
     description:
       'Avalia a compreensão da proposta temática, o atendimento ao texto dissertativo-argumentativo em 3 partes e o uso legitimado, pertinente e produtivo de repertório sociocultural.',
     tips: [
-      'Evite "repertório de bolso": articule a citação diretamente ao seu argumento.',
+      'Evite citações decoradas ("repertório de bolso"): articule o repertório diretamente ao seu argumento.',
       'Não copie os textos motivadores (cópia >= 25% trava a nota na C2; >= 70% anula).',
       'Garanta introdução, desenvolvimento e conclusão bem estruturados (sem monobloco).',
     ],
@@ -427,6 +432,7 @@ export default function ViewEssay() {
         isHumanGraded: !isInstantAI,
         graderName: correction?.correctorName || 'Prof. Diego Lindolfo',
       });
+      track('share_card', { score: total, mode });
       showToast(
         mode === 'shared'
           ? 'Card da nota compartilhado!'
@@ -439,6 +445,40 @@ export default function ViewEssay() {
       }
     } finally {
       setSharingCard(false);
+    }
+  };
+
+  const referralUrl =
+    typeof window !== 'undefined' && userProfile?.uid
+      ? `${window.location.origin}/login?ref=${encodeURIComponent(userProfile.uid)}`
+      : '';
+
+  const handleShareReferral = async () => {
+    if (!referralUrl) return;
+    const shareText = `Estou treinando redação do ENEM com correção nas 5 competências! Entre pelo meu link e ganhe +1 correção com IA grátis: ${referralUrl}`;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({
+          title: 'Convite para treinar redação do ENEM',
+          text: shareText,
+          url: referralUrl,
+        });
+        track('referral_shared', { source: 'view_essay', method: 'native_share' });
+        showToast('Convite compartilhado!', 'success');
+        return;
+      }
+      await navigator.clipboard.writeText(referralUrl);
+      track('referral_shared', { source: 'view_essay', method: 'clipboard' });
+      showToast('Link de convite copiado! Envie para seus amigos.', 'success');
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') return;
+      try {
+        await navigator.clipboard.writeText(referralUrl);
+        track('referral_shared', { source: 'view_essay', method: 'clipboard' });
+        showToast('Link de convite copiado! Envie para seus amigos.', 'success');
+      } catch {
+        showToast('Não foi possível copiar o link automaticamente.', 'error');
+      }
     }
   };
 
@@ -469,6 +509,9 @@ export default function ViewEssay() {
   const paragrafos = essay.text
     ? separarParagrafosTexto(essay.text, effectiveGradingResult?.evidencias_auditadas?.eh_monobloco)
     : [];
+  const diagnosis =
+    essay.status === 'graded' && effectiveScores ? diagnoseCompetencies(effectiveScores) : null;
+  const recommendedTrail = diagnosis ? getTrailById(diagnosis.recommendedTrailId) : undefined;
 
   const handleSelectAnnotationFromText = (annId: string | null) => {
     setSelectedAnnotationId(annId);
@@ -624,13 +667,48 @@ export default function ViewEssay() {
             );
           })()}
 
-        {/* 1. Espelho oficial na matriz INEP quando disponível */}
+        {/* 1. Nota nas 5 competências na matriz INEP quando disponível */}
         {effectiveGradingResult && (
           <EssayMirror
             result={effectiveGradingResult}
             essayText={essay.text}
             showTextSection={false}
           />
+        )}
+
+        {/* 1.5 Seu diagnóstico pós-correção */}
+        {essay.status === 'graded' && diagnosis && recommendedTrail && (
+          <Card
+            as="section"
+            padding="md"
+            className="border-l-4 border-l-[#1d4ed8] print:hidden"
+            aria-labelledby="post-correction-diagnosis"
+          >
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1.5 max-w-[65ch]">
+                <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
+                  <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  Seu diagnóstico
+                </p>
+                <h2
+                  id="post-correction-diagnosis"
+                  className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
+                >
+                  {diagnosis.headline}
+                </h2>
+                <p className="text-[15px] text-slate-600 leading-relaxed">{diagnosis.reason}</p>
+              </div>
+              <div className="shrink-0">
+                <Link
+                  to={`/student/trilhas/${recommendedTrail.id}`}
+                  className={buttonStyles({ variant: 'primary' })}
+                >
+                  Praticar {recommendedTrail.shortTitle}
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </Card>
         )}
 
         {/* 2. Parecer + Próximo passo (antes da leitura longa do texto) */}
@@ -655,7 +733,7 @@ export default function ViewEssay() {
                   {statusMeta.label}
                   {essay.status === 'graded' && (
                     <span className="font-normal text-slate-600">
-                      · {isInstantAI ? 'Treino IA (Matriz INEP)' : correction?.correctorName || 'Correção humana'}
+                      · {isInstantAI ? 'Correção com IA (Matriz INEP)' : correction?.correctorName || 'Correção com professor'}
                     </span>
                   )}
                 </p>
@@ -806,6 +884,30 @@ export default function ViewEssay() {
                 >
                   Reescrever esta redação
                 </Button>
+
+                {referralUrl && (
+                  <div className="rounded-2xl bg-[#f1f4f9] border border-slate-200/80 p-5 space-y-3">
+                    <div className="flex items-center gap-2 text-slate-900">
+                      <Users className="w-4 h-4 text-[#1d4ed8] shrink-0" aria-hidden="true" />
+                      <h3 className="text-[14px] font-semibold">
+                        Convide um amigo e ganhe +1 correção com IA
+                      </h3>
+                    </div>
+                    <p className="text-[13px] text-slate-600 leading-relaxed">
+                      Quem entrar pelo seu link recebe +1 correção grátis na chegada e você ganha
+                      +1 crédito bônus.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      iconLeft={<Share2 className="w-3.5 h-3.5" />}
+                      onClick={handleShareReferral}
+                    >
+                      Compartilhar link de convite
+                    </Button>
+                  </div>
+                )}
               </>
             ) : (
               <Card padding="md" className="space-y-2">

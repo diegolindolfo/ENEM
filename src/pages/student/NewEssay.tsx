@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link, useSearchParams } from 'react-router-dom';
 import {
   collection,
   getDocs,
@@ -40,7 +40,10 @@ import {
   Trash2,
   Check,
   PanelRightOpen,
+  Compass,
 } from 'lucide-react';
+import { track, trackOnce } from '../../lib/analytics';
+import { getTrailById } from '../../lib/trails/data';
 import { useToast } from '../../components/Toast';
 import { PdfPreview } from '../../components/PdfPreview';
 import { UpgradeModal } from '../../components/UpgradeModal';
@@ -69,9 +72,16 @@ export default function NewEssay() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const themeSelectId = useId();
 
   const state = (location.state || {}) as { themeId?: string; rewriteOf?: string };
+  const themeQueryParam = (searchParams.get('theme') || '').trim();
+  const trailQueryParam = (searchParams.get('trail') || '').trim();
+  const focusQueryParam = (searchParams.get('focus') || '').trim();
+  const isProfessorCheckpoint = searchParams.get('checkpoint') === 'professor';
+  const activeTrail = getTrailById(trailQueryParam);
+
   const initialThemeId = state.themeId || '';
   const rewriteOf = state.rewriteOf || null;
 
@@ -181,6 +191,29 @@ export default function NewEssay() {
     };
     fetchThemes();
   }, [showToast]);
+
+  // Pré-selecionar tema via query param opcional (?theme=...)
+  useEffect(() => {
+    if (!themeQueryParam || initialThemeId || themesLoading || themes.length === 0 || selectedTheme) {
+      return;
+    }
+    const exactMatch = themes.find((t) => t.id === themeQueryParam);
+    if (exactMatch) {
+      setSelectedTheme(exactMatch.id);
+      setStep('write');
+      setIsTimerRunning(true);
+      return;
+    }
+    const normalized = themeQueryParam.toLowerCase();
+    const fuzzyMatch = themes.find(
+      (t) =>
+        (t.title || '').toLowerCase().includes(normalized) ||
+        (t.axis || '').toLowerCase().includes(normalized)
+    );
+    if (fuzzyMatch) {
+      setSelectedTheme(fuzzyMatch.id);
+    }
+  }, [themeQueryParam, initialThemeId, themesLoading, themes, selectedTheme]);
 
   // Restaurar rascunho local quando tema for selecionado
   useEffect(() => {
@@ -629,6 +662,8 @@ export default function NewEssay() {
         });
         setBilling(res.billing);
         clearDraftStorage();
+        trackOnce('first_essay', { mode: 'human' });
+        track('essay_submitted', { mode: 'human' });
         setStep('success');
         return;
       }
@@ -645,6 +680,8 @@ export default function NewEssay() {
 
       setBilling(evalRes.billing);
       clearDraftStorage();
+      trackOnce('first_essay', { mode: 'ai_instant' });
+      track('essay_submitted', { mode: 'ai_instant' });
       showToast('Correção instantânea concluída!', 'success');
       navigate(`/student/essay/${evalRes.essayId}`);
     } catch (error) {
@@ -789,6 +826,36 @@ export default function NewEssay() {
           )
         }
       />
+
+      {/* Faixa discreta de foco da trilha quando veio de /student/trilhas */}
+      {activeTrail && (
+        <div className="bg-[#eff6ff] border-b border-blue-200/80 px-4 sm:px-6 lg:px-8 py-2.5">
+          <div
+            className={`${
+              step === 'write' ? 'max-w-7xl' : 'max-w-6xl'
+            } mx-auto flex flex-wrap items-center justify-between gap-2 text-[13px]`}
+          >
+            <div className="flex items-center gap-2 text-slate-800 min-w-0">
+              <Compass className="w-4 h-4 text-[#1d4ed8] shrink-0" aria-hidden="true" />
+              <span className="truncate sm:whitespace-normal">
+                <strong className="font-semibold text-[#1d4ed8]">
+                  {isProfessorCheckpoint ? 'Checkpoint do Professor' : `Foco ${(focusQueryParam || activeTrail.competencyCode).toUpperCase()}`}
+                </strong>
+                {' · '}
+                {isProfessorCheckpoint
+                  ? `${activeTrail.shortTitle}: ao terminar, envie para correção com professor para receber o áudio de 90s do Prof. Diego.`
+                  : `Aplicando a trilha ${activeTrail.title}.`}
+              </span>
+            </div>
+            <Link
+              to={`/student/trilhas/${activeTrail.id}`}
+              className="font-semibold text-[#1d4ed8] hover:underline shrink-0"
+            >
+              Voltar à trilha →
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Collapsible Proposal & Motivators Drawer during writing */}
       {step === 'write' && showMotivatorsDrawer && activeTheme && (

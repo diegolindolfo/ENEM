@@ -6,6 +6,7 @@ import { createGrammarRouter, type GrammarRouterDeps } from './routes/grammar.js
 import { createEmailRouter, type EmailRouterDeps } from './routes/email.js';
 import { createBillingRouters, type BillingRouterDeps } from './routes/billing.js';
 import { createEssaysRouter, type EssaysRouterDeps } from './routes/essays.js';
+import { createLeadsRouters, type LeadsRouterDeps } from './routes/leads.js';
 
 export interface CreateAppOptions {
   authDeps?: AuthMiddlewareDeps;
@@ -14,6 +15,7 @@ export interface CreateAppOptions {
   emailDeps?: EmailRouterDeps;
   billingDeps?: BillingRouterDeps;
   essaysDeps?: EssaysRouterDeps;
+  leadsDeps?: LeadsRouterDeps;
 }
 
 function resolveFirebaseProjectIdFromEnv(): string | null {
@@ -90,12 +92,17 @@ export function createApp(options: CreateAppOptions = {}) {
   });
 
   const { webhookRouter, protectedRouter } = createBillingRouters(options.billingDeps);
+  const { publicLeadsRouter, meAcquisitionRouter } = createLeadsRouters(options.leadsDeps);
 
   // Webhook público (verificado por assinatura HMAC do Mercado Pago)
   app.use('/api/billing/webhook', webhookRouter);
 
+  // Captura de leads pública (rate limit + honeypot + consentimento LGPD)
+  app.use('/api/leads', publicLeadsRouter);
+
   const requireAuth = createAuthMiddleware(options.authDeps);
 
+  app.use('/api/me/acquisition', requireAuth, meAcquisitionRouter);
   app.use('/api/billing', requireAuth, protectedRouter);
   app.use('/api/essays', requireAuth, createEssaysRouter(options.essaysDeps));
   app.use('/api/ai', requireAuth, createAiRouter(options.aiDeps));

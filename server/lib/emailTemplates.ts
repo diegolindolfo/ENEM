@@ -39,7 +39,7 @@ export function buildEssayGradedEmail(params: {
           <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; font-weight: 700;">Nota Final</div>
           <div style="font-size: 40px; font-weight: 900; color: #1d4ed8; margin-top: 4px;">${safeScore}</div>
         </div>
-        <p style="line-height: 1.6;">Acesse a plataforma para conferir o espelho detalhado por competência, anotações no texto, áudio explicativo (quando disponível) e seu plano de reescrita.</p>
+        <p style="line-height: 1.6;">Acesse a plataforma para conferir sua nota nas 5 competências, como no ENEM, anotações no texto, áudio explicativo (quando disponível) e seu plano de reescrita.</p>
         <a href="${safeEssayUrl}" style="display: inline-block; background-color: #1d4ed8; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Ver Correção Completa</a>
       </div>
     `,
@@ -86,7 +86,7 @@ export function buildPaymentConfirmedEmail(params: {
 
   const creditLines: string[] = [];
   if (params.aiCreditsAdded > 0) {
-    creditLines.push(`<strong>+${params.aiCreditsAdded}</strong> correções com IA auditável`);
+    creditLines.push(`<strong>+${params.aiCreditsAdded}</strong> correções com IA`);
   }
   if (params.humanCreditsAdded > 0) {
     creditLines.push(
@@ -138,7 +138,7 @@ export function buildNewHumanEssayAlertEmail(params: {
     html: `
       <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px;">
         <h2 style="color: #1d4ed8; margin-top: 0;">Nova Redação na Fila Humana</h2>
-        <p style="line-height: 1.6;">Um aluno enviou uma redação para correção humana com <strong>prazo SLA de 48h úteis</strong>.</p>
+        <p style="line-height: 1.6;">Um aluno enviou uma redação para correção humana com <strong>prazo de até 48h úteis</strong>.</p>
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 16px 0; line-height: 1.7;">
           <div><strong>Aluno:</strong> ${safeStudent}</div>
           <div><strong>Tema:</strong> ${safeTheme}</div>

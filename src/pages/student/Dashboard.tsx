@@ -23,10 +23,14 @@ import {
   Copy,
   Check,
   Sparkles,
+  Compass,
 } from 'lucide-react';
 import { COMPETENCIES, ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
 import { getFriendlyGreeting, pluralize } from '../../lib/text/pluralize';
 import { claimReferral, resolveClientBilling } from '../../services/billing';
+import { diagnoseCompetencies } from '../../lib/trails/diagnosis';
+import { getTrailById } from '../../lib/trails/data';
+import { getTrailCompletionStats, loadTrailsProgress } from '../../lib/trails/progress';
 import { useToast } from '../../components/Toast';
 import { buttonStyles, inputClassName } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
@@ -227,6 +231,28 @@ export default function StudentDashboard() {
     typeof window !== 'undefined' && userProfile?.uid
       ? `${window.location.origin}/login?ref=${encodeURIComponent(userProfile.uid)}`
       : '';
+
+  const trailsProgress = useMemo(() => loadTrailsProgress(userProfile?.uid), [userProfile?.uid]);
+  const dashboardDiagnosis = useMemo(() => {
+    if (gradedEssays.length === 0) return null;
+    const scoreMap: Record<string, number> = {};
+    for (const c of competencyAverages) {
+      scoreMap[c.id] = c.avg;
+    }
+    return diagnoseCompetencies({
+      c1: scoreMap.c1,
+      c2: scoreMap.c2,
+      c3: scoreMap.c3,
+      c4: scoreMap.c4,
+      c5: scoreMap.c5,
+    });
+  }, [gradedEssays.length, competencyAverages]);
+  const recommendedTrail = dashboardDiagnosis
+    ? getTrailById(dashboardDiagnosis.recommendedTrailId)
+    : undefined;
+  const recommendedTrailStats = recommendedTrail
+    ? getTrailCompletionStats(trailsProgress, recommendedTrail)
+    : null;
 
   const handleSaveNickname = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -473,6 +499,93 @@ export default function StudentDashboard() {
             </div>
           )}
         </section>
+
+        {/* Seu próximo passo: diagnóstico grátis ou continuidade da trilha */}
+        {!loading && (
+          <section aria-labelledby="next-step-heading">
+            {gradedEssays.length === 0 ? (
+              <div className="rounded-2xl bg-white border border-slate-200/90 border-l-4 border-l-[#1d4ed8] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-1 max-w-[65ch]">
+                  <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
+                    <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    Seu próximo passo
+                  </p>
+                  <h2
+                    id="next-step-heading"
+                    className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
+                  >
+                    Faça seu diagnóstico grátis
+                  </h2>
+                  <p className="text-[15px] text-slate-600 leading-relaxed">
+                    Envie uma redação para receber sua nota nas 5 competências e descobrir qual
+                    trilha de prática gera mais pontos para você.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-2 shrink-0">
+                  <Link
+                    to="/student/new-essay"
+                    className={buttonStyles({ variant: 'primary' })}
+                  >
+                    Fazer diagnóstico grátis
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to="/student/trilhas"
+                    className="text-[13px] font-semibold text-[#1d4ed8] hover:underline"
+                  >
+                    Ou praticar nas trilhas agora →
+                  </Link>
+                </div>
+              </div>
+            ) : dashboardDiagnosis && recommendedTrail && recommendedTrailStats ? (
+              <div className="rounded-2xl bg-white border border-slate-200/90 border-l-4 border-l-[#1d4ed8] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                <div className="space-y-2 flex-1 max-w-[65ch]">
+                  <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
+                    <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    Seu próximo passo
+                  </p>
+                  <h2
+                    id="next-step-heading"
+                    className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
+                  >
+                    Continue sua trilha: {recommendedTrail.shortTitle}
+                  </h2>
+                  <p className="text-[14px] text-slate-600 leading-relaxed">
+                    {dashboardDiagnosis.reason}
+                  </p>
+                  <div className="pt-1 space-y-1.5 max-w-md">
+                    <div className="flex items-center justify-between text-[13px] font-medium text-slate-700 tabular-nums">
+                      <span>
+                        {recommendedTrailStats.completedCount} de {recommendedTrailStats.totalCount}{' '}
+                        etapas concluídas
+                      </span>
+                      <span className="font-semibold text-[#1d4ed8]">
+                        {recommendedTrailStats.percent}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#1d4ed8] transition-[width] duration-300"
+                        style={{ width: `${recommendedTrailStats.percent}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  <Link
+                    to={`/student/trilhas/${recommendedTrail.id}`}
+                    className={buttonStyles({ variant: 'primary' })}
+                  >
+                    {recommendedTrailStats.completedCount > 0
+                      ? 'Continue sua trilha'
+                      : 'Começar trilha'}
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            ) : null}
+          </section>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Esquerda (7 cols): Competências e Temas */}

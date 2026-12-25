@@ -4,6 +4,47 @@ import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import type { UserProfile, UserRole } from './types';
 import { DEV_PREVIEW_PROFILE, isDevStudentPreview } from './lib/devPreview';
+import { getAcquisition } from './lib/analytics';
+import { syncAcquisition } from './services/leads';
+
+const inFlightAcquisitionSync = new Set<string>();
+
+function syncUserAcquisitionOnce(user: User): void {
+  if (typeof window === 'undefined') return;
+  const syncKey = `enem_acq_synced_${user.uid}`;
+  try {
+    if (window.localStorage.getItem(syncKey)) return;
+  } catch {
+    // Ignore storage access restrictions
+  }
+  if (inFlightAcquisitionSync.has(user.uid)) return;
+
+  const acq = getAcquisition();
+  const hasData =
+    (acq.first && Object.keys(acq.first).length > 0) ||
+    (acq.last && Object.keys(acq.last).length > 0);
+  if (!hasData) return;
+
+  inFlightAcquisitionSync.add(user.uid);
+  void user
+    .getIdToken()
+    .then((token) => syncAcquisition(token, acq))
+    .then((res) => {
+      if (res.ok) {
+        try {
+          window.localStorage.setItem(syncKey, '1');
+        } catch {
+          // Ignore storage write restrictions
+        }
+      }
+    })
+    .catch(() => {
+      // Silencioso: nunca bloqueia a UX
+    })
+    .finally(() => {
+      inFlightAcquisitionSync.delete(user.uid);
+    });
+}
 
 interface AuthContextType {
   currentUser: User | null;
@@ -89,6 +130,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               avatarUrl: data.avatarUrl || data.photoURL || user.photoURL || '',
             });
             setLoading(false);
+            syncUserAcquisitionOnce(user);
           } else {
             const initialRole: UserRole = isBootstrapAdmin ? 'admin' : 'student';
             const cleanDisplayName = user.displayName?.trim();
@@ -106,6 +148,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               if (active) {
                 setUserProfile(newProfile);
                 setLoading(false);
+                syncUserAcquisitionOnce(user);
               }
             } catch (err) {
               console.error('Failed to create user profile:', err);

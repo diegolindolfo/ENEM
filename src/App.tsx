@@ -24,6 +24,7 @@ const ViewEssay = lazy(() => import('./pages/student/ViewEssay'));
 const Study = lazy(() => import('./pages/student/Study'));
 const Evolution = lazy(() => import('./pages/student/Evolution'));
 const Repertoire = lazy(() => import('./pages/student/Repertoire'));
+const Trails = lazy(() => import('./pages/student/Trails'));
 const CorrectorDashboard = lazy(() => import('./pages/corrector/Dashboard'));
 const GradeEssay = lazy(() => import('./pages/corrector/GradeEssay'));
 const CorrectorHistory = lazy(() => import('./pages/corrector/History'));
@@ -125,6 +126,8 @@ export default function App() {
                   <Route path="study" element={<Study />} />
                   <Route path="evolution" element={<Evolution />} />
                   <Route path="repertoire" element={<Repertoire />} />
+                  <Route path="trilhas" element={<Trails />} />
+                  <Route path="trilhas/:trailId" element={<Trails />} />
                   <Route path="profile" element={<Navigate to="/profile" replace />} />
                 </Route>
 

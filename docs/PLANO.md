@@ -85,3 +85,37 @@
 - [ ] **Teste real de envio de e-mail via Resend** (API confirmada em produção: `POST /api/send-email` → `200`, `messageId: 01a2982c-b5ec-7f1c-bd43-38d75e637570`; falta confirmar na caixa de entrada que não cai em spam e migrar para remetente de domínio próprio quando disponível).
 - [x] **Teste do fluxo completo autenticado em produção (texto):** aluno → IA (`essay_41c5831c-da10-4aae-b584-d6edc1ee21f2`, 1000/1000) → fila humana (`essay_701f9ef5-0833-40f9-84a1-7c9ab9116aae`) → professor (`800/1000` + e-mail) → visualização final do aluno com 0 erros de console.
 - [x] **Teste autenticado do novo fluxo de Áudio 90s + Editor Inteligente (`57d0500`)** (`PublicLeadMagnet` 0ms, Combo Híbrido R$ 54,90 em `/planos`, `POST /api/ai/decision-checklist` via `gemini-decision-2` em 262ms, LanguageTool PT-BR 1-clique, upload/reprodução de áudio `1x/1.25x/1.5x` e liberação de `Permissions-Policy: microphone=(self)`).
+
+
+### D. Produto & Marketing (revisão 25/12/2026)
+> Detalhes: revisão de produto/marketing e estratégia de oferta discutidas com o Prof. Diego.
+
+**Decisões estratégicas em aberto (planejar juntos)**
+- [ ] **Posicionamento:** plataforma de correção × curso × híbrido ("treino guiado com correção").
+- [ ] **Trilhas:** validar formato (trilhas de prática por competência + diagnóstico inicial) e quais lançar primeiro.
+- [ ] **Catálogo:** simplificar de 7 SKUs para 3 ofertas principais + avulso humano.
+- [ ] **Marca + domínio definitivos** (pré-requisito para tráfego pago; "Enem AI" tem risco de marca INEP).
+
+**Execução (aprovado)**
+- [ ] **Analytics + funil:** eventos `lead_magnet_used` → `signup` → `first_essay` → `checkout_open` → `purchase` + captura de `utm_*` no cadastro.
+- [ ] **Novo hero:** lead magnet acima da dobra, 1 CTA principal + 1 secundário; reduzir CTAs da navegação.
+- [ ] **Trocar jargão:** "IA auditável", "espelho oficial", "Selo Anti-Repertório de Bolso", "Tutor IA", "Combo Híbrido" (→ "Plano Professor"); FAQ com link de suporte em vez de `/profile#suporte`.
+- [ ] **Revisar claims:** "corretor no modelo oficial do ENEM" → "corrige seguindo a matriz oficial do INEP"; não prometer 900+.
+- [ ] **Bloco "Para pais"** (quem paga): acompanhamento, relatório de evolução, professor identificado, Pix/12x.
+- [ ] **Amostra real de correção** na home (espelho + player de áudio de ~20s).
+- [ ] **Captura de leads sem login:** "Tema da semana" (e-mail/WhatsApp) + PDF "Repertórios que não são de bolso" + diagnóstico do lead magnet por e-mail.
+- [ ] **Indicação no momento de pico** (após ver a nota) + **cartão de nota compartilhável** (stories).
+- [ ] **E-mail de reativação** D+3 para quem cadastrou e não escreveu.
+- [ ] **Destacar "1ª correção com o professor por R$ 19,90"** (SKU `human_1`) como porta de entrada para o humano.
+- [ ] **Garantia em linguagem simples** ("Não gostou da primeira correção? Devolvemos seu dinheiro").
+- [ ] **SEO programático** `/temas/<slug>` com os 22 temas do banco.
+
+**Depende do Prof. Diego**
+- [ ] Foto real + bio com números (anos de aula, redações corrigidas, alunos).
+- [ ] 2–3 depoimentos (alunos beta) e 1 antes/depois de nota autorizado.
+- [ ] 1 áudio real de correção (autorizado) para a amostra da home.
+
+**Calendário orgânico**
+- [ ] Jan/2027 (notas ENEM 2026): campanha "Sua nota de redação veio baixa? Descubra por quê".
+- [ ] Fev–Mar: "Comece o ENEM 2027 com um tema por semana".
+- [ ] Reels/TikTok "corrigindo redação em 90s" + pautas com dados INEP (10 notas mil em 2025, 211 mil zeros, Cartilha 2026).

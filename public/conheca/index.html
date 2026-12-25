@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Disserte: Redação do ENEM com correção na hora e áudio do professor</title>
+    <meta
+      name="description"
+      content="Prática guiada de redação do ENEM: 2 correções grátis com IA + diagnóstico por competência e áudio explicativo de até 90s do Prof. Diego Lindolfo."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/conheca/styles.css" />
+  </head>
+  <body>
+    <div id="stage-loader" class="stage-loader" aria-hidden="true">
+      <div class="stage-loader-inner">
+        <span class="stage-loader-mark">Disserte</span>
+      </div>
+    </div>
+
+    <header id="corner-header" class="corner-header" data-theme="light" inert>
+      <a href="#top" id="brand-home-link" class="brand-wordmark">Disserte</a>
+      <nav class="corner-actions" aria-label="Ações principais">
+        <button type="button" class="nav-btn nav-btn-ghost" data-open-dialog="modal-raiox">
+          Raio-X do ENEM
+        </button>
+        <button type="button" class="nav-btn nav-btn-primary" data-open-dialog="modal-planos">
+          Começar grátis
+        </button>
+      </nav>
+    </header>
+
+    <main id="top" class="scroll-spacer" aria-label="História visual da plataforma Disserte">
+      <div id="stage" class="stage">
+        <div id="canvas-wrap" class="canvas-wrap">
+          <!-- CENA 1: Capa monumental Z-sandwiched -->
+          <section id="scene-1" class="scene" data-scene="1" aria-label="Abertura Disserte">
+            <img
+              class="layer z-scene"
+              data-role="scene"
+              src="/conheca/assets/layers/s1-scene-3840.webp"
+              alt="Diorama em papel recortado de escrivaninha de estudos sob luz quente da manhã"
+              fetchpriority="high"
+            />
+            <div class="cover-title-layer" data-role="cover-title">
+              <h1 class="cover-title">Disserte</h1>
+            </div>
+            <img
+              class="layer z-mid"
+              data-role="mid"
+              src="/conheca/assets/layers/s1-mid-3840.webp"
+              alt=""
+              aria-hidden="true"
+              fetchpriority="high"
+            />
+            <img
+              class="layer z-near"
+              data-role="near"
+              src="/conheca/assets/layers/s1-near-3840.webp"
+              alt=""
+              aria-hidden="true"
+              fetchpriority="high"
+            />
+          </section>
+
+          <!-- CENA 2: Escrever sem travar (Editor em tempo real) -->
+          <section id="scene-2" class="scene" data-scene="2" aria-label="Escrever sem travar">
+            <img
+              class="layer z-scene"
+              data-role="scene"
+              src="/conheca/assets/layers/s2-scene-3840.webp"
+              alt="Diorama noturno de mesa de redação iluminada por luminária de papel azul"
+            />
+            <img
+              class="layer z-mid"
+              data-role="mid"
+              src="/conheca/assets/layers/s2-mid-3840.webp"
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              class="layer z-near"
+              data-role="near"
+              src="/conheca/assets/layers/s2-near-3840.webp"
+              alt=""
+              aria-hidden="true"
+            />
+          </section>
+
+          <!-- CENA 3: Repertório autoral, sem clichê -->
+          <section id="scene-3" class="scene" data-scene="3" aria-label="Repertório autoral">
+            <img
+              class="layer z-scene"
+              data-role="scene"
+              src="/conheca/assets/layers/s3-scene-3840.webp"
+              alt="Diorama de biblioteca em papel recortado com livros em azul cobalto e terracota"
+            />
+            <img
+              class="layer z-mid"
+              data-role="mid"
+              src="/conheca/assets/layers/s3-mid-3840.webp"
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              class="layer z-near"
+              data-role="near"
+              src="/conheca/assets/layers/s3-near-3840.webp"
+              alt=""
+              aria-hidden="true"
+            />
+          </section>
+
+          <!-- CENA 4: Voz humana do professor (Áudio 90s) -->
+          <section id="scene-4" class="scene" data-scene="4" aria-label="Correção em áudio do professor">
+            <img
+              class="layer z-scene"
+              data-role="scene"
+              src="/conheca/assets/layers/s4-scene-3840.webp"
+              alt="Diorama de estúdio de correção com microfone em papel recortado e ondas sonoras"
+            />
+            <img
+              class="layer z-mid"
+              data-role="mid"
+              src="/conheca/assets/layers/s4-mid-3840.webp"
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              class="layer z-near"
+              data-role="near"
+              src="/conheca/assets/layers/s4-near-3840.webp"
+              alt=""
+              aria-hidden="true"
+            />
+          </section>
+
+          <!-- CENA 5: Finale no campus universitário -->
+          <section id="scene-5" class="scene" data-scene="5" aria-label="Comece sua preparação">
+            <img
+              class="layer z-scene"
+              data-role="scene"
+              src="/conheca/assets/layers/s5-scene-3840.webp"
+              alt="Diorama panorâmico de campus universitário modernista brasileiro ao amanhecer"
+            />
+            <img
+              class="layer z-mid"
+              data-role="mid"
+              src="/conheca/assets/layers/s5-mid-3840.webp"
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              class="layer z-near"
+              data-role="near"
+              src="/conheca/assets/layers/s5-near-3840.webp"
+              alt=""
+              aria-hidden="true"
+            />
+          </section>
+
+          <!-- TRANSIÇÕES FÍSICAS DE MÃO ÚNICA -->
+          <img
+            id="wipe-spine"
+            class="layer z-wipe"
+            src="/conheca/assets/layers/wipe-spine-3840.webp"
+            alt=""
+            aria-hidden="true"
+          />
+          <img
+            id="wipe-ruler"
+            class="layer z-wipe"
+            src="/conheca/assets/layers/wipe-ruler-3840.webp"
+            alt=""
+            aria-hidden="true"
+          />
+          <img
+            id="wipe-door-left"
+            class="layer z-wipe"
+            src="/conheca/assets/layers/wipe-door-left-3840.webp"
+            alt=""
+            aria-hidden="true"
+          />
+          <img
+            id="wipe-door-right"
+            class="layer z-wipe"
+            src="/conheca/assets/layers/wipe-door-right-3840.webp"
+            alt=""
+            aria-hidden="true"
+          />
+          <img
+            id="wipe-arch"
+            class="layer z-wipe"
+            src="/conheca/assets/layers/wipe-arch-3840.webp"
+            alt=""
+            aria-hidden="true"
+          />
+        </div>
+
+        <!-- CAMADA DE COPY CALIBRADA POR VIEWPORT -->
+        <div class="copy-layer">
+          <!-- Beat 1b (sub-caption suave na abertura após primeiro scroll curto) -->
+          <article id="copy-1" class="copy-block copy-cover-sub tone-dark" aria-hidden="true">
+            <p class="cover-subline">
+              Redação do ENEM com correção na hora e retorno em áudio do Prof. Diego.
+            </p>
+          </article>
+
+          <!-- Beat 2: Escrever sem travar (esquerda superior sobre parede azul-marinho) -->
+          <article id="copy-2" class="copy-block copy-left tone-light" aria-hidden="true">
+            <h2>Escreva sabendo exatamente onde melhorar</h2>
+            <p>
+              Enquanto você redige, a plataforma confere estrutura do ENEM, coesão e português na
+              hora. Você ajusta cada parágrafo antes de entregar, sem esperar dias por um retorno.
+            </p>
+          </article>
+
+          <!-- Beat 3: Repertório autoral (direita superior sobre parede creme) -->
+          <article id="copy-3" class="copy-block copy-right tone-dark" aria-hidden="true">
+            <h2>Apenas dez redações chegaram à nota mil</h2>
+            <p>
+              A Cartilha oficial do INEP passou a punir citações decoradas e genéricas. Testamos seu
+              repertório na hora e mostramos como conectar argumentos reais ao tema da prova.
+            </p>
+            <div class="copy-actions">
+              <button type="button" class="btn-solid-dark" data-open-dialog="modal-raiox">
+                Ver dados do INEP e testar citação
+              </button>
+            </div>
+          </article>
+
+          <!-- Beat 4: Voz humana do professor (esquerda superior sobre parede grafite) -->
+          <article id="copy-4" class="copy-block copy-left tone-light" aria-hidden="true">
+            <h2>Ouvir seu professor muda tudo na nota</h2>
+            <p>
+              Professor de Redação há 15 anos, o Prof. Diego corrige seguindo a matriz oficial do
+              INEP e grava até noventa segundos de áudio explicando o que ajustar na próxima versão.
+            </p>
+          </article>
+
+          <!-- Beat 5: Finale centralizado sobre o céu limpo do campus -->
+          <article id="copy-5" class="copy-block copy-center tone-dark" aria-hidden="true">
+            <h2>Comece grátis com diagnóstico da sua escrita</h2>
+            <p>
+              Entre com sua conta Google, receba duas correções completas com IA e descubra qual
+              competência mais derruba sua nota.
+            </p>
+            <div class="copy-actions copy-actions-center">
+              <button type="button" class="btn-cobalt" data-open-dialog="modal-planos">
+                Começar grátis agora
+              </button>
+              <button type="button" class="btn-outline-dark" data-open-dialog="modal-raiox">
+                Abrir Raio-X do ENEM
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </main>
+
+    <!-- MODAL 1: Raio-X do ENEM (research-visuals subtrativo + testador interativo de clichê) -->
+    <dialog id="modal-raiox" class="editorial-dialog" aria-labelledby="raiox-title">
+      <div class="dialog-shell">
+        <div class="dialog-top">
+          <h2 id="raiox-title">Por que ficou mais difícil tirar nota alta no ENEM</h2>
+          <button type="button" class="dialog-close" data-close-dialog aria-label="Fechar janela">
+            Fechar
+          </button>
+        </div>
+
+        <p class="dialog-intro">
+          Dados oficiais do INEP (edições 2023 a 2025 e Cartilha 2026) mostram uma banca mais
+          exigente contra modelos prontos e citações decoradas.
+        </p>
+
+        <!-- Subtractive research-visuals inline SVG 1: Queda da Nota 1000 -->
+        <figure class="rv-figure">
+          <figcaption class="rv-caption">
+            Redações nota 1000 no Brasil caíram 83% em dois anos
+          </figcaption>
+          <svg
+            class="rv-svg"
+            viewBox="0 0 720 210"
+            role="img"
+            aria-label="Gráfico de barras mostrando a queda de redações nota 1000: 60 em 2023, 12 em 2024 e 10 em 2025"
+          >
+            <line x1="88" y1="36" x2="660" y2="36" stroke="#d8dce0" stroke-width="1" />
+            <line x1="88" y1="92" x2="660" y2="92" stroke="#d8dce0" stroke-width="1" />
+            <line x1="88" y1="148" x2="660" y2="148" stroke="#d8dce0" stroke-width="1" />
+
+            <!-- 2023: 60 -->
+            <text x="72" y="42" text-anchor="end" fill="#575b5f" font-size="14" font-weight="500">
+              ENEM 2023
+            </text>
+            <rect x="88" y="22" width="490" height="28" rx="3" fill="#9ca3af" />
+            <text x="590" y="41" fill="#111111" font-size="15" font-weight="700" class="tabular">
+              60 notas mil
+            </text>
+
+            <!-- 2024: 12 -->
+            <text x="72" y="98" text-anchor="end" fill="#575b5f" font-size="14" font-weight="500">
+              ENEM 2024
+            </text>
+            <rect x="88" y="78" width="98" height="28" rx="3" fill="#6b7280" />
+            <text x="198" y="97" fill="#111111" font-size="15" font-weight="700" class="tabular">
+              12 notas mil (-80%)
+            </text>
+
+            <!-- 2025: 10 -->
+            <text x="72" y="154" text-anchor="end" fill="#111111" font-size="14" font-weight="700">
+              ENEM 2025
+            </text>
+            <rect x="88" y="134" width="82" height="28" rx="3" fill="#1d4ed8" />
+            <text x="182" y="153" fill="#1d4ed8" font-size="15" font-weight="700" class="tabular">
+              10 notas mil (menor marca da história)
+            </text>
+
+            <!-- Annotation note -->
+            <text x="88" y="194" fill="#575b5f" font-size="12.5">
+              Média nacional 2024: 660 pts em 3,18 mi presentes. Em 2025, 211.859 provas zeraram (~6%).
+            </text>
+          </svg>
+        </figure>
+
+        <!-- Subtractive research-visuals inline SVG 2: Matriz das 5 Competências -->
+        <figure class="rv-figure">
+          <figcaption class="rv-caption">
+            Cada competência vale de 0 a 200 pontos em degraus de 40
+          </figcaption>
+          <svg
+            class="rv-svg"
+            viewBox="0 0 720 196"
+            role="img"
+            aria-label="As cinco competências do ENEM, cada uma avaliada de 0 a 200 pontos"
+          >
+            <g font-size="13.5" fill="#111111">
+              <text x="0" y="24" font-weight="600">C1 Norma culta da língua portuguesa</text>
+              <line x1="360" y1="19" x2="640" y2="19" stroke="#d8dce0" stroke-width="6" stroke-linecap="round" />
+              <line x1="360" y1="19" x2="640" y2="19" stroke="#9ca3af" stroke-width="6" stroke-linecap="round" />
+              <text x="718" y="24" text-anchor="end" font-weight="600" fill="#575b5f" class="tabular">200 pts</text>
+
+              <text x="0" y="62" font-weight="700" fill="#1d4ed8">C2 Tema e repertório autoral (alvo da Cartilha 2026)</text>
+              <line x1="360" y1="57" x2="640" y2="57" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round" />
+              <text x="718" y="62" text-anchor="end" font-weight="700" fill="#1d4ed8" class="tabular">200 pts</text>
+
+              <text x="0" y="100" font-weight="600">C3 Projeto de texto e defesa de ponto de vista</text>
+              <line x1="360" y1="95" x2="640" y2="95" stroke="#9ca3af" stroke-width="6" stroke-linecap="round" />
+              <text x="718" y="100" text-anchor="end" font-weight="600" fill="#575b5f" class="tabular">200 pts</text>
+
+              <text x="0" y="138" font-weight="600">C4 Coesão e uso preciso de conectivos</text>
+              <line x1="360" y1="133" x2="640" y2="133" stroke="#9ca3af" stroke-width="6" stroke-linecap="round" />
+              <text x="718" y="138" text-anchor="end" font-weight="600" fill="#575b5f" class="tabular">200 pts</text>
+
+              <text x="0" y="176" font-weight="600">C5 Proposta de intervenção com 5 elementos e DH</text>
+              <line x1="360" y1="171" x2="640" y2="171" stroke="#9ca3af" stroke-width="6" stroke-linecap="round" />
+              <text x="718" y="176" text-anchor="end" font-weight="600" fill="#575b5f" class="tabular">200 pts</text>
+            </g>
+          </svg>
+        </figure>
+
+        <!-- Testador rápido de repertório (sem precisar criar conta) -->
+        <div class="tester-area">
+          <h3>Teste agora se seu trecho tem repertório clichê</h3>
+          <label for="lead-snippet" class="sr-only">Cole um parágrafo da sua redação</label>
+          <textarea
+            id="lead-snippet"
+            name="leadSnippet"
+            rows="3"
+            placeholder="Exemplo: Segundo Zygmunt Bauman, na modernidade líquida, o Brasil enfrenta desafios sociais. Além disso, a Constituição Federal de 1988 garante direitos a todos."
+          ></textarea>
+          <div class="tester-controls">
+            <button type="button" id="btn-test-snippet" class="btn-cobalt">
+              Analisar trecho na hora
+            </button>
+            <a
+              id="raiox-cta-link"
+              href="/login?redirect=/student/new-essay"
+              class="text-action-link"
+            >
+              Corrigir redação inteira grátis
+            </a>
+          </div>
+          <div id="tester-output" class="tester-output" aria-live="polite"></div>
+        </div>
+
+        <p class="rv-sources">
+          Fontes primárias: INEP (Apresentação de Resultados ENEM 2024, Microdados ENEM 2025 e
+          Cartilha do Participante ENEM 2026, pp. 5-17).
+        </p>
+      </div>
+    </dialog>
+
+    <!-- MODAL 2: Planos e acesso rápido -->
+    <dialog id="modal-planos" class="editorial-dialog" aria-labelledby="planos-title">
+      <div class="dialog-shell">
+        <div class="dialog-top">
+          <h2 id="planos-title">Comece grátis e evolua no seu ritmo</h2>
+          <button type="button" class="dialog-close" data-close-dialog aria-label="Fechar janela">
+            Fechar
+          </button>
+        </div>
+
+        <p class="dialog-intro">
+          Sem cartão de crédito para testar. Entre com o Google e receba 2 correções com IA +
+          diagnóstico por competência e plano de estudo.
+        </p>
+
+        <div class="plans-table" role="list">
+          <div class="plan-row" role="listitem">
+            <div class="plan-info">
+              <h3>Grátis</h3>
+              <p>2 correções com IA, diagnóstico das 5 competências, como no ENEM, e plano de estudo.</p>
+            </div>
+            <div class="plan-price tabular">R$ 0</div>
+          </div>
+
+          <div class="plan-row" role="listitem">
+            <div class="plan-info">
+              <h3>Prática (30 dias)</h3>
+              <p>Trilhas de prática sem vídeo + 30 correções com IA para treinar toda semana.</p>
+            </div>
+            <div class="plan-price tabular">R$ 24,90</div>
+          </div>
+
+          <div class="plan-row plan-row-featured" role="listitem">
+            <div class="plan-info">
+              <h3>Com Professor (30 dias)</h3>
+              <p>
+                Trilhas + 30 correções com IA + 3 correções do Prof. Diego com áudio de até 90s
+                (créditos humanos válidos por 12 meses).
+              </p>
+            </div>
+            <div class="plan-price tabular">R$ 54,90</div>
+          </div>
+        </div>
+
+        <p class="rv-sources" style="margin-top: 14px;">
+          Prefere só o olhar do professor? 1ª correção avulsa com áudio por R$ 19,90. Garantia de 7
+          dias se os créditos não forem usados.
+        </p>
+
+        <div class="dialog-footer-actions">
+          <a href="/login?redirect=/student/new-essay" class="btn-cobalt">
+            Começar grátis agora
+          </a>
+          <a href="/planos" class="btn-outline-dark">
+            Ver todos os planos
+          </a>
+          <a href="/" class="text-action-link">
+            Ir para o site principal
+          </a>
+        </div>
+      </div>
+    </dialog>
+
+    <script src="/conheca/app.js" defer></script>
+  </body>
+</html>

@@ -4,7 +4,9 @@
   "framework": "vite",
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.ts" },
-    { "source": "/((?!api/|pdfjs/|assets/).*)", "destination": "/index.html" }
+    { "source": "/conheca", "destination": "/conheca/index.html" },
+    { "source": "/conheca/", "destination": "/conheca/index.html" },
+    { "source": "/((?!api/|pdfjs/|assets/|conheca/).*)", "destination": "/index.html" }
   ],
   "functions": {
     "api/index.ts": {
@@ -31,6 +33,12 @@
     },
     {
       "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/conheca/assets/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]

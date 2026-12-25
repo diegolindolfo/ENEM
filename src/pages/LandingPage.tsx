@@ -882,6 +882,12 @@ export default function LandingPage() {
             <BrandLogo to="/" size="sm" />
 
             <div className="flex flex-wrap items-center justify-center gap-6">
+              <a
+                href="/conheca/"
+                className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+              >
+                Tour visual
+              </a>
               <Link
                 to="/termos"
                 className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"

@@ -107,6 +107,7 @@
 - [x] **Indicação no momento de pico** (card discreto após ver a nota em `ViewEssay.tsx`) + tracking no **cartão de nota compartilhável**.
 - [x] **Destacar "1ª correção com o professor por R$ 19,90"** (SKU `human_1`) como porta de entrada para o humano.
 - [x] **Garantia em linguagem simples** (*"Não gostou? Devolvemos seu dinheiro em até 7 dias, desde que os créditos não tenham sido usados"*).
+- [x] **Página visual de campanha (`/conheca`):** experiência paralaxe 2.5D integrada em `public/conheca/` (regras em `vercel.json` e `firebase.json`), com copy alinhada (Grátis / Prática / Com Professor + bio de 15 anos), preservação de `utm_*` e `enem_lead_draft`, sem adicionar peso à `/` principal.
 - [ ] **E-mail de reativação** D+3 para quem cadastrou e não escreveu (exige cron/scheduled function).
 - [ ] **SEO programático** `/temas/<slug>` com os 22 temas do banco.
 - [ ] **Migrar progresso das trilhas** de `localStorage` (`src/lib/trails/progress.ts`) para Firestore e adicionar trilhas de C1, C3 e C4.

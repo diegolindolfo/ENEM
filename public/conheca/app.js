@@ -561,6 +561,9 @@
       if (raw.length >= 20) {
         localStorage.setItem('enem_lead_draft', raw);
       }
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', 'lead_magnet_cta', { source: 'conheca' });
+      }
     } catch {
       /* ignore storage errors */
     }
@@ -574,6 +577,13 @@
       return;
     }
     const hits = CLICHE_RULES.filter((r) => r.re.test(raw));
+    try {
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', 'lead_magnet_used', { chars: raw.length, source: 'conheca' });
+      }
+    } catch {
+      /* ignore analytics errors */
+    }
     if (hits.length === 0) {
       outputEl.innerHTML =
         '<div class="tester-result-line"><strong>Nenhum clichê clássico detectado.</strong> Bom sinal de repertório autoral: confirme se a referência sustenta diretamente a sua tese.</div>';

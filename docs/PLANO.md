@@ -111,7 +111,7 @@
 - [ ] **E-mail de reativação** D+3 para quem cadastrou e não escreveu (exige cron/scheduled function).
 - [ ] **SEO programático** `/temas/<slug>` com os 22 temas do banco.
 - [ ] **Migrar progresso das trilhas** de `localStorage` (`src/lib/trails/progress.ts`) para Firestore e adicionar trilhas de C1, C3 e C4.
-- [ ] **Configurar `VITE_GA4_ID`** nas variáveis de ambiente da Vercel/Firebase quando criar a propriedade GA4.
+- [x] **Configurar `VITE_GA4_ID`** (`G-5PEP3KRHPN`) nas variáveis de ambiente da Vercel (production + preview) e na página `/conheca`.
 
 **Depende do Prof. Diego**
 - [x] Bio real com credenciais atualizada em `src/lib/brand/professor.ts` (15 anos de experiência, desenvolvedor de ferramentas digitais para ensino e criador de conteúdo sobre redação do ENEM; mantido sem foto por decisão do Prof. Diego).

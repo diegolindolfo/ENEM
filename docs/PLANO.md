@@ -3,15 +3,15 @@
 **Última atualização:** 25 de dezembro de 2026  
 **Produção:** [https://enem-delta.vercel.app](https://enem-delta.vercel.app)  
 **Repositório:** [diegolindolfo/ENEM](https://github.com/diegolindolfo/ENEM)  
-**Último commit publicado:** `57d05004588a67003404e3b444c428de9f605ad0` (`57d0500`)
+**Último commit publicado:** `76ea3a4` (`feat(ux): simplify student writing flow, onboarding, lead handoff, and conversion copy`)
 
 ---
 
 ## Status atual de produção
 
-- **GitHub Actions CI:** run `51769469151` (`quality-and-build`) aprovado (`Typecheck`, `Lint`, `Run tests`, `Build production bundle`).
-- **Vercel Production:** deploy de `57d0500` em produção (`https://enem-delta.vercel.app`).
-- **Smoke test público (`/`, `/planos`, `/login`, `/privacidade`, `/termos`):** `200 OK`, `0` erros de console, `0` imagens quebradas e sem extravasamento horizontal em desktop (`1440x900`) e mobile (`390x844`).
+- **GitHub Actions CI:** run `51821145583` (`quality-and-build`) aprovado (`Typecheck`, `Lint`, `Run tests`, `Build production bundle`).
+- **Vercel Production:** deploy de `76ea3a4` em produção (`https://enem-delta.vercel.app`).
+- **Smoke test em produção (`/`, `/planos`, `/planos?cupom=TESTE`, `/login`, `/student/new-essay`):** `0` erros de console nas rotas normais, `0` jargões técnicos visíveis e sem extravasamento horizontal em desktop (`1440x900`) e mobile (`390x844`).
 
 ---
 
@@ -55,6 +55,12 @@
 - **Endpoint resiliente (`POST /api/ai/decision-checklist`):** cota diária própria (`decision`: 25 grátis / 150 passe), cálculo de custo correto em `estimateGeminiCostUsd` e fallback automático para `gemini-2.5-flash` caso a Decisions API esteja indisponível.
 - **Painel `SmartEditorAssistant` (`NewEssay.tsx`):** termômetro instantâneo local (0 ms), auto-checklist com debounce (3,5s, toggleável), medidor de prontidão, 7 checks C2–C4, 5 pílulas C5 + alerta de Direitos Humanos e LanguageTool PT-BR com **aplicação em 1 clique** e ajuste automático de offsets (`grammarApply.ts`).
 - **Posicionamento duplo em `/` e `/planos`:** destaque explícito para **Correção Híbrida com Áudio (90s)** e **Editor Inteligente de Redação**.
+
+### 9. UX, Redução de Fricção e Copy de Conversão (`76ea3a4`)
+- **Fluxo de escrita em 2 passos (`NewEssay.tsx`):** removida a etapa intermediária de 4 checkboxes (`Preparação`); proposta e textos motivadores abrem em gaveta recolhível no topo do editor, botões de envio mostram saldo e priorizam a IA quando o aluno só tem créditos IA, e `<textarea>` possui `id`/`name` acessíveis.
+- **Continuidade do Lead Magnet sem login (`PublicLeadMagnet.tsx` → `NewEssay.tsx`):** testador de repertório aberto na home salva o trecho em `localStorage` (`enem_lead_draft`) ao clicar no CTA e oferece o banner *"Usar este trecho"* logo ao entrar no editor.
+- **Primeiro acesso sem tela vazia (`Dashboard.tsx`):** card de boas-vindas para novos alunos com saldo gratuito e 3 temas clicáveis direto para o editor.
+- **Copy acessível orientada ao aluno (`LandingPage.tsx`, `Login.tsx`, `Pricing.tsx`, `catalog.ts`, `SmartEditorAssistant.tsx`):** removidos jargões técnicos (`LanguageTool`, `Gemini Decision 2`, `OCR`, `auditoria determinística`), adicionado guia rápido *"Como escolher seu plano"* e cupom discreto/expansível (com auto-abertura via `?cupom=`).
 
 ---
 

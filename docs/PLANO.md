@@ -74,7 +74,7 @@
 - [ ] **MEI / CNPJ** (quando escalar faturamento/nota fiscal; atualmente sem domínio próprio nem MEI).
 
 ### C. Verificações recomendadas antes de abrir vendas em escala
-- [ ] **Deploy das regras atualizadas do Firestore (`firestore.rules`)** com `hasAudioFeedback`, `audioDurationSeconds` e coleção `essayAudioFeedback`.
+- [x] **Deploy das regras atualizadas do Firestore (`firestore.rules`)** com `hasAudioFeedback`, `audioDurationSeconds` e coleção `essayAudioFeedback` (publicadas em `gen-lang-client-0951097415` / `ai-studio-5f5744f0-e499-4c7f-8bcd-06cc8d9b49d1`).
 - [ ] **Teste real ponta a ponta de pagamento Pix** (gerar cobrança do Combo Híbrido ou pacote, confirmar webhook Mercado Pago e liberação de créditos).
 - [ ] **Teste real de envio de e-mail via Resend** (API confirmada em produção: `POST /api/send-email` → `200`, `messageId: 01a2982c-b5ec-7f1c-bd43-38d75e637570`; falta confirmar na caixa de entrada que não cai em spam e migrar para remetente de domínio próprio quando disponível).
 - [x] **Teste do fluxo completo autenticado em produção (texto):** aluno → IA (`essay_41c5831c-da10-4aae-b584-d6edc1ee21f2`, 1000/1000) → fila humana (`essay_701f9ef5-0833-40f9-84a1-7c9ab9116aae`) → professor (`800/1000` + e-mail) → visualização final do aluno com 0 erros de console.

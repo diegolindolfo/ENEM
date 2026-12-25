@@ -1,5 +1,6 @@
 import { auth } from '../firebase';
 import type { EvaluateApiResponse } from '../lib/enem/rubricTypes';
+import type { DecisionChecklistResponse } from '../lib/enem/editorChecklistTypes';
 import type { GrammarMatch, RepertoireSource, Scores } from '../types';
 import { parseApiError } from './billing';
 
@@ -149,6 +150,25 @@ export async function analyzeEssayDraft(
 
   if (!response.ok) {
     throw await parseApiError(response, 'Falha na análise do rascunho.');
+  }
+  return response.json();
+}
+
+export async function runDecisionChecklist(
+  text: string,
+  themePrompt: string,
+  signal?: AbortSignal
+): Promise<DecisionChecklistResponse> {
+  const headers = await getAuthHeaders();
+  const response = await fetch('/api/ai/decision-checklist', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ text, themePrompt }),
+    signal,
+  });
+
+  if (!response.ok) {
+    throw await parseApiError(response, 'Falha ao executar checklist inteligente.');
   }
   return response.json();
 }

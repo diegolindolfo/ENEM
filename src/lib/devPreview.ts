@@ -256,6 +256,46 @@ const DEMO_ANNOTATIONS = [
   ),
 ];
 
+function buildSilentWavBase64(): string {
+  const sampleRate = 8000;
+  const numSamples = 4000; // 0.5s silence
+  const buffer = new ArrayBuffer(44 + numSamples);
+  const view = new DataView(buffer);
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i += 1) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true); // 8-bit unsigned
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples, true);
+  const bytes = new Uint8Array(buffer);
+  bytes.fill(128, 44);
+  if (typeof btoa === 'undefined') return '';
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+export const DEV_PREVIEW_AUDIO_FEEDBACK = {
+  mimeType: 'audio/wav',
+  audioBase64: import.meta.env.DEV ? buildSilentWavBase64() : '',
+  durationSeconds: 74,
+  correctorName: 'Prof. Diego Lindolfo',
+};
+
 export const DEV_PREVIEW_CORRECTION: Correction = {
   id: 'demo-essay-4',
   essayId: 'demo-essay-4',
@@ -269,6 +309,8 @@ export const DEV_PREVIEW_CORRECTION: Correction = {
     'Excelente evolução da primeira versão para esta reescrita! Você estruturou uma tese dupla objetiva, conectou Sueli Carneiro e Lilia Schwarcz com uso realmente produtivo aos dois eixos argumentativos e fechou com proposta completa na C5. Faltou apenas ajustar a concordância em "a pensadora Sueli Carneiro" para buscar os 980-1000.',
   annotations: DEMO_ANNOTATIONS,
   gradingResult: DEMO_GRADING_RESULT,
+  hasAudioFeedback: true,
+  audioDurationSeconds: 74,
   createdAt: '2026-12-15T10:00:00.000Z',
 };
 
@@ -293,6 +335,8 @@ export const DEV_PREVIEW_ESSAYS: Essay[] = [
     feedback: DEV_PREVIEW_CORRECTION.feedback,
     annotations: DEMO_ANNOTATIONS,
     gradingResult: DEMO_GRADING_RESULT,
+    hasAudioFeedback: true,
+    audioDurationSeconds: 74,
   },
   {
     id: 'demo-essay-3',
@@ -341,3 +385,190 @@ export const DEV_PREVIEW_ESSAYS: Essay[] = [
       'Versão inicial com boa compreensão do assunto, mas com lacunas de desenvolvimento na C3 e detalhamento incompleto na C5.',
   },
 ];
+
+export const DEV_PREVIEW_DECISION_CHECKLIST = {
+  engine: 'gemini-decision-2' as const,
+  modelUsed: 'gemini-decision-2',
+  latencyMs: 142,
+  isAppropriate: true,
+  readiness: {
+    level: 2 as const,
+    label: 'Bom rascunho',
+    score: 2.34,
+    confidence: 0.86,
+  },
+  items: [
+    {
+      id: 'has_theme',
+      group: 'estrutura' as const,
+      competency: 'C2' as const,
+      label: 'Aborda o tema proposto',
+      hint: 'Mencione explicitamente as palavras-chave da frase temática logo na introdução.',
+      status: 'ok' as const,
+      probability: 0.96,
+      confidence: 0.96,
+    },
+    {
+      id: 'no_tangency',
+      group: 'estrutura' as const,
+      competency: 'C2' as const,
+      label: 'Sem tangenciamento',
+      hint: 'Foque no recorte específico da proposta, não apenas no assunto amplo.',
+      status: 'ok' as const,
+      probability: 0.92,
+      confidence: 0.92,
+    },
+    {
+      id: 'has_thesis',
+      group: 'estrutura' as const,
+      competency: 'C3' as const,
+      label: 'Tese clara na introdução',
+      hint: 'Feche o 1º parágrafo com um ponto de vista objetivo anunciando dois eixos argumentativos.',
+      status: 'ok' as const,
+      probability: 0.88,
+      confidence: 0.88,
+    },
+    {
+      id: 'has_arguments',
+      group: 'estrutura' as const,
+      competency: 'C3' as const,
+      label: 'Argumentos desenvolvidos',
+      hint: 'Explique causas e consequências concretas do problema em vez de apenas opinar.',
+      status: 'ok' as const,
+      probability: 0.84,
+      confidence: 0.84,
+    },
+    {
+      id: 'has_repertoire',
+      group: 'estrutura' as const,
+      competency: 'C2' as const,
+      label: 'Repertório sociocultural',
+      hint: 'Traga uma referência legitimada (dado, lei, história, obra ou pensador real).',
+      status: 'ok' as const,
+      probability: 0.95,
+      confidence: 0.95,
+    },
+    {
+      id: 'repertoire_authorial',
+      group: 'estrutura' as const,
+      competency: 'C2' as const,
+      label: 'Repertório autoral (anti-bolso)',
+      hint: 'Articule a citação à causa real do tema. Evite usar Bauman, Thomas More ou CF/88 sem vínculo.',
+      status: 'ok' as const,
+      probability: 0.89,
+      confidence: 0.89,
+    },
+    {
+      id: 'has_connectives',
+      group: 'estrutura' as const,
+      competency: 'C4' as const,
+      label: 'Conectivos entre parágrafos',
+      hint: 'Abra os parágrafos com operadores como "Sob essa ótica", "Ademais", "Por outro lado" e "Portanto".',
+      status: 'partial' as const,
+      probability: 0.54,
+      confidence: 0.54,
+    },
+    {
+      id: 'c5_agent',
+      group: 'c5' as const,
+      competency: 'C5' as const,
+      label: 'Agente',
+      hint: 'Nomeie um órgão específico (ex.: Ministério da Educação). Evite "todos nós" ou "a sociedade".',
+      status: 'ok' as const,
+      probability: 0.91,
+      confidence: 0.91,
+    },
+    {
+      id: 'c5_action',
+      group: 'c5' as const,
+      competency: 'C5' as const,
+      label: 'Ação',
+      hint: 'Descreva uma medida prática e viável.',
+      status: 'ok' as const,
+      probability: 0.93,
+      confidence: 0.93,
+    },
+    {
+      id: 'c5_means',
+      group: 'c5' as const,
+      competency: 'C5' as const,
+      label: 'Meio / modo',
+      hint: 'Use "por meio de" ou "mediante" explicando como executar a ação.',
+      status: 'ok' as const,
+      probability: 0.87,
+      confidence: 0.87,
+    },
+    {
+      id: 'c5_effect',
+      group: 'c5' as const,
+      competency: 'C5' as const,
+      label: 'Efeito / finalidade',
+      hint: 'Indique o objetivo com "a fim de" ou "para que".',
+      status: 'ok' as const,
+      probability: 0.85,
+      confidence: 0.85,
+    },
+    {
+      id: 'c5_detail',
+      group: 'c5' as const,
+      competency: 'C5' as const,
+      label: 'Detalhamento',
+      hint: 'Acrescente uma informação extra (aposto, exemplo ou especificação) sobre agente, ação, meio ou efeito.',
+      status: 'partial' as const,
+      probability: 0.49,
+      confidence: 0.51,
+    },
+    {
+      id: 'c5_human_rights',
+      group: 'c5' as const,
+      competency: 'C5' as const,
+      label: 'Respeita Direitos Humanos',
+      hint: 'Revise a proposta para garantir que não fere a dignidade humana.',
+      status: 'ok' as const,
+      probability: 0.99,
+      confidence: 0.99,
+    },
+  ],
+  c5Count: 4,
+  summary: {
+    hasTheme: true,
+    hasThesis: true,
+    hasArguments: true,
+    hasProposal: true,
+  },
+};
+
+export function buildDevPreviewGrammarMatches(text: string) {
+  const candidates = [
+    {
+      needle: 'o pensador Sueli Carneiro',
+      replacement: 'a pensadora Sueli Carneiro',
+      message: 'Ajuste de concordância nominal de gênero com Sueli Carneiro.',
+    },
+    {
+      needle: 'mais sim',
+      replacement: 'mas sim',
+      message: 'Use a conjunção adversativa "mas" em vez do advérbio "mais".',
+    },
+    {
+      needle: 'a nivel de',
+      replacement: 'em nível de',
+      message: 'Prefira a locução "em nível de" na modalidade escrita formal.',
+    },
+  ];
+  const lower = text.toLowerCase();
+  for (const c of candidates) {
+    const idx = lower.indexOf(c.needle.toLowerCase());
+    if (idx !== -1) {
+      return [
+        {
+          message: c.message,
+          offset: idx,
+          length: c.needle.length,
+          replacements: [{ value: c.replacement }],
+        },
+      ];
+    }
+  }
+  return [];
+}

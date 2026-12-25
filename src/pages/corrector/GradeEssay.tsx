@@ -38,6 +38,7 @@ import { Button } from '../../components/ui/Button';
 import { EmptyState, LoadingState } from '../../components/ui/States';
 import { AnnotatedEssayText } from '../../components/ui/AnnotatedEssayText';
 import { Field } from '../../components/ui/FormField';
+import { AudioFeedbackRecorder } from '../../components/AudioFeedbackRecorder';
 
 type WorkspaceTab = 'text' | 'ai' | 'facts';
 
@@ -134,6 +135,8 @@ export default function GradeEssay() {
 
   const [scores, setScores] = useState<Scores>({ c1: 0, c2: 0, c3: 0, c4: 0, c5: 0 });
   const [feedback, setFeedback] = useState('');
+  const [hasAudioFeedback, setHasAudioFeedback] = useState(false);
+  const [audioDurationSeconds, setAudioDurationSeconds] = useState(0);
   const [existingCorrectionCreatedAt, setExistingCorrectionCreatedAt] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
@@ -170,6 +173,8 @@ export default function GradeEssay() {
         if (essayDoc.exists()) {
           const data = { id: essayDoc.id, ...(essayDoc.data() as Omit<Essay, 'id'>) };
           setEssay(data);
+          setHasAudioFeedback(Boolean(data.hasAudioFeedback));
+          setAudioDurationSeconds(data.audioDurationSeconds ?? 0);
 
           if (data.themeId) {
             const themeDoc = await getDoc(doc(db, 'themes', data.themeId));
@@ -422,6 +427,8 @@ export default function GradeEssay() {
         totalScore,
         feedback,
         annotations,
+        hasAudioFeedback,
+        audioDurationSeconds: hasAudioFeedback ? audioDurationSeconds : 0,
         ...(cleanGradingResult ? { gradingResult: cleanGradingResult } : {}),
         createdAt: existingCorrectionCreatedAt || now,
         updatedAt: now,
@@ -437,6 +444,8 @@ export default function GradeEssay() {
         correctorName: userProfile.name,
         feedback,
         annotations,
+        hasAudioFeedback,
+        audioDurationSeconds: hasAudioFeedback ? audioDurationSeconds : 0,
         ...(cleanGradingResult ? { gradingResult: cleanGradingResult } : {}),
         gradedAt: now,
       });
@@ -987,6 +996,30 @@ export default function GradeEssay() {
                     ))}
                   </div>
                 </div>
+
+                <AudioFeedbackRecorder
+                  essayId={essay.id}
+                  hasExistingAudio={hasAudioFeedback}
+                  existingDuration={audioDurationSeconds}
+                  onAudioSaved={(dur) => {
+                    setHasAudioFeedback(true);
+                    setAudioDurationSeconds(dur);
+                    setEssay((prev) =>
+                      prev
+                        ? { ...prev, hasAudioFeedback: true, audioDurationSeconds: dur }
+                        : prev
+                    );
+                  }}
+                  onAudioDeleted={() => {
+                    setHasAudioFeedback(false);
+                    setAudioDurationSeconds(0);
+                    setEssay((prev) =>
+                      prev
+                        ? { ...prev, hasAudioFeedback: false, audioDurationSeconds: 0 }
+                        : prev
+                    );
+                  }}
+                />
 
                 <Field label="Parecer Final" htmlFor={feedbackFieldId}>
                   <textarea

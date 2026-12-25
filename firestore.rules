@@ -104,6 +104,8 @@ service cloud.firestore {
              (!('feedback' in data) || (data.feedback is string && data.feedback.size() <= 15000)) &&
              (!('annotations' in data) || data.annotations is list) &&
              (!('rewritePlan' in data) || data.rewritePlan == null || (data.rewritePlan is string && data.rewritePlan.size() <= 20000)) &&
+             (!('hasAudioFeedback' in data) || data.hasAudioFeedback is bool) &&
+             (!('audioDurationSeconds' in data) || (data.audioDurationSeconds is number && data.audioDurationSeconds >= 0 && data.audioDurationSeconds <= 180)) &&
              (!('gradedAt' in data) || data.gradedAt is string) &&
              data.submittedAt is string;
     }
@@ -119,6 +121,8 @@ service cloud.firestore {
              (!('gradedBy' in data) || data.gradedBy in ['human', 'ai']) &&
              (!('gradingResult' in data) || data.gradingResult is map) &&
              (!('annotations' in data) || data.annotations is list) &&
+             (!('hasAudioFeedback' in data) || data.hasAudioFeedback is bool) &&
+             (!('audioDurationSeconds' in data) || (data.audioDurationSeconds is number && data.audioDurationSeconds >= 0 && data.audioDurationSeconds <= 180)) &&
              data.createdAt is string;
     }
 
@@ -243,6 +247,10 @@ service cloud.firestore {
     match /referrals/{uid} {
       allow read: if isAdmin() || isOwner(uid);
       allow write: if false;
+    }
+
+    match /essayAudioFeedback/{essayId} {
+      allow read, write: if false;
     }
   }
 }

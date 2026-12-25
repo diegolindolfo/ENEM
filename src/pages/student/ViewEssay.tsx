@@ -35,12 +35,14 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { EmptyState, LoadingState } from '../../components/ui/States';
 import {
+  DEV_PREVIEW_AUDIO_FEEDBACK,
   DEV_PREVIEW_CORRECTION,
   DEV_PREVIEW_ESSAYS,
   DEV_PREVIEW_THEMES,
   isDevStudentPreview,
 } from '../../lib/devPreview';
 import { AnnotatedEssayText } from '../../components/ui/AnnotatedEssayText';
+import { AudioFeedbackPlayer } from '../../components/AudioFeedbackPlayer';
 
 const COMPETENCY_DETAILS: Record<
   number,
@@ -667,6 +669,24 @@ export default function ViewEssay() {
                 </p>
               </div>
             </Card>
+
+            {essay.status === 'graded' &&
+              (essay.hasAudioFeedback ||
+                correction?.hasAudioFeedback ||
+                (import.meta.env.DEV && isDevStudentPreview() && !isInstantAI)) && (
+                <AudioFeedbackPlayer
+                  essayId={essay.id}
+                  correctorName={correction?.correctorName || essay.correctorName}
+                  durationSeconds={
+                    correction?.audioDurationSeconds ?? essay.audioDurationSeconds
+                  }
+                  previewAudio={
+                    import.meta.env.DEV && isDevStudentPreview() && !isInstantAI
+                      ? DEV_PREVIEW_AUDIO_FEEDBACK
+                      : undefined
+                  }
+                />
+              )}
 
             {essay.status === 'graded' && effectiveScores && (!effectiveGradingResult || effectiveFeedback) && (
               <Card padding="none" className="overflow-hidden">

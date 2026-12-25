@@ -188,11 +188,17 @@ export function calcularNotaEnem2025(
 
     const reps = evidencias.repertorios || [];
     const temLegitimoPertinenteProdutivo = reps.some(
-      (r) => r.legitimado && r.pertinente && r.uso_produtivo && !r.baseado_textos_motivadores
+      (r) =>
+        r.legitimado &&
+        r.pertinente &&
+        r.uso_produtivo &&
+        !r.baseado_textos_motivadores &&
+        !r.repertorio_de_bolso
     );
     const temLegitimoPertinenteSemProdutivo = reps.some(
       (r) => r.legitimado && r.pertinente && !r.uso_produtivo && !r.baseado_textos_motivadores
     );
+    const temRepertorioDeBolso = reps.some((r) => Boolean(r.repertorio_de_bolso));
 
     if (!evidencias.eh_monobloco && (qtdPartes < 3 || qtdEmbrionarias >= 2 || conclusaoIncompleta)) {
       nivelC2 = 2;
@@ -201,16 +207,34 @@ export function calcularNotaEnem2025(
       if (conclusaoIncompleta) travasC2.push('Trava C2 Nível 2: Conclusão finalizada por ideia incompleta');
     } else if (qtdPartes >= 3 && qtdEmbrionarias === 0 && temLegitimoPertinenteProdutivo && !copiaExcessiva) {
       nivelC2 = 5;
-      justificativaC2 =
-        'Abordagem completa do tema em texto estruturado nas 3 partes, com repertório legitimado, pertinente e usado de forma produtiva.';
+      justificativaC2 = temRepertorioDeBolso
+        ? 'Abordagem completa do tema em 3 partes com ao menos um repertório autoral legitimado, pertinente e produtivo. Atenção: há também uma citação genérica (repertório de bolso) que pode ser aprofundada ou substituída.'
+        : 'Abordagem completa do tema em texto estruturado nas 3 partes, com repertório legitimado, pertinente e usado de forma produtiva.';
+      if (temRepertorioDeBolso) {
+        travasC2.push(
+          'Alerta C2 (Cartilha INEP): Há uma referência classificada como repertório de bolso; o outro repertório autoral garantiu o Nível 5.'
+        );
+      }
     } else if (qtdPartes >= 3 && qtdEmbrionarias === 0 && temLegitimoPertinenteSemProdutivo && !copiaExcessiva) {
       nivelC2 = 4;
-      justificativaC2 =
-        'Abordagem completa do tema e estrutura em 3 partes com repertório legitimado e pertinente, mas que ainda pode ser articulado de forma mais produtiva ao argumento.';
+      justificativaC2 = temRepertorioDeBolso
+        ? 'Abordagem completa do tema em 3 partes, mas o repertório foi usado de forma genérica (repertório de bolso/coringa), sem articulação produtiva direta ao recorte temático — o que limita a C2 abaixo de 200 pontos.'
+        : 'Abordagem completa do tema e estrutura em 3 partes com repertório legitimado e pertinente, mas que ainda pode ser articulado de forma mais produtiva ao argumento.';
+      if (temRepertorioDeBolso) {
+        travasC2.push(
+          'Alerta C2 (Cartilha INEP): Repertório de bolso/coringa detectado sem articulação produtiva ao recorte temático.'
+        );
+      }
     } else {
       nivelC2 = 3;
-      justificativaC2 =
-        'Abordagem completa do tema em 3 partes, porém com parte embrionária ou repertório ainda apoiado nos motivadores ou pouco legitimado.';
+      justificativaC2 = temRepertorioDeBolso
+        ? 'Abordagem completa do tema em 3 partes, porém com repertório genérico (repertório de bolso/coringa) sem articulação produtiva ao recorte temático.'
+        : 'Abordagem completa do tema em 3 partes, porém com parte embrionária ou repertório ainda apoiado nos motivadores ou pouco legitimado.';
+      if (temRepertorioDeBolso) {
+        travasC2.push(
+          'Alerta C2 (Cartilha INEP): Repertório de bolso/coringa detectado sem articulação produtiva ao recorte temático.'
+        );
+      }
     }
 
     if (copiaExcessiva && nivelC2 > 2) {

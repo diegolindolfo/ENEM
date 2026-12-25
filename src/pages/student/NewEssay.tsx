@@ -13,6 +13,7 @@ import { useAuth } from '../../AuthContext';
 import {
   transcribeMedia,
   analyzeEssayDraft,
+  runDecisionChecklist,
   checkGrammar,
 } from '../../services/ai';
 import {
@@ -23,6 +24,8 @@ import {
   submitInstantEssay,
 } from '../../services/billing';
 import { estimateEnemLines, prepareMediaForUpload } from '../../lib/enem/mediaUtils';
+import type { DecisionChecklistResponse } from '../../lib/enem/editorChecklistTypes';
+import { applyGrammarReplacement } from '../../lib/text/grammarApply';
 import type { Correction, Essay, GrammarMatch, Theme, UserBilling } from '../../types';
 import {
   Send,
@@ -39,11 +42,11 @@ import {
   Trash2,
   Check,
   PanelRightOpen,
-  SpellCheck,
 } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 import { PdfPreview } from '../../components/PdfPreview';
 import { UpgradeModal } from '../../components/UpgradeModal';
+import { SmartEditorAssistant } from '../../components/SmartEditorAssistant';
 import { buttonStyles } from '../../lib/design/styles';
 import { THEME_AXES, DIFFICULTY_META } from '../../lib/design/tokens';
 import { pluralize } from '../../lib/text/pluralize';
@@ -54,8 +57,10 @@ import { Alert, EmptyState, LoadingState } from '../../components/ui/States';
 import { SearchInput } from '../../components/ui/FormField';
 import {
   DEV_PREVIEW_CORRECTION,
+  DEV_PREVIEW_DECISION_CHECKLIST,
   DEV_PREVIEW_ESSAYS,
   DEV_PREVIEW_THEMES,
+  buildDevPreviewGrammarMatches,
   isDevStudentPreview,
 } from '../../lib/devPreview';
 
@@ -128,10 +133,16 @@ export default function NewEssay() {
     highlights?: Array<{ type: string; text: string }>;
   } | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [decisionChecklist, setDecisionChecklist] = useState<DecisionChecklistResponse | null>(null);
+  const [isCheckingDecision, setIsCheckingDecision] = useState(false);
+  const [autoCheckEnabled, setAutoCheckEnabled] = useState(true);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const draftRestoredRef = useRef<string>('');
+  const lastAutoCheckedLenRef = useRef(0);
+  const lastAutoCheckedTextRef = useRef('');
+  const decisionAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setBilling(resolveClientBilling(userProfile?.billing));
@@ -332,7 +343,7 @@ export default function NewEssay() {
         const index = text.indexOf(h.text);
         if (index !== -1) {
           let color = 'bg-amber-200/70';
-          if (h.type === 'tese') color = 'bg-indigo-200/70';
+          if (h.type === 'tese') color = 'bg-blue-200/70';
           if (h.type === 'repertorio') color = 'bg-sky-200/70';
           if (h.type === 'argumento') color = 'bg-emerald-200/70';
           if (h.type === 'intervencao') color = 'bg-amber-200/70';
@@ -447,6 +458,86 @@ export default function NewEssay() {
     }
   };
 
+  const handleRunDecisionChecklist = async (silent = false) => {
+    const trimmed = text.trim();
+    if (trimmed.length < 30) {
+      if (!silent) {
+        showToast('Escreva ao menos 30 caracteres para checar estrutura e elementos.', 'info');
+      }
+      return;
+    }
+
+    decisionAbortRef.current?.abort();
+    const controller = new AbortController();
+    decisionAbortRef.current = controller;
+    setIsCheckingDecision(true);
+
+    try {
+      if (import.meta.env.DEV && isDevStudentPreview()) {
+        await new Promise((resolve) => setTimeout(resolve, 180));
+        if (controller.signal.aborted) return;
+        setDecisionChecklist(DEV_PREVIEW_DECISION_CHECKLIST);
+        lastAutoCheckedLenRef.current = trimmed.length;
+        lastAutoCheckedTextRef.current = trimmed;
+        if (!silent) showToast('Checklist atualizado (prévia DEV).', 'success');
+        return;
+      }
+
+      const activeThemeData = themes.find((t) => t.id === selectedTheme);
+      const res = await runDecisionChecklist(
+        trimmed,
+        activeThemeData?.prompt || '',
+        controller.signal
+      );
+      if (controller.signal.aborted) return;
+      setDecisionChecklist(res);
+      lastAutoCheckedLenRef.current = trimmed.length;
+      lastAutoCheckedTextRef.current = trimmed;
+      if (!silent) {
+        showToast('Checklist de estrutura e elementos atualizado!', 'success');
+      }
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      if (err instanceof ApiQuotaError) {
+        setAutoCheckEnabled(false);
+        if (!silent) setUpgradeReason('daily_limit');
+      }
+      if (!silent) {
+        showToast(
+          err instanceof Error ? err.message : 'Erro ao atualizar checklist inteligente.',
+          'error'
+        );
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsCheckingDecision(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (step !== 'write' || !autoCheckEnabled) return;
+    const trimmed = text.trim();
+    if (trimmed.length < 120) return;
+    if (trimmed === lastAutoCheckedTextRef.current) return;
+    if (Math.abs(trimmed.length - lastAutoCheckedLenRef.current) < 40) return;
+
+    const timer = setTimeout(() => {
+      void handleRunDecisionChecklist(true);
+    }, 3500);
+
+    return () => {
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, step, autoCheckEnabled, selectedTheme]);
+
+  useEffect(() => {
+    return () => {
+      decisionAbortRef.current?.abort();
+    };
+  }, []);
+
   const handleRunGrammarCheck = async () => {
     if (text.trim().length <= 15) {
       showToast('Escreva um trecho maior para revisar a gramática.', 'info');
@@ -454,6 +545,16 @@ export default function NewEssay() {
     }
     setIsCheckingGrammar(true);
     try {
+      if (import.meta.env.DEV && isDevStudentPreview()) {
+        const previewMatches = buildDevPreviewGrammarMatches(text);
+        setGrammarErrors(previewMatches);
+        if (previewMatches.length === 0) {
+          showToast('Nenhum desvio detectado na prévia DEV.', 'success');
+        } else {
+          showToast(`${pluralize(previewMatches.length, 'sugestão encontrada', 'sugestões encontradas')} (prévia DEV).`, 'info');
+        }
+        return;
+      }
       const data = await checkGrammar(text);
       setGrammarErrors(data.matches || []);
       if (data.degraded) {
@@ -466,6 +567,22 @@ export default function NewEssay() {
     } finally {
       setIsCheckingGrammar(false);
     }
+  };
+
+  const handleApplyGrammarFix = (matchIndex: number, replacement: string) => {
+    const { nextText, nextMatches } = applyGrammarReplacement(
+      text,
+      grammarErrors,
+      matchIndex,
+      replacement
+    );
+    setText(nextText);
+    setGrammarErrors(nextMatches);
+    showToast(`Correção aplicada: "${replacement}".`, 'success');
+  };
+
+  const handleDismissGrammar = (matchIndex: number) => {
+    setGrammarErrors((prev) => prev.filter((_, idx) => idx !== matchIndex));
   };
 
   const clearDraftStorage = () => {
@@ -548,8 +665,8 @@ export default function NewEssay() {
   };
 
   const activeTheme = themes.find((t) => t.id === selectedTheme);
-  const inappropriateLanguage = aiAnalysis?.isAppropriate === false;
-  const aiChecklist = aiAnalysis?.checklist;
+  const inappropriateLanguage =
+    aiAnalysis?.isAppropriate === false || decisionChecklist?.isAppropriate === false;
 
   if (step === 'success') {
     return (
@@ -1145,120 +1262,25 @@ export default function NewEssay() {
                     </div>
 
                     {showInspector && (
-                      <aside
-                        aria-label="Assistente de revisão"
-                        className="border-t md:border-t-0 md:border-l border-slate-200/80 bg-[#f7f8fa]/80 p-5 md:w-72 shrink-0 space-y-4 overflow-y-auto"
-                      >
-                        <div>
-                          <h2 className="font-semibold text-slate-900 text-[15px]">
-                            Assistente de escrita
-                          </h2>
-                          <p className="text-[13px] text-slate-600 mt-0.5">
-                            Métricas locais gratuitas e revisão sob demanda.
-                          </p>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-2">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            fullWidth
-                            loading={isAnalyzing}
-                            disabled={isAnalyzing || submittingMode !== null || text.trim().length <= 60}
-                            iconLeft={<Sparkles className="w-3.5 h-3.5 text-[#1d4ed8]" />}
-                            onClick={handleRunDraftAnalysis}
-                          >
-                            {isAnalyzing ? 'Analisando...' : 'Analisar estrutura (IA)'}
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            fullWidth
-                            loading={isCheckingGrammar}
-                            disabled={isCheckingGrammar || submittingMode !== null || text.trim().length <= 15}
-                            iconLeft={<SpellCheck className="w-3.5 h-3.5 text-[#1d4ed8]" />}
-                            onClick={handleRunGrammarCheck}
-                          >
-                            {isCheckingGrammar ? 'Verificando...' : 'Revisar gramática'}
-                          </Button>
-                        </div>
-
-                        {inappropriateLanguage && (
-                          <Alert variant="error">
-                            Linguagem inadequada detectada. Revise seu texto antes de enviar.
-                          </Alert>
-                        )}
-
-                        {aiChecklist && (
-                          <div>
-                            <h3 className="text-[13px] font-semibold text-slate-700 mb-2.5">
-                              Estrutura detectada
-                            </h3>
-                            <div className="space-y-2">
-                              {[
-                                { label: 'Tema', ok: Boolean(aiChecklist.hasTheme) },
-                                { label: 'Tese', ok: Boolean(aiChecklist.hasThesis) },
-                                { label: 'Argumentos', ok: Boolean(aiChecklist.hasArguments) },
-                                { label: 'Intervenção', ok: Boolean(aiChecklist.hasProposal) },
-                              ].map((row) => (
-                                <div
-                                  key={row.label}
-                                  className={`flex items-center gap-2 text-sm ${
-                                    row.ok ? 'text-emerald-700 font-semibold' : 'text-slate-600'
-                                  }`}
-                                >
-                                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                                  <span>{row.label}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {Object.keys(repeatedWords).length > 0 && (
-                          <div>
-                            <h3 className="text-[13px] font-semibold text-slate-700 mb-2">
-                              Palavras repetidas
-                            </h3>
-                            <p className="text-[13px] text-amber-800 leading-relaxed tabular-nums">
-                              {Object.entries(repeatedWords)
-                                .map(([word, count]) => `${word} (${count}x)`)
-                                .join(' · ')}
-                            </p>
-                          </div>
-                        )}
-
-                        {grammarErrors.length > 0 && (
-                          <div>
-                            <h3 className="text-[13px] font-semibold text-slate-700 mb-2 tabular-nums">
-                              Gramática ({grammarErrors.length})
-                            </h3>
-                            <div className="space-y-2">
-                              {grammarErrors.slice(0, 5).map((err, i) => (
-                                <div
-                                  key={i}
-                                  className="bg-rose-50 p-2.5 rounded-xl text-[13px] text-rose-900 border border-rose-200/80"
-                                >
-                                  <span className="font-semibold line-through mr-1">
-                                    {text.slice(err.offset, err.offset + err.length)}
-                                  </span>
-                                  {err.replacements?.[0]?.value && (
-                                    <span className="font-semibold text-emerald-700 mr-1">
-                                      → {err.replacements[0].value}
-                                    </span>
-                                  )}
-                                  <p className="mt-1 text-rose-800">{err.message}</p>
-                                </div>
-                              ))}
-                              {grammarErrors.length > 5 && (
-                                <p className="text-[13px] text-slate-500 italic">
-                                  + {pluralize(grammarErrors.length - 5, 'alerta', 'alertas')}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </aside>
+                      <SmartEditorAssistant
+                        text={text}
+                        repeatedWords={repeatedWords}
+                        checklist={decisionChecklist}
+                        isCheckingDecision={isCheckingDecision}
+                        autoCheckEnabled={autoCheckEnabled}
+                        onToggleAutoCheck={setAutoCheckEnabled}
+                        onRunDecisionChecklist={() => {
+                          void handleRunDecisionChecklist(false);
+                        }}
+                        isAnalyzingHighlights={isAnalyzing}
+                        onRunHighlightAnalysis={handleRunDraftAnalysis}
+                        grammarErrors={grammarErrors}
+                        isCheckingGrammar={isCheckingGrammar}
+                        onRunGrammarCheck={handleRunGrammarCheck}
+                        onApplyGrammarFix={handleApplyGrammarFix}
+                        onDismissGrammar={handleDismissGrammar}
+                        disabled={submittingMode !== null}
+                      />
                     )}
                   </div>
 

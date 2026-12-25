@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import {
   FREE_DAILY_ANALYZE_LIMIT,
+  FREE_DAILY_DECISION_LIMIT,
   FREE_DAILY_TRANSCRIBE_LIMIT,
   FREE_DAILY_TUTOR_LIMIT,
   FREE_INITIAL_AI_CREDITS,
   PASS_DAILY_ANALYZE_LIMIT,
+  PASS_DAILY_DECISION_LIMIT,
   PASS_DAILY_TRANSCRIBE_LIMIT,
   PASS_DAILY_TUTOR_LIMIT,
   PASS_MONTHLY_AI_CREDITS,
@@ -17,7 +19,7 @@ import type { BillingOrderSummary, Coupon, UserBilling } from '../../src/types.j
 import { getAdminDb, hasServiceAccountCredentials } from './firebaseAdmin.js';
 import type { ServerUserRole } from '../middleware/auth.js';
 
-export type QuotaBucket = 'analyze' | 'transcribe' | 'tutor';
+export type QuotaBucket = 'analyze' | 'decision' | 'transcribe' | 'tutor';
 export type CreditKind = 'ai' | 'human';
 
 export type EntitlementErrorCode =
@@ -187,6 +189,26 @@ export function applySkuGrant(
     updatedAt: now.toISOString(),
   };
 
+  if (sku === 'combo_hybrid_30d') {
+    const currentExpiry =
+      current.passExpiresAt && new Date(current.passExpiresAt).getTime() > now.getTime()
+        ? new Date(current.passExpiresAt)
+        : now;
+    const newExpiry = addDays(currentExpiry, item.durationDays || 30);
+    next.plan = current.plan === 'ai_annual' ? 'ai_annual' : 'ai_30d';
+    next.status = 'active';
+    next.aiCreditsRemaining = Math.max(0, current.aiCreditsRemaining) + item.aiCreditsGrant;
+    next.aiCreditsMonthlyLimit = PASS_MONTHLY_AI_CREDITS;
+    next.passExpiresAt = newExpiry.toISOString();
+    next.humanCreditsRemaining =
+      Math.max(0, current.humanCreditsRemaining) + item.humanCreditsGrant;
+    return {
+      next,
+      aiAdded: item.aiCreditsGrant,
+      humanAdded: item.humanCreditsGrant,
+    };
+  }
+
   if (sku === 'pass_ai_30d') {
     const currentExpiry =
       current.passExpiresAt && new Date(current.passExpiresAt).getTime() > now.getTime()
@@ -224,6 +246,8 @@ function getDailyQuotaLimit(bucket: QuotaBucket, billing: UserBilling): number {
   switch (bucket) {
     case 'analyze':
       return hasPaidPass ? PASS_DAILY_ANALYZE_LIMIT : FREE_DAILY_ANALYZE_LIMIT;
+    case 'decision':
+      return hasPaidPass ? PASS_DAILY_DECISION_LIMIT : FREE_DAILY_DECISION_LIMIT;
     case 'transcribe':
       return hasPaidPass ? PASS_DAILY_TRANSCRIBE_LIMIT : FREE_DAILY_TRANSCRIBE_LIMIT;
     case 'tutor':

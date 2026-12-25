@@ -43,16 +43,30 @@
   - Todas as 7 páginas do aluno (`Dashboard`, `EssaysHistory`, `NewEssay`, `ViewEssay`, `Evolution`, `Study`, `Repertoire`) + `Profile`.
   - Fixture `DEV`-only (`src/lib/devPreview.ts`) com proteção `import.meta.env.DEV` (tree-shaken em produção).
 
+### 7. Diferenciação de Mercado e Reposicionamento Comercial (local — pronto para revisão/publicação)
+- **Áudio explicativo do professor (até 90s):** endpoints seguros (`POST/GET/DELETE /api/essays/:essayId/audio`) em coleção separada `essayAudioFeedback`, gravador/upload em `GradeEssay.tsx` e player com controle de velocidade (`1x / 1.25x / 1.5x`) em `ViewEssay.tsx`.
+- **Combo Híbrido 30 dias (`combo_hybrid_30d`, R$ 54,90):** 30 créditos IA (30 dias) + 3 correções humanas com áudio (validade 12 meses), com suporte completo a cupom, webhook Mercado Pago e destaque em `/planos` e `UpgradeModal`.
+- **Anti-Repertório de Bolso (Cartilha INEP 2025/2026):** campos `repertorio_de_bolso` e `alerta_bolso_motivo` no schema Gemini, trava/alerta em `engine2025.ts` e selo visual (`Selo Autoral` / `Repertório de bolso`) em `EssayMirror.tsx`.
+- **Isca de conversão pública sem login (`PublicLeadMagnet`):** Termômetro Anti-Repertório de Bolso determinístico local (`pocketRepertoireScanner.ts`) + aba interativa com amostra real comentada do Prof. Diego.
+- **Alinhamento Cobalt Editorial nas páginas públicas (`/`, `/planos`, `/login`):** `Source Serif 4`, Cobalt `#1d4ed8`, monograma `DL` pronto para troca de foto em `src/lib/brand/professor.ts`, e templates de e-mail atualizados para `#1d4ed8`.
+
+### 8. Editor Inteligente de Redação (Gemini Decision 2 + LanguageTool 1-Clique)
+- **Cliente Gemini Decision 2 (`server/lib/geminiDecisions.ts`):** integração REST oficial com `POST https://generativelanguage.googleapis.com/v1beta/decisions` (`gemini-decision-2`, 0 output tokens, US$ 0,10/1M input), avaliando 14 perguntas `noul` (adequação, tema, tangenciamento, tese, argumentos, repertório, anti-repertório de bolso, conectivos e os 5 elementos + DH da C5) e 1 `score` de prontidão (`0..3`).
+- **Endpoint resiliente (`POST /api/ai/decision-checklist`):** cota diária própria (`decision`: 25 grátis / 150 passe), cálculo de custo correto em `estimateGeminiCostUsd` e fallback automático para `gemini-2.5-flash` caso a Decisions API esteja indisponível.
+- **Painel `SmartEditorAssistant` (`NewEssay.tsx`):** termômetro instantâneo local (0 ms), auto-checklist com debounce (3,5s, toggleável), medidor de prontidão, 7 checks C2–C4, 5 pílulas C5 + alerta de Direitos Humanos e LanguageTool PT-BR com **aplicação em 1 clique** e ajuste automático de offsets (`grammarApply.ts`).
+- **Posicionamento duplo em `/` e `/planos`:** destaque explícito para **Correção Híbrida com Áudio (90s)** e **Editor Inteligente de Redação**.
+
 ---
 
 ## ⏳ O que ainda falta
 
-### A. Visual / Design (pequenas pendências encontradas no smoke test)
+### A. Visual / Design
 - [x] **Alinhar páginas públicas ao Cobalt Editorial** (`/`, `/planos`, `/login`, `/privacidade`, `/termos`):
   - Títulos `<h1>` e `<h2>` principais atualizados para `Source Serif 4` (`font-serif font-semibold tracking-[-0.025em]`).
   - Superfícies `bg-[#f7f8fa]`, destaques Cobalt `#1d4ed8` / `#1e40af` / `#eff6ff` (incluindo `"Nota 1000"`, `"900+"`, `"Voltar ao início"`, banner CTA, destaques de planos e links legais) e tom Cobalt em `Badge` e `StatCard`.
 - [x] **Revisar e alinhar as áreas de Professor e Admin ao Cobalt Editorial**:
   - `corrector/` (`Dashboard`, `History`, `GradeEssay`) e `admin/` (`Dashboard`, `Operations`, `Themes`, `Users`) atualizados com acentos `#1d4ed8` / `#eff6ff`, focus rings `#1d4ed8` e títulos de modais em `Source Serif 4` (`<h1>` já herdava `Source Serif 4` via `PageHeader`).
+- [ ] **Adicionar foto real do Prof. Diego Lindolfo** em `public/assets/prof-diego.jpg` e preencher `PROFESSOR_PROFILE.photoUrl` em `src/lib/brand/professor.ts`.
 
 ### B. Configuração operacional e comercial (depende de você)
 - [ ] **E-mail e telefone profissionais** exclusivos para trabalho/suporte (você informou que ainda não criou).
@@ -60,6 +74,7 @@
 - [ ] **MEI / CNPJ** (quando escalar faturamento/nota fiscal; atualmente sem domínio próprio nem MEI).
 
 ### C. Verificações recomendadas antes de abrir vendas em escala
-- [ ] **Teste real ponta a ponta de pagamento Pix** (gerar cobrança, pagar valor mínimo/sandbox, confirmar webhook Mercado Pago e liberação de créditos/plano).
+- [ ] **Deploy das regras atualizadas do Firestore (`firestore.rules`)** com `hasAudioFeedback`, `audioDurationSeconds` e coleção `essayAudioFeedback`.
+- [ ] **Teste real ponta a ponta de pagamento Pix** (gerar cobrança do Combo Híbrido ou pacote, confirmar webhook Mercado Pago e liberação de créditos).
 - [ ] **Teste real de envio de e-mail via Resend** (confirmar que não cai em spam e usa remetente de trabalho).
-- [ ] **Teste do fluxo completo autenticado em produção** (aluno enviando redação → correção IA → fila do professor humano → devolutiva → visualização da nota).
+- [ ] **Teste do fluxo completo autenticado em produção** (aluno enviando redação → correção IA → fila do professor humano com gravação de áudio → visualização/reprodução pelo aluno).

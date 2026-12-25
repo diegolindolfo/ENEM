@@ -146,6 +146,8 @@ export interface Essay {
   feedback?: string;
   annotations?: Annotation[];
   rewritePlan?: string;
+  hasAudioFeedback?: boolean;
+  audioDurationSeconds?: number;
   correctorId?: string;
   correctorName?: string;
   gradedAt?: string;
@@ -163,8 +165,19 @@ export interface Correction {
   feedback: string;
   annotations?: Annotation[];
   gradingResult?: GradingResult;
+  hasAudioFeedback?: boolean;
+  audioDurationSeconds?: number;
   createdAt: string;
   updatedAt?: string;
+}
+
+export interface EssayAudioFeedback {
+  essayId: string;
+  mimeType: string;
+  audioBase64: string;
+  durationSeconds: number;
+  correctorName?: string;
+  updatedAt: string;
 }
 
 export interface GrammarMatch {

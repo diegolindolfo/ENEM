@@ -95,9 +95,25 @@ export function EssayMirror({
           .filter(Boolean)
           .join(' · ');
       case 'c2': {
-        const productiveCount = (ev?.repertorios || []).filter(
-          (r) => r.legitimado && r.pertinente && r.uso_produtivo && !r.baseado_textos_motivadores
+        const reps = ev?.repertorios || [];
+        const productiveCount = reps.filter(
+          (r) =>
+            r.legitimado &&
+            r.pertinente &&
+            r.uso_produtivo &&
+            !r.baseado_textos_motivadores &&
+            !r.repertorio_de_bolso
         ).length;
+        const pocketCount = reps.filter((r) => Boolean(r.repertorio_de_bolso)).length;
+        if (pocketCount > 0 && productiveCount === 0) {
+          return 'Repertório de bolso detectado';
+        }
+        if (pocketCount > 0 && productiveCount > 0) {
+          return `${pluralize(productiveCount, 'repertório produtivo', 'repertórios produtivos')} · ${pluralize(pocketCount, 'alerta de bolso', 'alertas de bolso')}`;
+        }
+        if (productiveCount > 0 && pocketCount === 0) {
+          return `Selo Autoral · ${pluralize(productiveCount, 'repertório produtivo', 'repertórios produtivos')}`;
+        }
         return pluralize(productiveCount, 'repertório produtivo', 'repertórios produtivos');
       }
       case 'c3':
@@ -168,6 +184,15 @@ export function EssayMirror({
         const tipoOk = ev?.tipo_textual === 'dissertativo_argumentativo';
         const partesCount = ev?.qtd_partes_texto ?? 0;
         const partesOk = partesCount >= 3;
+        const pocketCount = reps.filter((r) => Boolean(r.repertorio_de_bolso)).length;
+        const productiveCount = reps.filter(
+          (r) =>
+            r.legitimado &&
+            r.pertinente &&
+            r.uso_produtivo &&
+            !r.baseado_textos_motivadores &&
+            !r.repertorio_de_bolso
+        ).length;
         return (
           <div className="space-y-3">
             <p className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -191,19 +216,32 @@ export function EssayMirror({
                 {pluralize(partesCount, 'parte do texto', 'partes do texto')}
               </span>
             </p>
+            {pocketCount === 0 && productiveCount > 0 && (
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
+                <Check className="w-3.5 h-3.5 text-emerald-600" strokeWidth={2.5} aria-hidden="true" />
+                Selo Anti-Repertório de Bolso · Repertório autoral articulado ao tema
+              </div>
+            )}
+            {pocketCount > 0 && (
+              <Alert variant="warning">
+                Alerta Cartilha INEP 2025/2026: {pluralize(pocketCount, 'citação classificada como repertório de bolso/coringa', 'citações classificadas como repertório de bolso/coringa')}. Articule diretamente ao recorte temático para não perder pontos na C2.
+              </Alert>
+            )}
             {reps.length === 0 ? (
               <Vazio texto="Nenhum repertório externo registrado." />
             ) : (
               <ul className="divide-y divide-slate-100">
                 {reps.map((rep, i) => {
-                  const status = rep.baseado_textos_motivadores
+                  const status = rep.repertorio_de_bolso
+                    ? { t: 'Repertório de bolso', tom: 'amber' as const }
+                    : rep.baseado_textos_motivadores
                     ? { t: 'Dos motivadores', tom: 'amber' as const }
                     : !rep.legitimado
                     ? { t: 'Não legitimado', tom: 'amber' as const }
                     : !rep.pertinente
                     ? { t: 'Não pertinente', tom: 'amber' as const }
                     : rep.uso_produtivo
-                    ? { t: 'Produtivo', tom: 'emerald' as const }
+                    ? { t: 'Autoral · Produtivo', tom: 'emerald' as const }
                     : { t: 'Não produtivo', tom: 'slate' as const };
                   return (
                     <li
@@ -213,6 +251,11 @@ export function EssayMirror({
                       <div className="min-w-0">
                         <p className="text-slate-900">“{rep.trecho_citado}”</p>
                         <p className="text-slate-500 mt-0.5 text-xs">{rep.fonte_ou_area}</p>
+                        {rep.repertorio_de_bolso && rep.alerta_bolso_motivo && (
+                          <p className="text-amber-800 bg-amber-50/80 border border-amber-200/80 rounded-lg px-2.5 py-1.5 mt-1.5 text-xs leading-relaxed">
+                            {rep.alerta_bolso_motivo}
+                          </p>
+                        )}
                       </div>
                       <RotuloEstado texto={status.t} tom={status.tom} />
                     </li>

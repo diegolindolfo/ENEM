@@ -8,7 +8,7 @@ export const MODEL_FAST = process.env.GEMINI_MODEL_FAST || 'gemini-2.5-flash';
 export const MODEL_FALLBACK = process.env.GEMINI_MODEL_FALLBACK || 'gemini-2.5-flash';
 export const DEFAULT_AI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 24_000;
 
-export function getGeminiClient(req?: Request): GoogleGenAI {
+export function resolveGeminiApiKey(req?: Request): string {
   const role = req?.authUser?.role;
   const userKeyHeader = req?.headers['x-api-key'];
   const userKey = Array.isArray(userKeyHeader) ? userKeyHeader[0] : userKeyHeader;
@@ -30,7 +30,11 @@ export function getGeminiClient(req?: Request): GoogleGenAI {
     throw new Error('GEMINI_API_KEY_MISSING');
   }
 
-  return new GoogleGenAI({ apiKey });
+  return apiKey;
+}
+
+export function getGeminiClient(req?: Request): GoogleGenAI {
+  return new GoogleGenAI({ apiKey: resolveGeminiApiKey(req) });
 }
 
 function isTransientError(error: unknown): boolean {
@@ -118,6 +122,10 @@ export function extractTokenUsage(response: GenerateContentResponse): TokenUsage
 export function estimateGeminiCostUsd(model: string, usage: TokenUsage | null): number {
   if (!usage) return 0;
   const normalized = (model || '').toLowerCase();
+  if (normalized.includes('decision')) {
+    const cost = (usage.promptTokens * 0.1) / 1_000_000;
+    return Number(cost.toFixed(6));
+  }
   // Taxas de referência USD por 1M tokens (Flash vs Pro/3.8-Flash)
   const isProTier = normalized.includes('pro') || normalized.includes('3.8');
   const inputRatePerMillion = isProTier ? 1.5 : 0.3;

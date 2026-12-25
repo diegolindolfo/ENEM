@@ -1,9 +1,11 @@
 export const FREE_INITIAL_AI_CREDITS = 2;
 export const PASS_MONTHLY_AI_CREDITS = 30;
 export const FREE_DAILY_ANALYZE_LIMIT = 5;
+export const FREE_DAILY_DECISION_LIMIT = 25;
 export const FREE_DAILY_TRANSCRIBE_LIMIT = 4;
 export const FREE_DAILY_TUTOR_LIMIT = 15;
 export const PASS_DAILY_ANALYZE_LIMIT = 40;
+export const PASS_DAILY_DECISION_LIMIT = 150;
 export const PASS_DAILY_TRANSCRIBE_LIMIT = 20;
 export const PASS_DAILY_TUTOR_LIMIT = 60;
 export const MAX_TUTOR_HISTORY_TURNS = 12;
@@ -11,13 +13,14 @@ export const MAX_TUTOR_HISTORY_TURNS = 12;
 export type PlanTier = 'free' | 'ai_30d' | 'ai_annual';
 
 export type BillingSku =
+  | 'combo_hybrid_30d'
   | 'pass_ai_30d'
   | 'pass_ai_annual'
   | 'human_1'
   | 'human_5'
   | 'human_12';
 
-export type BillingCategory = 'ai_pass' | 'human_pack';
+export type BillingCategory = 'hybrid_combo' | 'ai_pass' | 'human_pack';
 
 export interface CatalogItem {
   sku: BillingSku;
@@ -43,6 +46,28 @@ export function formatBrl(cents: number): string {
 }
 
 export const BILLING_CATALOG: Record<BillingSku, CatalogItem> = {
+  combo_hybrid_30d: {
+    sku: 'combo_hybrid_30d',
+    category: 'hybrid_combo',
+    name: 'Combo Híbrido ENEM · 30 dias',
+    shortDescription:
+      'Rascunhe na IA auditável e mande suas 3 versões finais para o Prof. Diego corrigir com áudio.',
+    priceCents: 5490,
+    priceFormatted: 'R$ 54,90',
+    installmentsNote: 'à vista no Pix ou parcelado no cartão · sem renovação automática',
+    badge: 'Mais recomendado · Método Híbrido',
+    highlighted: true,
+    aiCreditsGrant: PASS_MONTHLY_AI_CREDITS,
+    humanCreditsGrant: 3,
+    durationDays: 30,
+    features: [
+      '30 correções IA por 30 dias para testar rascunhos',
+      '3 correções humanas com o Prof. Diego + áudio de até 90s',
+      'Editor Inteligente (LanguageTool + Checklist automático C1–C5)',
+      'Auditoria Anti-Repertório de Bolso (Cartilha INEP)',
+      'Créditos humanos válidos por 12 meses para usar no seu ritmo',
+    ],
+  },
   pass_ai_30d: {
     sku: 'pass_ai_30d',
     category: 'ai_pass',
@@ -57,10 +82,10 @@ export const BILLING_CATALOG: Record<BillingSku, CatalogItem> = {
     durationDays: 30,
     features: [
       '30 correções completas com IA auditável (INEP)',
-      'Diagnóstico nas 5 competências e travas oficiais',
+      'Editor Inteligente (LanguageTool + Checklist automático C1–C5)',
+      'Auditoria Anti-Repertório de Bolso (Cartilha INEP)',
       'Plano de reescrita personalizado por redação',
-      'Tutor IA contextualizado (até 60 msgs/dia)',
-      'OCR de folha manuscrita por foto ou PDF',
+      'Tutor IA contextualizado (até 60 msgs/dia) + OCR manuscrito',
     ],
   },
   pass_ai_annual: {
@@ -72,16 +97,16 @@ export const BILLING_CATALOG: Record<BillingSku, CatalogItem> = {
     priceCents: 14990,
     priceFormatted: 'R$ 149,90',
     installmentsNote: 'ou até 12x no cartão · Pix na hora',
-    badge: 'Mais vantajoso · 50% OFF',
-    highlighted: true,
+    badge: '50% OFF no IA',
+    highlighted: false,
     aiCreditsGrant: PASS_MONTHLY_AI_CREDITS,
     humanCreditsGrant: 0,
     durationDays: 365,
     features: [
       '30 correções IA/mês durante 12 meses (360/ano)',
+      'Editor Inteligente (LanguageTool + Checklist automático C1–C5)',
+      'Auditoria Anti-Repertório de Bolso (Cartilha INEP)',
       'Economia de 50% comparado ao passe de 30 dias',
-      'Plano de reescrita + Tutor IA em todas as redações',
-      'Histórico de evolução por competência C1–C5',
       'Garantia incondicional de 7 dias (Art. 49 CDC)',
     ],
   },
@@ -98,9 +123,9 @@ export const BILLING_CATALOG: Record<BillingSku, CatalogItem> = {
     humanCreditsGrant: 1,
     durationDays: 365,
     features: [
-      '1 correção detalhada por professor especialista',
-      'Anotações direto no texto e parecer final',
-      'Notas oficiais C1–C5 e plano de melhoria',
+      '1 correção detalhada com o Prof. Diego Lindolfo',
+      'Áudio explicativo do professor (até 90s)',
+      'Anotações direto no texto e notas oficiais C1–C5',
       'Retorno em até 48 horas úteis',
     ],
   },
@@ -119,10 +144,10 @@ export const BILLING_CATALOG: Record<BillingSku, CatalogItem> = {
     humanCreditsGrant: 5,
     durationDays: 365,
     features: [
-      '5 créditos de correção com professor de Letras',
+      '5 créditos de correção com o Prof. Diego Lindolfo',
+      'Áudio explicativo do professor (até 90s) em cada redação',
       'Validade ampla de 12 meses para enviar no seu ritmo',
-      'Marcações linha a linha + parecer pedagógico',
-      'Notificação por e-mail assim que corrigida',
+      'Marcações linha a linha + notificação por e-mail',
     ],
   },
   human_12: {
@@ -139,10 +164,10 @@ export const BILLING_CATALOG: Record<BillingSku, CatalogItem> = {
     humanCreditsGrant: 12,
     durationDays: 365,
     features: [
-      '12 créditos de correção com professor especialista',
+      '12 créditos de correção com o Prof. Diego Lindolfo',
+      'Áudio explicativo do professor (até 90s) em cada redação',
       'Economia de 33% em relação à unidade avulsa',
       'Validade de 12 meses para usar quando quiser',
-      'Combina perfeitamente com o Passe ENEM IA',
     ],
   },
 };

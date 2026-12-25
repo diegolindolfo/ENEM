@@ -337,4 +337,214 @@ describe('Server API Security, RBAC & ENEM 2025 Integration', () => {
 
     expect(res.status).toBe(400);
   });
+
+  it('POST/GET/DELETE /api/essays/:essayId/audio respeita RBAC, validação e dono da redação', async () => {
+    const audioRecords = new Map<string, any>();
+    const essays = new Map<string, { studentId: string }>([
+      ['essay-1', { studentId: 'u-student' }],
+      ['essay-no-audio', { studentId: 'u-student' }],
+    ]);
+
+    const app = createApp({
+      authDeps: {
+        verifyToken: async (token: string) => {
+          if (token === 'token-student') return { uid: 'u-student', email: 'a@x.com', email_verified: true };
+          if (token === 'token-other') return { uid: 'u-other', email: 'b@x.com', email_verified: true };
+          if (token === 'token-corrector') return { uid: 'u-corrector', email: 'p@x.com', email_verified: true };
+          throw new Error('Invalid token');
+        },
+        resolveRole: async (uid: string): Promise<ServerUserRole> =>
+          uid === 'u-corrector' ? 'corrector' : 'student',
+      },
+      essaysDeps: {
+        canUseAdminDb: () => false,
+        audioStore: {
+          async getEssayMeta(essayId) {
+            const found = essays.get(essayId);
+            return found ? { exists: true, studentId: found.studentId } : { exists: false };
+          },
+          async getAudio(essayId) {
+            return audioRecords.get(essayId) ?? null;
+          },
+          async saveAudio(essayId, record) {
+            audioRecords.set(essayId, record);
+          },
+          async deleteAudio(essayId) {
+            audioRecords.delete(essayId);
+          },
+        },
+      },
+    });
+
+    const validPayload = {
+      mimeType: 'audio/webm;codecs=opus',
+      audioBase64: 'UklGRiQAAABXQVZFZm10IBAAAAABAAEA',
+      durationSeconds: 42,
+    };
+
+    // Aluno não pode subir áudio
+    const studentPost = await request(app)
+      .post('/api/essays/essay-1/audio')
+      .set('Authorization', 'Bearer token-student')
+      .send(validPayload);
+    expect(studentPost.status).toBe(403);
+
+    // MIME inválido rejeitado
+    const badMime = await request(app)
+      .post('/api/essays/essay-1/audio')
+      .set('Authorization', 'Bearer token-corrector')
+      .send({ ...validPayload, mimeType: 'application/pdf' });
+    expect(badMime.status).toBe(400);
+
+    // Payload acima do limite rejeitado
+    const tooLarge = await request(app)
+      .post('/api/essays/essay-1/audio')
+      .set('Authorization', 'Bearer token-corrector')
+      .send({ ...validPayload, audioBase64: 'A'.repeat(950_001) });
+    expect(tooLarge.status).toBe(400);
+
+    // Corretor salva áudio com sucesso
+    const okPost = await request(app)
+      .post('/api/essays/essay-1/audio')
+      .set('Authorization', 'Bearer token-corrector')
+      .send(validPayload);
+    expect(okPost.status).toBe(200);
+    expect(okPost.body.ok).toBe(true);
+    expect(okPost.body.durationSeconds).toBe(42);
+
+    // Outro aluno não pode ouvir
+    const otherGet = await request(app)
+      .get('/api/essays/essay-1/audio')
+      .set('Authorization', 'Bearer token-other');
+    expect(otherGet.status).toBe(403);
+
+    // Dono da redação pode ouvir
+    const ownerGet = await request(app)
+      .get('/api/essays/essay-1/audio')
+      .set('Authorization', 'Bearer token-student');
+    expect(ownerGet.status).toBe(200);
+    expect(ownerGet.body.mimeType).toBe('audio/webm;codecs=opus');
+    expect(ownerGet.body.durationSeconds).toBe(42);
+
+    // Redação sem áudio retorna 404
+    const missingGet = await request(app)
+      .get('/api/essays/essay-no-audio/audio')
+      .set('Authorization', 'Bearer token-student');
+    expect(missingGet.status).toBe(404);
+
+    // Aluno não pode deletar áudio
+    const studentDel = await request(app)
+      .delete('/api/essays/essay-1/audio')
+      .set('Authorization', 'Bearer token-student');
+    expect(studentDel.status).toBe(403);
+
+    // Corretor deleta áudio e GET subsequente retorna 404
+    const okDel = await request(app)
+      .delete('/api/essays/essay-1/audio')
+      .set('Authorization', 'Bearer token-corrector');
+    expect(okDel.status).toBe(200);
+    const afterDelGet = await request(app)
+      .get('/api/essays/essay-1/audio')
+      .set('Authorization', 'Bearer token-student');
+    expect(afterDelGet.status).toBe(404);
+  });
+
+  it('POST /api/ai/decision-checklist valida entrada, retorna Gemini Decision 2 e cai para fallback Flash em falha', async () => {
+    const mockDecisionResult = {
+      engine: 'gemini-decision-2' as const,
+      modelUsed: 'gemini-decision-2',
+      latencyMs: 135,
+      isAppropriate: true,
+      readiness: { level: 2 as const, label: 'Bom rascunho', score: 2.1, confidence: 0.8 },
+      items: [],
+      c5Count: 3,
+      summary: { hasTheme: true, hasThesis: true, hasArguments: true, hasProposal: true },
+    };
+
+    let shouldFailDecision = false;
+    const app = createApp({
+      authDeps: {
+        verifyToken: async (token: string) => {
+          if (token === 'token-student') {
+            return { uid: 'u-student', email: 'aluno@example.com', email_verified: true };
+          }
+          throw new Error('Invalid token');
+        },
+        resolveRole: async (): Promise<ServerUserRole> => 'student',
+      },
+      aiDeps: {
+        enableRateLimit: false,
+        canUseAdminDb: () => false,
+        decisionChecklistFn: async () => {
+          if (shouldFailDecision) {
+            throw new Error('DECISIONS_API_503');
+          }
+          return {
+            result: mockDecisionResult,
+            usage: { promptTokens: 400, candidatesTokens: 0, totalTokens: 400 },
+          };
+        },
+        getAiClient: () =>
+          ({
+            models: {
+              generateContent: vi.fn(async () => ({
+                text: JSON.stringify({
+                  isAppropriate: true,
+                  hasTheme: true,
+                  noTangency: true,
+                  hasThesis: true,
+                  hasArguments: true,
+                  hasRepertoire: true,
+                  repertoireAuthorial: true,
+                  hasConnectives: true,
+                  c5Agent: true,
+                  c5Action: true,
+                  c5Means: true,
+                  c5Effect: true,
+                  c5Detail: false,
+                  c5HumanRights: true,
+                  readinessLevel: 2,
+                }),
+                usageMetadata: { promptTokenCount: 200, candidatesTokenCount: 60, totalTokenCount: 260 },
+              })),
+            },
+          }) as any,
+      },
+    });
+
+    const unauth = await request(app)
+      .post('/api/ai/decision-checklist')
+      .send({ text: 'Um texto com mais de trinta caracteres para testar autorização.' });
+    expect(unauth.status).toBe(401);
+
+    const tooShort = await request(app)
+      .post('/api/ai/decision-checklist')
+      .set('Authorization', 'Bearer token-student')
+      .send({ text: 'Curto demais.' });
+    expect(tooShort.status).toBe(400);
+
+    const okRes = await request(app)
+      .post('/api/ai/decision-checklist')
+      .set('Authorization', 'Bearer token-student')
+      .send({
+        text: 'A Constituição Federal assegura o direito à cultura, mas ainda há desafios estruturais no ensino público brasileiro.',
+        themePrompt: 'Valorização da herança africana',
+      });
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.engine).toBe('gemini-decision-2');
+    expect(okRes.body.c5Count).toBe(3);
+
+    shouldFailDecision = true;
+    const fallbackRes = await request(app)
+      .post('/api/ai/decision-checklist')
+      .set('Authorization', 'Bearer token-student')
+      .send({
+        text: 'A Constituição Federal assegura o direito à cultura, mas ainda há desafios estruturais no ensino público brasileiro.',
+        themePrompt: 'Valorização da herança africana',
+      });
+    expect(fallbackRes.status).toBe(200);
+    expect(fallbackRes.body.engine).toBe('gemini-flash-fallback');
+    expect(fallbackRes.body.c5Count).toBe(4);
+    expect(fallbackRes.body.readiness.level).toBe(2);
+  });
 });

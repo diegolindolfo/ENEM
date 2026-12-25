@@ -1000,4 +1000,31 @@ describe('Billing, Entitlements, Mercado Pago Webhook & Resend Email', () => {
       .set('Authorization', 'Bearer token-student');
     expect(cancelApproved.status).toBe(400);
   });
+
+  it('combo_hybrid_30d concede 30 créditos IA (30 dias) + 3 correções humanas no checkout e fulfillment', async () => {
+    const { app, store } = makeBillingTestApp();
+
+    const checkoutRes = await request(app)
+      .post('/api/billing/checkout')
+      .set('Authorization', 'Bearer token-student')
+      .send({ sku: 'combo_hybrid_30d' });
+    expect(checkoutRes.status).toBe(200);
+    expect(checkoutRes.body.finalAmountCents).toBe(5490);
+    const orderId = checkoutRes.body.orderId as string;
+
+    const fulfilled = await store.fulfillApprovedPayment({
+      paymentId: 'pay_combo_hybrid_test',
+      orderId,
+      providerStatus: 'approved',
+      rawAmountCents: 5490,
+    });
+    expect(fulfilled.alreadyProcessed).toBe(false);
+    expect(fulfilled.aiAdded).toBe(30);
+    expect(fulfilled.humanAdded).toBe(3);
+    expect(fulfilled.billing.plan).toBe('ai_30d');
+    expect(fulfilled.billing.status).toBe('active');
+    expect(fulfilled.billing.aiCreditsRemaining).toBe(32); // 2 iniciais + 30 do combo
+    expect(fulfilled.billing.humanCreditsRemaining).toBe(3);
+    expect(fulfilled.billing.passExpiresAt).toEqual(expect.any(String));
+  });
 });

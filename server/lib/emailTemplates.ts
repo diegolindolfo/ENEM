@@ -33,14 +33,14 @@ export function buildEssayGradedEmail(params: {
     subject: `Sua redação sobre "${params.themeTitle}" foi corrigida!`,
     html: `
       <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px;">
-        <h2 style="color: #4f46e5; margin-top: 0;">Olá, ${safeName}!</h2>
+        <h2 style="color: #1d4ed8; margin-top: 0;">Olá, ${safeName}!</h2>
         <p style="line-height: 1.6;">Sua redação sobre o tema <strong>"${safeTheme}"</strong> acabou de ser corrigida.</p>
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; text-align: center; margin: 20px 0;">
           <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; font-weight: 700;">Nota Final</div>
-          <div style="font-size: 40px; font-weight: 900; color: #4f46e5; margin-top: 4px;">${safeScore}</div>
+          <div style="font-size: 40px; font-weight: 900; color: #1d4ed8; margin-top: 4px;">${safeScore}</div>
         </div>
-        <p style="line-height: 1.6;">Acesse a plataforma para conferir o espelho detalhado por competência, anotações no texto e o seu plano de reescrita.</p>
-        <a href="${safeEssayUrl}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Ver Correção Completa</a>
+        <p style="line-height: 1.6;">Acesse a plataforma para conferir o espelho detalhado por competência, anotações no texto, áudio explicativo (quando disponível) e seu plano de reescrita.</p>
+        <a href="${safeEssayUrl}" style="display: inline-block; background-color: #1d4ed8; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Ver Correção Completa</a>
       </div>
     `,
   };
@@ -58,13 +58,13 @@ export function buildNewThemeEmail(params: {
     subject: `Novo Tema de Redação Disponível: ${params.themeTitle}`,
     html: `
       <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px;">
-        <h2 style="color: #4f46e5; margin-top: 0;">Novo Tema Disponível!</h2>
+        <h2 style="color: #1d4ed8; margin-top: 0;">Novo Tema Disponível!</h2>
         <p style="line-height: 1.6;">Um novo tema de redação acabou de ser liberado na plataforma:</p>
-        <div style="background: #ffffff; border-left: 4px solid #4f46e5; padding: 16px; border-radius: 8px; margin: 16px 0;">
+        <div style="background: #ffffff; border-left: 4px solid #1d4ed8; padding: 16px; border-radius: 8px; margin: 16px 0;">
           <strong style="font-size: 17px; color: #0f172a;">"${safeTheme}"</strong>
         </div>
         <p style="line-height: 1.6;">Acesse o Enem AI para ler a proposta completa, consultar os textos motivadores e enviar sua redação.</p>
-        <a href="${writeUrl}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Escrever Redação</a>
+        <a href="${writeUrl}" style="display: inline-block; background-color: #1d4ed8; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Escrever Redação</a>
       </div>
     `,
   };
@@ -102,14 +102,14 @@ export function buildPaymentConfirmedEmail(params: {
     subject: `Pagamento confirmado: ${params.productName} — Enem AI`,
     html: `
       <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px;">
-        <h2 style="color: #4f46e5; margin-top: 0;">Pagamento confirmado, ${safeName}!</h2>
+        <h2 style="color: #1d4ed8; margin-top: 0;">Pagamento confirmado, ${safeName}!</h2>
         <p style="line-height: 1.6;">Recebemos a confirmação da sua compra de <strong>${safeProduct}</strong> (${safeAmount}).</p>
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 18px 0;">
           <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; font-weight: 700; margin-bottom: 6px;">Saldo liberado na sua conta</div>
           <p style="margin: 0; font-size: 15px; color: #0f172a; line-height: 1.6;">${creditLines.join(' · ') || 'Acesso atualizado com sucesso.'}</p>
         </div>
         <p style="line-height: 1.6;">Seus créditos já estão prontos para uso.</p>
-        <a href="${writeUrl}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Escrever Agora</a>
+        <a href="${writeUrl}" style="display: inline-block; background-color: #1d4ed8; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Escrever Agora</a>
       </div>
     `,
   };
@@ -137,14 +137,14 @@ export function buildNewHumanEssayAlertEmail(params: {
     subject: `Nova redação para correção humana: ${params.themeTitle}`,
     html: `
       <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px;">
-        <h2 style="color: #4f46e5; margin-top: 0;">Nova Redação na Fila Humana</h2>
+        <h2 style="color: #1d4ed8; margin-top: 0;">Nova Redação na Fila Humana</h2>
         <p style="line-height: 1.6;">Um aluno enviou uma redação para correção humana com <strong>prazo SLA de 48h úteis</strong>.</p>
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 16px 0; line-height: 1.7;">
           <div><strong>Aluno:</strong> ${safeStudent}</div>
           <div><strong>Tema:</strong> ${safeTheme}</div>
           <div><strong>Enviada em:</strong> ${dateLabel}</div>
         </div>
-        <a href="${gradeUrl}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Corrigir Redação Agora</a>
+        <a href="${gradeUrl}" style="display: inline-block; background-color: #1d4ed8; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Corrigir Redação Agora</a>
       </div>
     `,
   };
@@ -172,17 +172,17 @@ export function buildSupportRequestEmail(params: {
     subject: `[Suporte Enem AI] (${params.category}) — ${params.studentName || params.studentEmail}`,
     html: `
       <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px;">
-        <h2 style="color: #4f46e5; margin-top: 0;">Nova Solicitação de Suporte / LGPD</h2>
+        <h2 style="color: #1d4ed8; margin-top: 0;">Nova Solicitação de Suporte / LGPD</h2>
         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 16px 0; line-height: 1.65;">
           <div><strong>Protocolo:</strong> ${safeTicket}</div>
           <div><strong>Categoria:</strong> ${safeCategory}</div>
           <div><strong>Usuário:</strong> ${safeName} (${safeEmail})</div>
           <div><strong>UID:</strong> <code>${safeUid}</code></div>
         </div>
-        <div style="background: #ffffff; border-left: 4px solid #4f46e5; padding: 16px; border-radius: 8px; margin: 16px 0; line-height: 1.6;">
+        <div style="background: #ffffff; border-left: 4px solid #1d4ed8; padding: 16px; border-radius: 8px; margin: 16px 0; line-height: 1.6;">
           ${safeMessage}
         </div>
-        <a href="${adminUrl}" style="display: inline-block; background-color: #4f46e5; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700;">Abrir Painel de Usuários</a>
+        <a href="${adminUrl}" style="display: inline-block; background-color: #1d4ed8; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700;">Abrir Painel de Usuários</a>
       </div>
     `,
   };

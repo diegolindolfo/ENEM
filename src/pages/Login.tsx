@@ -71,8 +71,8 @@ export default function Login() {
   }
 
   const highlights = [
-    'Correção auditada nas 5 competências (C1–C5)',
-    'Treino instantâneo com IA ou correção humana certificada',
+    'Correção humana com o Prof. Diego + áudio de até 90s',
+    'IA auditável nas 5 competências com Selo Anti-Repertório de Bolso',
     'Suporte a digitação, foto manuscrita e PDF',
   ];
 
@@ -82,11 +82,11 @@ export default function Login() {
         <div className="flex justify-center mb-5">
           <BrandLogo to="/" size="lg" showWordmark={false} />
         </div>
-        <h1 className="font-serif text-3xl sm:text-[2rem] font-semibold text-slate-900 tracking-[-0.025em]">
+        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-slate-950 tracking-tight">
           Entrar no Enem AI
         </h1>
         <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-sm mx-auto">
-          Acesse a plataforma de correção que une a matriz oficial do INEP à precisão humana.
+          Prof. Diego Lindolfo · Correção Humana com Áudio + IA Auditável na matriz oficial do INEP.
         </p>
       </div>
 

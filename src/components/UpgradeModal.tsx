@@ -34,22 +34,22 @@ export function UpgradeModal({ isOpen, onClose, reason, billing }: UpgradeModalP
 
   const isHuman = reason === 'human';
   const featuredSkus: BillingSku[] = isHuman
-    ? ['human_1', 'human_5']
-    : ['pass_ai_30d', 'pass_ai_annual'];
+    ? ['combo_hybrid_30d', 'human_1']
+    : ['combo_hybrid_30d', 'pass_ai_annual'];
 
   const title =
     reason === 'human'
-      ? 'Adquira créditos de correção humana'
+      ? 'Adquira correções com o Prof. Diego'
       : reason === 'daily_limit'
       ? 'Limite diário de apoio atingido'
       : 'Seus créditos de correção IA acabaram';
 
   const subtitle =
     reason === 'human'
-      ? 'Sua redação é corrigida pessoalmente por professor de Língua Portuguesa com anotações linha a linha em até 48h úteis.'
+      ? 'Sua redação é corrigida pessoalmente pelo Prof. Diego Lindolfo com anotações linha a linha e áudio explicativo de até 90s em até 48h úteis.'
       : reason === 'daily_limit'
-      ? 'Ative um Passe ENEM IA para liberar mais análises de rascunho, OCR e sessões diárias do Tutor IA.'
-      : 'Ative o Passe ENEM IA para continuar corrigindo e reescrevendo na hora pelo motor auditável INEP.';
+      ? 'Ative o Combo Híbrido ou o Passe ENEM IA para liberar mais análises de rascunho, OCR e sessões diárias do Tutor IA.'
+      : 'Ative o Combo Híbrido para treinar rascunhos na IA e validar 3 versões finais com áudio do Prof. Diego.';
 
   const handleCheckout = async (sku: BillingSku) => {
     setLoadingSku(sku);
@@ -80,10 +80,10 @@ export function UpgradeModal({ isOpen, onClose, reason, billing }: UpgradeModalP
       />
 
       <div className="relative bg-white w-full max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
-        <div className="px-6 py-5 border-b border-slate-100 flex items-start justify-between gap-4 bg-slate-50/70">
+        <div className="px-6 py-5 border-b border-slate-100 flex items-start justify-between gap-4 bg-[#f7f8fa]">
           <div className="flex items-start gap-3">
             <div
-              className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0"
+              className="w-10 h-10 rounded-xl bg-[#eff6ff] text-[#1d4ed8] flex items-center justify-center shrink-0"
               aria-hidden="true"
             >
               {isHuman ? (
@@ -93,7 +93,7 @@ export function UpgradeModal({ isOpen, onClose, reason, billing }: UpgradeModalP
               )}
             </div>
             <div>
-              <h2 id={titleId} className="text-lg font-bold text-slate-900">
+              <h2 id={titleId} className="font-serif text-xl font-bold text-slate-900">
                 {title}
               </h2>
               <p className="text-sm text-slate-600 mt-1 leading-relaxed">{subtitle}</p>
@@ -105,7 +105,7 @@ export function UpgradeModal({ isOpen, onClose, reason, billing }: UpgradeModalP
             onClick={onClose}
             disabled={Boolean(loadingSku)}
             aria-label="Fechar janela de planos"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -113,10 +113,10 @@ export function UpgradeModal({ isOpen, onClose, reason, billing }: UpgradeModalP
 
         <div className="p-6 overflow-y-auto space-y-5">
           {billing && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200/80 px-4 py-3 text-xs font-semibold text-slate-700">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f7f8fa] border border-slate-200/80 px-4 py-3 text-xs font-semibold text-slate-700">
               <span>Saldo atual na sua conta:</span>
               <div className="flex items-center gap-3 tabular-nums">
-                <Badge tone="indigo">IA: {billing.aiCreditsRemaining} créd.</Badge>
+                <Badge tone="slate" className="bg-[#eff6ff] text-[#1d4ed8] border-blue-200">IA: {billing.aiCreditsRemaining} créd.</Badge>
                 <Badge tone="emerald">Professor: {billing.humanCreditsRemaining} créd.</Badge>
               </div>
             </div>
@@ -130,7 +130,7 @@ export function UpgradeModal({ isOpen, onClose, reason, billing }: UpgradeModalP
                   key={sku}
                   className={`rounded-2xl border p-5 flex flex-col justify-between gap-4 ${
                     item.highlighted
-                      ? 'border-indigo-400 bg-indigo-50/40 ring-1 ring-indigo-200'
+                      ? 'border-[#1d4ed8] bg-[#eff6ff]/60 ring-1 ring-blue-200'
                       : 'border-slate-200 bg-white'
                   }`}
                 >
@@ -138,7 +138,7 @@ export function UpgradeModal({ isOpen, onClose, reason, billing }: UpgradeModalP
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <h3 className="text-base font-bold text-slate-900">{item.name}</h3>
                       {item.badge && (
-                        <Badge tone="indigo" size="sm">
+                        <Badge tone="slate" className="bg-[#eff6ff] text-[#1d4ed8] border-blue-200" size="sm">
                           {item.badge}
                         </Badge>
                       )}

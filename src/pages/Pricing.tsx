@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   Tag,
   X,
+  Mic,
 } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import {
@@ -20,6 +21,7 @@ import {
   getPlanLabel,
   type BillingSku,
 } from '../lib/billing/catalog';
+import { PROFESSOR_PROFILE } from '../lib/brand/professor';
 import {
   createCheckout,
   fetchBillingMe,
@@ -222,6 +224,10 @@ export default function Pricing() {
     }
   };
 
+  const hybridItem = BILLING_CATALOG.combo_hybrid_30d;
+  const hybridHasDiscount = Boolean(appliedCoupon && isCouponApplicableToSku('combo_hybrid_30d'));
+  const hybridFinalCents = getDiscountedPriceCents(hybridItem.priceCents, 'combo_hybrid_30d');
+
   const aiSkus: BillingSku[] = ['pass_ai_30d', 'pass_ai_annual'];
   const humanSkus: BillingSku[] = ['human_1', 'human_5', 'human_12'];
 
@@ -234,20 +240,20 @@ export default function Pricing() {
 
   const faqs = [
     {
+      q: 'Como funciona o Combo Híbrido ENEM · 30 dias?',
+      a: 'Você recebe 30 correções com IA auditável (30 dias) para testar rascunhos e corrigir deslizes antes de enviar + 3 créditos de correção humana com o Prof. Diego Lindolfo (com áudio explicativo de até 90s). Os 3 créditos humanos valem por 12 meses.',
+    },
+    {
+      q: 'Como funciona o áudio explicativo do professor?',
+      a: 'Em toda correção humana (no Combo Híbrido ou nos pacotes avulsos), o professor grava um áudio curto de até 90 segundos comentando seus pontos fortes e o que ajustar na próxima versão. O player aparece dentro do espelho da redação com ajuste de velocidade (1x, 1.25x, 1.5x).',
+    },
+    {
       q: 'Como funciona o pagamento via Pix ou Cartão?',
       a: 'O checkout é processado com segurança pelo Mercado Pago. No Pix, o QR Code ou Pix Copia e Cola libera seus créditos na mesma hora. No cartão, você pode parcelar o passe anual ou os pacotes em até 12x.',
     },
     {
-      q: 'Qual a diferença entre a Correção com IA e a Correção Humana?',
-      a: 'Na IA Auditável, o motor extrai evidências do texto e calcula a nota deterministicamente pelas 5 competências do INEP em segundos — ideal para treinar e reescrever na hora. Na Correção Humana, um professor especialista em Língua Portuguesa lê sua redação, faz marcações no texto e entrega parecer completo em até 48h úteis.',
-    },
-    {
-      q: 'O Passe de 30 dias renova automaticamente no meu cartão?',
-      a: 'Não! Ele funciona como passe pré-pago de 30 dias sem surpresas na fatura. Quando quiser continuar, basta renovar com 1 clique.',
-    },
-    {
-      q: 'Qual é a validade dos créditos de Correção Humana?',
-      a: 'Os pacotes avulsos de 1, 5 ou 12 correções com professor têm validade de 12 meses para você usar no ritmo da sua preparação.',
+      q: 'O Passe ou o Combo renova automaticamente no meu cartão?',
+      a: 'Não! Todos os planos funcionam como passe pré-pago sem cobrança recorrente surpresa. Quando quiser continuar, basta renovar com 1 clique.',
     },
     {
       q: 'Existe garantia de reembolso?',
@@ -274,7 +280,7 @@ export default function Pricing() {
               <>
                 <Link
                   to="/login?redirect=/planos"
-                  className="text-sm font-semibold text-slate-700 hover:text-[#1d4ed8] transition-colors rounded-lg px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+                  className="text-sm font-semibold text-slate-700 hover:text-[#1d4ed8] transition-colors px-2.5 py-1.5"
                 >
                   Entrar
                 </Link>
@@ -293,15 +299,20 @@ export default function Pricing() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14">
         {/* Hero */}
         <section className="text-center max-w-3xl mx-auto">
-          <Badge tone="indigo" size="md" icon={<Sparkles className="w-3.5 h-3.5" />}>
+          <Badge
+            tone="slate"
+            size="md"
+            icon={<Sparkles className="w-3.5 h-3.5" />}
+            className="bg-[#eff6ff] text-[#1d4ed8] border-blue-200"
+          >
             Pix na hora · Cartão em até 12x · Sem fidelidade
           </Badge>
-          <h1 className="font-serif mt-4 text-3xl sm:text-5xl font-semibold tracking-[-0.025em] text-slate-950">
+          <h1 className="mt-4 font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-slate-950">
             Escolha como evoluir sua redação rumo aos <span className="text-[#1d4ed8]">900+</span>
           </h1>
           <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-            Combine treinos ilimitados no ritmo da sua semana com IA auditável na matriz INEP e
-            correções detalhadas feitas por professor de Língua Portuguesa.
+            Escreva no Editor Inteligente (LanguageTool 1-clique + checklist automático C1–C5) e
+            valide suas versões finais com áudio de até 90s do {PROFESSOR_PROFILE.name}.
           </p>
 
           {currentUser && (
@@ -312,7 +323,7 @@ export default function Pricing() {
               <span className="text-slate-300" aria-hidden="true">
                 |
               </span>
-              <Badge tone="indigo" className="tabular-nums">
+              <Badge tone="slate" className="tabular-nums bg-[#eff6ff] text-[#1d4ed8] border-blue-200">
                 IA: {billing.aiCreditsRemaining} créditos
               </Badge>
               <Badge tone="emerald" className="tabular-nums">
@@ -406,25 +417,129 @@ export default function Pricing() {
           </Card>
         </section>
 
-        {/* Section 1: AI Plans */}
+        {/* Spotlight: Hybrid Combo */}
+        <section aria-labelledby="hybrid-plan-heading">
+          <Card
+            padding="lg"
+            className="border-[#1d4ed8] ring-2 ring-blue-100 shadow-md bg-white overflow-hidden"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  {hybridHasDiscount && appliedCoupon ? (
+                    <Badge tone="emerald">
+                      -{appliedCoupon.percentOff}% ({appliedCoupon.code})
+                    </Badge>
+                  ) : (
+                    hybridItem.badge && (
+                      <Badge tone="slate" className="bg-[#eff6ff] text-[#1d4ed8] border-blue-200">
+                        {hybridItem.badge}
+                      </Badge>
+                    )
+                  )}
+                  <Badge tone="emerald" icon={<Mic className="w-3 h-3" />}>
+                    Com áudio do professor
+                  </Badge>
+                </div>
+
+                <div>
+                  <h2
+                    id="hybrid-plan-heading"
+                    className="font-serif text-2xl sm:text-3xl font-semibold text-slate-950"
+                  >
+                    {hybridItem.name}
+                  </h2>
+                  <p className="mt-2 text-sm sm:text-base text-slate-600 leading-relaxed">
+                    {hybridItem.shortDescription}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700 bg-[#f7f8fa] border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+                  <span className="text-[#1d4ed8]">1. Rascunho na IA auditável</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                  <span className="text-emerald-700">2. Versão final com o {PROFESSOR_PROFILE.shortName} + áudio 90s</span>
+                </div>
+
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-slate-700">
+                  {hybridItem.features.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2">
+                      <CheckCircle2
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="lg:col-span-5 rounded-2xl bg-[#f7f8fa] border border-slate-200/90 p-6 space-y-5 text-center lg:text-left">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                    Passe único · sem renovação automática
+                  </p>
+                  {hybridHasDiscount ? (
+                    <div className="flex items-baseline justify-center lg:justify-start gap-2.5 flex-wrap">
+                      <span className="text-lg font-semibold text-slate-400 line-through tabular-nums">
+                        {hybridItem.priceFormatted}
+                      </span>
+                      <p className="text-4xl font-bold text-emerald-700 tabular-nums">
+                        {formatBrl(hybridFinalCents)}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="text-4xl font-bold text-slate-950 tabular-nums">
+                      {hybridItem.priceFormatted}
+                    </p>
+                  )}
+                  <p className="text-xs text-slate-500 mt-1">{hybridItem.installmentsNote}</p>
+                  <p className="text-xs text-[#1d4ed8] font-semibold mt-2">
+                    Separados custariam R$ 84,60 (economia de R$ 29,70)
+                  </p>
+                </div>
+
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  loading={loadingSku === 'combo_hybrid_30d'}
+                  disabled={Boolean(loadingSku && loadingSku !== 'combo_hybrid_30d')}
+                  onClick={() => handleBuy('combo_hybrid_30d')}
+                  iconRight={<ArrowRight className="w-4 h-4" />}
+                >
+                  {loadingSku === 'combo_hybrid_30d'
+                    ? 'Abrindo Mercado Pago...'
+                    : currentUser
+                    ? 'Garantir Combo Híbrido'
+                    : 'Entrar e garantir Combo'}
+                </Button>
+              </div>
+            </div>
+          </Card>
+        </section>
+
+        {/* Section 2: AI Plans */}
         <section aria-labelledby="ai-plans-heading" className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-[#1d4ed8] mb-1">
-                Treino Instantâneo
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] mb-1">
+                Somente IA Auditável
               </p>
-              <h2 id="ai-plans-heading" className="font-serif text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-slate-900">
+              <h2
+                id="ai-plans-heading"
+                className="font-serif text-2xl sm:text-3xl font-semibold text-slate-950"
+              >
                 Planos com Motor Auditável INEP
               </h2>
             </div>
             <p className="text-sm text-slate-600">
-              Resultado completo em segundos com plano de reescrita e Tutor IA.
+              Resultado imediato com Selo Anti-Repertório de Bolso e Tutor IA.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
             {/* Free Tier */}
-            <Card padding="lg" className="flex flex-col justify-between">
+            <Card padding="lg" className="flex flex-col justify-between bg-white">
               <div>
                 <div className="mb-2 flex flex-col items-start gap-2">
                   <div className="min-h-[22px] flex items-center">
@@ -435,7 +550,7 @@ export default function Pricing() {
                 <p className="text-sm text-slate-600 leading-relaxed mb-5">
                   Experimente o espelho oficial por competências sem cadastrar cartão.
                 </p>
-                <p className="text-3xl font-black text-slate-950 tabular-nums">R$ 0</p>
+                <p className="text-3xl font-bold text-slate-950 tabular-nums">R$ 0</p>
                 <p className="text-xs text-slate-500 mt-1">sem compromisso</p>
 
                 <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
@@ -445,11 +560,11 @@ export default function Pricing() {
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Acesso aos temas oficiais e guia C1–C5</span>
+                    <span>Auditoria Anti-Repertório de Bolso e guia C1–C5</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Banco de repertórios e material de estudo</span>
+                    <span>Banco de 27 repertórios em 9 eixos</span>
                   </li>
                 </ul>
               </div>
@@ -472,9 +587,7 @@ export default function Pricing() {
                 <Card
                   key={sku}
                   padding="lg"
-                  className={`flex flex-col justify-between ${
-                    item.highlighted ? 'border-[#1d4ed8] ring-2 ring-blue-100 shadow-md' : ''
-                  }`}
+                  className="flex flex-col justify-between bg-white"
                 >
                   <div>
                     <div className="mb-2 flex flex-col items-start gap-2">
@@ -484,7 +597,14 @@ export default function Pricing() {
                             -{appliedCoupon.percentOff}% ({appliedCoupon.code})
                           </Badge>
                         ) : (
-                          item.badge && <Badge tone="indigo">{item.badge}</Badge>
+                          item.badge && (
+                            <Badge
+                              tone="slate"
+                              className="bg-[#eff6ff] text-[#1d4ed8] border-blue-200"
+                            >
+                              {item.badge}
+                            </Badge>
+                          )
                         )}
                       </div>
                       <h3 className="text-lg font-bold text-slate-900">{item.name}</h3>
@@ -497,12 +617,12 @@ export default function Pricing() {
                         <span className="text-base font-semibold text-slate-400 line-through tabular-nums">
                           {item.priceFormatted}
                         </span>
-                        <p className="text-3xl font-black text-emerald-700 tabular-nums">
+                        <p className="text-3xl font-bold text-emerald-700 tabular-nums">
                           {formatBrl(finalCents)}
                         </p>
                       </div>
                     ) : (
-                      <p className="text-3xl font-black text-slate-950 tabular-nums">
+                      <p className="text-3xl font-bold text-slate-950 tabular-nums">
                         {item.priceFormatted}
                       </p>
                     )}
@@ -525,7 +645,7 @@ export default function Pricing() {
 
                   <div className="mt-8">
                     <Button
-                      variant={item.highlighted ? 'primary' : 'secondary'}
+                      variant="secondary"
                       size="lg"
                       fullWidth
                       loading={loadingSku === sku}
@@ -536,8 +656,8 @@ export default function Pricing() {
                       {loadingSku === sku
                         ? 'Abrindo Mercado Pago...'
                         : currentUser
-                        ? 'Assinar com Pix / Cartão'
-                        : 'Entrar e assinar'}
+                        ? 'Ativar com Pix / Cartão'
+                        : 'Entrar e ativar'}
                     </Button>
                   </div>
                 </Card>
@@ -546,23 +666,23 @@ export default function Pricing() {
           </div>
         </section>
 
-        {/* Section 2: Human Professor Packs */}
+        {/* Section 3: Human Professor Packs */}
         <section aria-labelledby="human-plans-heading" className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-700 mb-1">
-                Correção Humana Especializada
+              <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700 mb-1">
+                Correção Humana + Áudio (90s)
               </p>
               <h2
                 id="human-plans-heading"
-                className="font-serif text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-slate-900 flex items-center gap-2.5"
+                className="font-serif text-2xl sm:text-3xl font-semibold text-slate-950 flex items-center gap-2.5"
               >
                 <GraduationCap className="w-7 h-7 text-emerald-600 shrink-0" aria-hidden="true" />
-                Pacotes com Professor de Língua Portuguesa
+                Pacotes avulsos com o {PROFESSOR_PROFILE.name}
               </h2>
             </div>
             <p className="text-sm text-slate-600">
-              Créditos válidos por 12 meses. Ideal para validação estilo banca oficial.
+              Créditos válidos por 12 meses. Mesmo professor em todas as redações.
             </p>
           </div>
 
@@ -575,7 +695,7 @@ export default function Pricing() {
                 <Card
                   key={sku}
                   padding="lg"
-                  className={`flex flex-col justify-between ${
+                  className={`flex flex-col justify-between bg-white ${
                     item.highlighted ? 'border-emerald-500 ring-2 ring-emerald-100 shadow-md' : ''
                   }`}
                 >
@@ -600,12 +720,12 @@ export default function Pricing() {
                         <span className="text-base font-semibold text-slate-400 line-through tabular-nums">
                           {item.priceFormatted}
                         </span>
-                        <p className="text-3xl font-black text-emerald-700 tabular-nums">
+                        <p className="text-3xl font-bold text-emerald-700 tabular-nums">
                           {formatBrl(finalCents)}
                         </p>
                       </div>
                     ) : (
-                      <p className="text-3xl font-black text-slate-950 tabular-nums">
+                      <p className="text-3xl font-bold text-slate-950 tabular-nums">
                         {item.priceFormatted}
                       </p>
                     )}
@@ -682,7 +802,7 @@ export default function Pricing() {
 
         {/* FAQ */}
         <section aria-labelledby="faq-heading" className="max-w-3xl mx-auto space-y-4">
-          <h2 id="faq-heading" className="font-serif text-2xl font-semibold tracking-[-0.025em] text-slate-900 text-center mb-6">
+          <h2 id="faq-heading" className="font-serif text-2xl sm:text-3xl font-semibold text-slate-950 text-center mb-6">
             Dúvidas frequentes sobre planos e pagamento
           </h2>
           <div className="space-y-3">

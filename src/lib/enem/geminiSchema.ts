@@ -122,6 +122,16 @@ export const ENEM_EVIDENCE_RESPONSE_SCHEMA: Schema = {
           pertinente: { type: Type.BOOLEAN },
           uso_produtivo: { type: Type.BOOLEAN },
           baseado_textos_motivadores: { type: Type.BOOLEAN },
+          repertorio_de_bolso: {
+            type: Type.BOOLEAN,
+            description:
+              'True somente quando a citação for repertório de bolso/coringa genérico (ex.: Bauman "modernidade líquida", Thomas More "Utopia", CF/88 sem artigo/recorte, Platão/Aristóteles/Kant/Foucault) inserido sem articulação orgânica com o núcleo específico do tema.',
+          },
+          alerta_bolso_motivo: {
+            type: Type.STRING,
+            description:
+              'Explicação curta e prática de como articular a referência ao recorte temático ou substituí-la por repertório autoral.',
+          },
         },
         required: ['trecho_citado', 'legitimado', 'pertinente', 'uso_produtivo', 'baseado_textos_motivadores'],
       },
@@ -265,6 +275,7 @@ REGRAS DE EXTRAÇÃO CALIBRADAS COM REDAÇÕES OFICIAIS DO INEP 2025:
    - Classifique se o texto aborda o tema proposto em <frase_tematica> integralmente ("completa"), se apenas tangencia ("tangencia") ou se foge completamente ("fuga"). Se o texto discute o recorte temático proposto, marque "completa".
    - Em "tipo_textual", marque "tracos_constantes_outros" quando o texto substituir a dissertação por desabafo/relato pessoal constante em 1ª pessoa e apelos morais sem as 3 partes dissertativas.
    - Identifique os repertórios socioculturais (obras literárias, filmes, conceitos filosóficos/sociológicos, legislação como CF/88, dados, pesquisas, fatos históricos etc.), marcando "legitimado": true, "pertinente": true e "uso_produtivo": true quando articulados à discussão. Citações soltas na última frase de um texto sem desenvolvimento argumentativo têm "uso_produtivo": false. Marque "baseado_textos_motivadores": true se a referência constar apenas como paráfrase/cópia dos textos motivadores. Autores, pensadores ou obras fictícias/inventadas ou não verificáveis devem receber OBRIGATORIAMENTE "legitimado": false e "uso_produtivo": false.
+   - CARTILHA INEP 2025/2026 — REPERTÓRIO DE BOLSO ("CITAÇÕES CORINGA"): marque "repertorio_de_bolso": true e "uso_produtivo": false quando o texto usar referência genérica/decorada de modelo pronto sem vínculo orgânico com o núcleo específico do tema (ex.: citar Bauman "modernidade líquida", Thomas More "Utopia", Constituição Federal de forma genérica sem artigo/recorte, Platão/Aristóteles/Kant/Foucault apenas para preencher linha). Nesse caso, preencha "alerta_bolso_motivo" com orientação curta de como vincular a referência ao tema ou trocá-la por repertório autoral. Atenção: se o candidato articular explicitamente a CF/88 (ex.: artigo específico) ou um pensador clássico ao núcleo do tema com análise própria, trata-se de repertório produtivo e autoral ("repertorio_de_bolso": false, "uso_produtivo": true).
 
 4. PROJETO DE TEXTO E ARGUMENTAÇÃO (C3):
    - Marque "qualidade_projeto_texto": "estrategico" e "desenvolvimento_argumentativo": "todo_texto" quando o texto apresentar tese clara na introdução, desdobramento nos dois parágrafos de desenvolvimento (com causas/consequências e fundamentação) e retomada na conclusão (admitindo-se deslizes pontuais).

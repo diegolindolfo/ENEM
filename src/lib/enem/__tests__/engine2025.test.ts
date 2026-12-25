@@ -239,4 +239,59 @@ Portanto, cabe às secretarias estaduais e municipais promover a disponibilidade
     });
     expect(legacy.gradingResult?.nota_total).toBe(1000);
   });
+
+  it('Repertório de bolso isolado trava a C2 abaixo de 200 e registra alerta da Cartilha INEP', () => {
+    const ev: ExtractedEvidence = {
+      ...EVIDENCIA_BASE_NOTA_1000,
+      repertorios: [
+        {
+          trecho_citado: 'Segundo Zygmunt Bauman na modernidade líquida',
+          fonte_ou_area: 'Sociologia',
+          legitimado: true,
+          pertinente: true,
+          uso_produtivo: false,
+          baseado_textos_motivadores: false,
+          repertorio_de_bolso: true,
+          alerta_bolso_motivo: 'Conecte o conceito diretamente ao problema específico do tema.',
+        },
+      ],
+    };
+    const res = calcularNotaEnem2025('red-bolso', ev, 'text');
+    expect(res.anulada).toBe(false);
+    expect(res.c2.pontos).toBe(160);
+    expect(res.c2.travas_acionadas.some((t) => t.toLowerCase().includes('repertório de bolso'))).toBe(
+      true
+    );
+  });
+
+  it('Repertório de bolso coexistindo com repertório autoral produtivo mantém C2 em 200 com alerta', () => {
+    const ev: ExtractedEvidence = {
+      ...EVIDENCIA_BASE_NOTA_1000,
+      repertorios: [
+        {
+          trecho_citado: 'Utopia de Thomas More',
+          fonte_ou_area: 'Literatura',
+          legitimado: true,
+          pertinente: true,
+          uso_produtivo: false,
+          baseado_textos_motivadores: false,
+          repertorio_de_bolso: true,
+        },
+        {
+          trecho_citado: 'Art. 215 da Constituição Federal e Lei 10.639/2003',
+          fonte_ou_area: 'Legislação',
+          legitimado: true,
+          pertinente: true,
+          uso_produtivo: true,
+          baseado_textos_motivadores: false,
+          repertorio_de_bolso: false,
+        },
+      ],
+    };
+    const res = calcularNotaEnem2025('red-bolso-misto', ev, 'text');
+    expect(res.c2.pontos).toBe(200);
+    expect(res.c2.travas_acionadas.some((t) => t.toLowerCase().includes('repertório de bolso'))).toBe(
+      true
+    );
+  });
 });

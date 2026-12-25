@@ -48,6 +48,8 @@ export interface RepertorioItem {
   pertinente: boolean;
   uso_produtivo: boolean;
   baseado_textos_motivadores: boolean;
+  repertorio_de_bolso?: boolean;
+  alerta_bolso_motivo?: string;
 }
 
 export interface ElementosC5 {

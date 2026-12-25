@@ -20,7 +20,38 @@ import {
   getBootstrapAdminEmails,
   hasServiceAccountCredentials,
 } from '../lib/firebaseAdmin.js';
+import type { EssayAudioFeedback } from '../../src/types.js';
 import { checkLocalPrefilters, runEnemEvaluation } from './ai.js';
+
+const ESSAY_ID_REGEX = /^[A-Za-z0-9_-]{1,128}$/;
+const AUDIO_MIME_REGEX =
+  /^audio\/(webm|mp4|mpeg|ogg|wav|x-m4a|mp3)(;\s*codecs=[a-zA-Z0-9._-]+)?$/i;
+const AUDIO_BASE64_REGEX = /^[A-Za-z0-9+/=\s]+$/;
+
+const uploadAudioSchema = z.object({
+  mimeType: z
+    .string()
+    .trim()
+    .regex(AUDIO_MIME_REGEX, 'Formato de áudio inválido. Use webm, mp4, mp3, m4a, ogg ou wav.'),
+  audioBase64: z
+    .string()
+    .trim()
+    .min(16, 'Áudio vazio ou muito curto.')
+    .max(950_000, 'Áudio muito grande (máximo aproximado de 700 KB / 90 segundos).')
+    .regex(AUDIO_BASE64_REGEX, 'Conteúdo de áudio codificado inválido.'),
+  durationSeconds: z
+    .number()
+    .finite()
+    .min(1, 'Duração mínima de 1 segundo.')
+    .max(120, 'Áudio excede o limite de 2 minutos.'),
+});
+
+export interface EssayAudioStore {
+  getEssayMeta: (essayId: string) => Promise<{ exists: boolean; studentId?: string }>;
+  getAudio: (essayId: string) => Promise<EssayAudioFeedback | null>;
+  saveAudio: (essayId: string, record: EssayAudioFeedback) => Promise<void>;
+  deleteAudio: (essayId: string) => Promise<void>;
+}
 
 const submitHumanSchema = z.object({
   themeId: z.string().trim().min(1).max(128),
@@ -49,6 +80,7 @@ export interface EssaysRouterDeps {
   getStudentName?: (uid: string, fallback: string) => Promise<string>;
   sendMail?: EmailSenderFn;
   getAdminEmails?: () => string[];
+  audioStore?: EssayAudioStore;
 }
 
 export function createEssaysRouter(deps: EssaysRouterDeps = {}) {
@@ -59,6 +91,89 @@ export function createEssaysRouter(deps: EssaysRouterDeps = {}) {
   const getDb = deps.getDb ?? getAdminDb;
   const sendMail = deps.sendMail ?? sendTransactionalEmail;
   const getAdminEmails = deps.getAdminEmails ?? getBootstrapAdminEmails;
+
+  const audioStore: EssayAudioStore = deps.audioStore ?? {
+    async getEssayMeta(essayId) {
+      if (!canUseDb()) {
+        throw new EntitlementError(
+          503,
+          'BILLING_UNAVAILABLE',
+          'Banco de dados administrativo não configurado.'
+        );
+      }
+      const snap = await getDb().collection('essays').doc(essayId).get();
+      if (!snap.exists) return { exists: false };
+      const data = snap.data() as { studentId?: string } | undefined;
+      return { exists: true, studentId: data?.studentId };
+    },
+    async getAudio(essayId) {
+      if (!canUseDb()) {
+        throw new EntitlementError(
+          503,
+          'BILLING_UNAVAILABLE',
+          'Banco de dados administrativo não configurado.'
+        );
+      }
+      const snap = await getDb().collection('essayAudioFeedback').doc(essayId).get();
+      if (!snap.exists) return null;
+      return snap.data() as EssayAudioFeedback;
+    },
+    async saveAudio(essayId, record) {
+      if (!canUseDb()) {
+        throw new EntitlementError(
+          503,
+          'BILLING_UNAVAILABLE',
+          'Banco de dados administrativo não configurado.'
+        );
+      }
+      const db = getDb();
+      await db.collection('essayAudioFeedback').doc(essayId).set(record);
+      await db
+        .collection('essays')
+        .doc(essayId)
+        .set(
+          {
+            hasAudioFeedback: true,
+            audioDurationSeconds: record.durationSeconds,
+          },
+          { merge: true }
+        );
+      const corrRef = db.collection('corrections').doc(essayId);
+      const corrSnap = await corrRef.get();
+      if (corrSnap.exists) {
+        await corrRef.set(
+          {
+            hasAudioFeedback: true,
+            audioDurationSeconds: record.durationSeconds,
+          },
+          { merge: true }
+        );
+      }
+    },
+    async deleteAudio(essayId) {
+      if (!canUseDb()) {
+        throw new EntitlementError(
+          503,
+          'BILLING_UNAVAILABLE',
+          'Banco de dados administrativo não configurado.'
+        );
+      }
+      const db = getDb();
+      await db.collection('essayAudioFeedback').doc(essayId).delete();
+      await db
+        .collection('essays')
+        .doc(essayId)
+        .set({ hasAudioFeedback: false, audioDurationSeconds: 0 }, { merge: true });
+      const corrRef = db.collection('corrections').doc(essayId);
+      const corrSnap = await corrRef.get();
+      if (corrSnap.exists) {
+        await corrRef.set(
+          { hasAudioFeedback: false, audioDurationSeconds: 0 },
+          { merge: true }
+        );
+      }
+    },
+  };
 
   async function persistEssay(essayId: string, payload: Record<string, unknown>) {
     if (deps.saveEssay) {
@@ -297,6 +412,132 @@ export function createEssaysRouter(deps: EssaysRouterDeps = {}) {
         return res.status(error.status).json({ error: error.message, code: error.code });
       }
       return handleAIError(error, res, 'Avaliação instantânea');
+    }
+  });
+
+  router.post('/:essayId/audio', async (req: Request, res: Response) => {
+    const uid = req.authUser?.uid;
+    const role = req.authUser?.role;
+    if (!uid) return res.status(401).json({ error: 'Não autorizado.' });
+    if (role !== 'corrector' && role !== 'admin') {
+      return res.status(403).json({
+        error: 'Apenas professores corretores ou administradores podem enviar áudio.',
+      });
+    }
+
+    const essayId = req.params.essayId;
+    if (!ESSAY_ID_REGEX.test(essayId)) {
+      return res.status(400).json({ error: 'Identificador de redação inválido.' });
+    }
+
+    const parsed = uploadAudioSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: parsed.error.issues[0]?.message || 'Dados de áudio inválidos.',
+      });
+    }
+
+    try {
+      const meta = await audioStore.getEssayMeta(essayId);
+      if (!meta.exists) {
+        return res.status(404).json({ error: 'Redação não encontrada.' });
+      }
+
+      const correctorName = await resolveStudentName(uid, req.authUser?.email || 'Professor');
+      const updatedAt = new Date().toISOString();
+      const normalizedBase64 = parsed.data.audioBase64.replace(/\s+/g, '');
+      const durationSeconds = Math.round(parsed.data.durationSeconds);
+
+      await audioStore.saveAudio(essayId, {
+        essayId,
+        mimeType: parsed.data.mimeType,
+        audioBase64: normalizedBase64,
+        durationSeconds,
+        correctorName,
+        updatedAt,
+      });
+
+      return res.status(200).json({
+        ok: true,
+        essayId,
+        durationSeconds,
+        updatedAt,
+      });
+    } catch (error) {
+      if (error instanceof EntitlementError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      console.error('POST /api/essays/:essayId/audio error:', error);
+      return res.status(500).json({ error: 'Não foi possível salvar o áudio explicativo.' });
+    }
+  });
+
+  router.get('/:essayId/audio', async (req: Request, res: Response) => {
+    const uid = req.authUser?.uid;
+    const role = req.authUser?.role;
+    if (!uid) return res.status(401).json({ error: 'Não autorizado.' });
+
+    const essayId = req.params.essayId;
+    if (!ESSAY_ID_REGEX.test(essayId)) {
+      return res.status(400).json({ error: 'Identificador de redação inválido.' });
+    }
+
+    try {
+      const meta = await audioStore.getEssayMeta(essayId);
+      if (!meta.exists) {
+        return res.status(404).json({ error: 'Redação não encontrada.' });
+      }
+
+      if (meta.studentId !== uid && role !== 'corrector' && role !== 'admin') {
+        return res.status(403).json({
+          error: 'Você não tem permissão para ouvir o áudio desta redação.',
+        });
+      }
+
+      const record = await audioStore.getAudio(essayId);
+      if (!record) {
+        return res.status(404).json({ error: 'Esta redação ainda não possui áudio explicativo.' });
+      }
+
+      return res.status(200).json(record);
+    } catch (error) {
+      if (error instanceof EntitlementError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      console.error('GET /api/essays/:essayId/audio error:', error);
+      return res.status(500).json({ error: 'Não foi possível carregar o áudio explicativo.' });
+    }
+  });
+
+  router.delete('/:essayId/audio', async (req: Request, res: Response) => {
+    const uid = req.authUser?.uid;
+    const role = req.authUser?.role;
+    if (!uid) return res.status(401).json({ error: 'Não autorizado.' });
+    if (role !== 'corrector' && role !== 'admin') {
+      return res.status(403).json({
+        error: 'Apenas professores corretores ou administradores podem remover o áudio.',
+      });
+    }
+
+    const essayId = req.params.essayId;
+    if (!ESSAY_ID_REGEX.test(essayId)) {
+      return res.status(400).json({ error: 'Identificador de redação inválido.' });
+    }
+
+    try {
+      const meta = await audioStore.getEssayMeta(essayId);
+      if (!meta.exists) {
+        return res.status(404).json({ error: 'Redação não encontrada.' });
+      }
+
+      await audioStore.deleteAudio(essayId);
+      return res.status(200).json({ ok: true });
+    } catch (error) {
+      if (error instanceof EntitlementError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      console.error('DELETE /api/essays/:essayId/audio error:', error);
+      return res.status(500).json({ error: 'Não foi possível remover o áudio explicativo.' });
     }
   });
 

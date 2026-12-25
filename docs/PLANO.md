@@ -1,17 +1,17 @@
 # Plano ENEM AI — O que já foi e o que falta
 
-**Última atualização:** 20 de dezembro de 2026  
+**Última atualização:** 25 de dezembro de 2026  
 **Produção:** [https://enem-delta.vercel.app](https://enem-delta.vercel.app)  
 **Repositório:** [diegolindolfo/ENEM](https://github.com/diegolindolfo/ENEM)  
-**Último commit publicado:** `7fc6370be080b2bfc795b02aef813c591ebb012b` (`7fc6370`)
+**Último commit publicado:** `57d05004588a67003404e3b444c428de9f605ad0` (`57d0500`)
 
 ---
 
 ## Status atual de produção
 
-- **GitHub Actions CI:** run `49661382211` (`quality-and-build`) aprovado em 43s (`Typecheck`, `Lint`, `Run tests`, `Build production bundle`).
-- **Vercel Production:** deploy `dpl_5BtJ5PuVgq1hg5fnxCkB4EGbz3e9` em estado `READY`.
-- **Smoke test público (`/`, `/planos`, `/login`):** `200 OK`, `0` erros de console, `0` imagens quebradas e sem extravasamento horizontal em desktop (`1440x900`) e mobile (`390x844`).
+- **GitHub Actions CI:** run `51769469151` (`quality-and-build`) aprovado (`Typecheck`, `Lint`, `Run tests`, `Build production bundle`).
+- **Vercel Production:** deploy de `57d0500` em produção (`https://enem-delta.vercel.app`).
+- **Smoke test público (`/`, `/planos`, `/login`, `/privacidade`, `/termos`):** `200 OK`, `0` erros de console, `0` imagens quebradas e sem extravasamento horizontal em desktop (`1440x900`) e mobile (`390x844`).
 
 ---
 
@@ -43,7 +43,7 @@
   - Todas as 7 páginas do aluno (`Dashboard`, `EssaysHistory`, `NewEssay`, `ViewEssay`, `Evolution`, `Study`, `Repertoire`) + `Profile`.
   - Fixture `DEV`-only (`src/lib/devPreview.ts`) com proteção `import.meta.env.DEV` (tree-shaken em produção).
 
-### 7. Diferenciação de Mercado e Reposicionamento Comercial (local — pronto para revisão/publicação)
+### 7. Diferenciação de Mercado e Reposicionamento Comercial (`57d0500`)
 - **Áudio explicativo do professor (até 90s):** endpoints seguros (`POST/GET/DELETE /api/essays/:essayId/audio`) em coleção separada `essayAudioFeedback`, gravador/upload em `GradeEssay.tsx` e player com controle de velocidade (`1x / 1.25x / 1.5x`) em `ViewEssay.tsx`.
 - **Combo Híbrido 30 dias (`combo_hybrid_30d`, R$ 54,90):** 30 créditos IA (30 dias) + 3 correções humanas com áudio (validade 12 meses), com suporte completo a cupom, webhook Mercado Pago e destaque em `/planos` e `UpgradeModal`.
 - **Anti-Repertório de Bolso (Cartilha INEP 2025/2026):** campos `repertorio_de_bolso` e `alerta_bolso_motivo` no schema Gemini, trava/alerta em `engine2025.ts` e selo visual (`Selo Autoral` / `Repertório de bolso`) em `EssayMirror.tsx`.
@@ -76,5 +76,6 @@
 ### C. Verificações recomendadas antes de abrir vendas em escala
 - [ ] **Deploy das regras atualizadas do Firestore (`firestore.rules`)** com `hasAudioFeedback`, `audioDurationSeconds` e coleção `essayAudioFeedback`.
 - [ ] **Teste real ponta a ponta de pagamento Pix** (gerar cobrança do Combo Híbrido ou pacote, confirmar webhook Mercado Pago e liberação de créditos).
-- [ ] **Teste real de envio de e-mail via Resend** (confirmar que não cai em spam e usa remetente de trabalho).
-- [ ] **Teste do fluxo completo autenticado em produção** (aluno enviando redação → correção IA → fila do professor humano com gravação de áudio → visualização/reprodução pelo aluno).
+- [ ] **Teste real de envio de e-mail via Resend** (API confirmada em produção: `POST /api/send-email` → `200`, `messageId: 01a2982c-b5ec-7f1c-bd43-38d75e637570`; falta confirmar na caixa de entrada que não cai em spam e migrar para remetente de domínio próprio quando disponível).
+- [x] **Teste do fluxo completo autenticado em produção (texto):** aluno → IA (`essay_41c5831c-da10-4aae-b584-d6edc1ee21f2`, 1000/1000) → fila humana (`essay_701f9ef5-0833-40f9-84a1-7c9ab9116aae`) → professor (`800/1000` + e-mail) → visualização final do aluno com 0 erros de console.
+- [ ] **Teste autenticado do novo fluxo de Áudio 90s + Editor Inteligente (`57d0500`)** (após deploy de `firestore.rules`: gravação de áudio pelo professor → reprodução 1x/1.25x/1.5x pelo aluno + checklist `POST /api/ai/decision-checklist`).

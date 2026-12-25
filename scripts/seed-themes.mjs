@@ -1,11 +1,27 @@
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
-const EXPECTED_PROJECT_ID = 'gen-lang-client-0951097415';
-const DATABASE_ID = 'ai-studio-5f5744f0-e499-4c7f-8bcd-06cc8d9b49d1';
-const VERCEL_PROJECT_ID = 'prj_pwMPF93HWhybeDYo9Tn22FIiNRKF';
-const VERCEL_TEAM_ID = 'team_e8jLQ4zRdIxny59Vh86aYYpf';
+function normalizeDatabaseId(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed || trimmed === '(default)') return undefined;
+  return trimmed;
+}
 
+function resolveProjectId(serviceAccount) {
+  return (
+    String(process.env.FIREBASE_PROJECT_ID || '').trim() ||
+    serviceAccount?.project_id ||
+    String(process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT || '').trim() ||
+    undefined
+  );
+}
+
+function resolveServiceAccountFromEnv() {
+  return (
+    tryParseServiceAccount(process.env.FIREBASE_SERVICE_ACCOUNT_JSON) ||
+    tryParseServiceAccount(process.env.FIREBASE_SERVICE_ACCOUNT)
+  );
+}
 function normalizeTitle(value) {
   return String(value || '')
     .normalize('NFD')
@@ -29,53 +45,10 @@ function tryParseServiceAccount(raw) {
   return null;
 }
 
-async function resolveProductionServiceAccount() {
-  const fromEnv = tryParseServiceAccount(process.env.FIREBASE_SERVICE_ACCOUNT);
-  if (fromEnv && fromEnv.project_id === EXPECTED_PROJECT_ID) {
-    return fromEnv;
-  }
-
-  const vercelToken = process.env.VERCEL_TOKEN;
-  if (!vercelToken) {
-    throw new Error(
-      `Credencial para o projeto ${EXPECTED_PROJECT_ID} ausente. Defina FIREBASE_SERVICE_ACCOUNT ou VERCEL_TOKEN.`
-    );
-  }
-
-  const headers = { Authorization: `Bearer ${vercelToken}` };
-  const listRes = await fetch(
-    `https://api.vercel.com/v10/projects/${VERCEL_PROJECT_ID}/env?teamId=${VERCEL_TEAM_ID}`,
-    { headers }
-  );
-  if (!listRes.ok) {
-    throw new Error(`Falha ao listar variáveis na Vercel (HTTP ${listRes.status}).`);
-  }
-  const listData = await listRes.json();
-  const envItem = (listData.envs || []).find((entry) => entry.key === 'FIREBASE_SERVICE_ACCOUNT');
-  if (!envItem?.id) {
-    throw new Error('Variável FIREBASE_SERVICE_ACCOUNT não encontrada no projeto Vercel.');
-  }
-
-  const detailRes = await fetch(
-    `https://api.vercel.com/v1/projects/${VERCEL_PROJECT_ID}/env/${envItem.id}?teamId=${VERCEL_TEAM_ID}`,
-    { headers }
-  );
-  if (!detailRes.ok) {
-    throw new Error(`Falha ao obter FIREBASE_SERVICE_ACCOUNT da Vercel (HTTP ${detailRes.status}).`);
-  }
-  const detailData = await detailRes.json();
-  const parsed = tryParseServiceAccount(detailData?.value);
-  if (!parsed || parsed.project_id !== EXPECTED_PROJECT_ID) {
-    throw new Error(
-      `Credencial obtida não corresponde ao projeto esperado (${EXPECTED_PROJECT_ID}).`
-    );
-  }
-  return parsed;
-}
-
-/** Metadados canônicos para enriquecer os 2 temas já existentes no Firestore sem alterar seus IDs */
+/** Metadados canônicos para enriquecer os 2 temas clássicos (ENEM 2016 e 2020) e criá-los se o banco estiver limpo */
 const EXISTING_CANONICAL_UPDATES = [
   {
+    id: 'theme_enem_2016_intolerancia_religiosa',
     title: 'Caminhos para combater a intolerância religiosa no Brasil',
     axis: 'Direitos Humanos',
     difficulty: 'Média',
@@ -93,6 +66,7 @@ TEXTO III
 Especialistas em educação defendem que a efetivação do ensino sobre história e cultura afro-brasileira e indígena, previsto nas Leis nº 10.639/2003 e nº 11.645/2008, aliado à responsabilização penal prevista na Lei nº 14.532/2023 (que equipara a injúria racial e violações conexas ao crime de racismo), é instrumento fundamental para promover o respeito à diversidade religiosa.`,
   },
   {
+    id: 'theme_enem_2020_doencas_mentais',
     title: 'O estigma associado às doenças mentais na sociedade brasileira',
     axis: 'Saúde',
     difficulty: 'Média',
@@ -491,16 +465,21 @@ function chooseCanonicalDoc(docs, referencedIds) {
 }
 
 async function main() {
-  const serviceAccount = await resolveProductionServiceAccount();
+  const serviceAccount = resolveServiceAccountFromEnv();
+  const projectId = resolveProjectId(serviceAccount);
+  const databaseId = normalizeDatabaseId(process.env.FIREBASE_DATABASE_ID);
+
   const app =
     getApps().length > 0
       ? getApps()[0]
-      : initializeApp({
-          credential: cert(serviceAccount),
-          projectId: serviceAccount.project_id,
-        });
+      : serviceAccount
+        ? initializeApp({
+            credential: cert(serviceAccount),
+            ...(projectId ? { projectId } : {}),
+          })
+        : initializeApp(projectId ? { projectId } : undefined);
 
-  const db = getFirestore(app, DATABASE_ID);
+  const db = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
   const nowIso = new Date().toISOString();
 
   // 1. Map all referenced themeIds in essays so none is ever removed
@@ -573,9 +552,10 @@ async function main() {
     }
   }
 
-  // 4. Upsert the 20 curated themes (updating canonical doc if title already existed)
+  // 4. Upsert all 22 curated themes (2 classic ENEM + 20 curated, updating canonical doc if title already existed)
+  const allCuratedThemes = [...EXISTING_CANONICAL_UPDATES, ...CURATED_THEMES];
   let upsertedCuratedCount = 0;
-  for (const item of CURATED_THEMES) {
+  for (const item of allCuratedThemes) {
     const key = normalizeTitle(item.title);
     const existingCanonical = canonicalByTitle.get(key);
     const targetId = existingCanonical ? existingCanonical.id : item.id;
@@ -613,8 +593,8 @@ async function main() {
   const inactiveDocsCount = afterSnap.size - activeDocs.length;
 
   const result = {
-    projectId: serviceAccount.project_id,
-    databaseId: DATABASE_ID,
+    projectId: projectId || app.options.projectId || 'ADC',
+    databaseId: databaseId || '(default)',
     totalThemeDocs: afterSnap.size,
     activeThemesCount: activeDocs.length,
     uniqueActiveTitlesCount: uniqueActiveTitles.size,

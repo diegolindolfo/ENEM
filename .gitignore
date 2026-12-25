@@ -8,4 +8,8 @@ public/pdfjs/
 .env*
 !.env.example
 .vercel
+.firebase/
+functions/lib/
+functions/node_modules/
+!functions/.env.example
 service-account-key.json

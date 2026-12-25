@@ -13,6 +13,26 @@ interface AppletConfig {
   firestoreDatabaseId?: string;
 }
 
+function normalizeDatabaseId(raw: string | undefined): string | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed || trimmed === '(default)') return undefined;
+  return trimmed;
+}
+
+export function isManagedGoogleCloudRuntime(): boolean {
+  return Boolean(
+    process.env.K_SERVICE ||
+      process.env.FUNCTION_TARGET ||
+      process.env.FIREBASE_CONFIG
+  );
+}
+
+export function resetFirebaseAdminForTests() {
+  cachedApp = null;
+  cachedDb = null;
+  serviceAccountAvailable = false;
+}
+
 function readLocalAppletConfig(): AppletConfig {
   try {
     const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
@@ -34,7 +54,8 @@ export function getFirebaseAdminApp(): App {
     serviceAccountAvailable = Boolean(
       process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
         process.env.FIREBASE_SERVICE_ACCOUNT ||
-        process.env.GOOGLE_APPLICATION_CREDENTIALS
+        process.env.GOOGLE_APPLICATION_CREDENTIALS ||
+        isManagedGoogleCloudRuntime()
     );
     return cachedApp;
   }
@@ -65,6 +86,12 @@ export function getFirebaseAdminApp(): App {
     return cachedApp;
   }
 
+  if (isManagedGoogleCloudRuntime()) {
+    serviceAccountAvailable = true;
+    cachedApp = initializeApp();
+    return cachedApp;
+  }
+
   serviceAccountAvailable = false;
   cachedApp = initializeApp(
     localConfig.projectId ? { projectId: localConfig.projectId } : undefined
@@ -81,7 +108,9 @@ export function getAdminDb(): Firestore {
   if (cachedDb) return cachedDb;
   const app = getFirebaseAdminApp();
   const localConfig = readLocalAppletConfig();
-  const databaseId = process.env.FIREBASE_DATABASE_ID || localConfig.firestoreDatabaseId;
+  const databaseId =
+    normalizeDatabaseId(process.env.FIREBASE_DATABASE_ID) ??
+    (isManagedGoogleCloudRuntime() ? undefined : normalizeDatabaseId(localConfig.firestoreDatabaseId));
   cachedDb = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
   return cachedDb;
 }

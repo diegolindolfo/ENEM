@@ -175,9 +175,13 @@ export async function renderScoreCardPngBlob(params: ShareCardParams): Promise<B
   ctx.fillText('Treine na matriz oficial do ENEM · Correção IA & Humana', 110, height - 108);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#4f46e5';
+  ctx.fillStyle = '#1d4ed8';
   ctx.font = '700 24px Inter, system-ui, -apple-system, sans-serif';
-  ctx.fillText('enem-delta.vercel.app', width - 110, height - 108);
+  const hostLabel =
+    typeof window !== 'undefined' && window.location?.host
+      ? window.location.host
+      : 'enem-delta.vercel.app';
+  ctx.fillText(hostLabel, width - 110, height - 108);
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(

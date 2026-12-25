@@ -16,6 +16,23 @@ export interface CreateAppOptions {
   essaysDeps?: EssaysRouterDeps;
 }
 
+function resolveFirebaseProjectIdFromEnv(): string | null {
+  const direct = (process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT || '').trim();
+  if (direct) return direct;
+  const rawConfig = process.env.FIREBASE_CONFIG;
+  if (rawConfig && rawConfig.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(rawConfig) as { projectId?: unknown };
+      if (typeof parsed.projectId === 'string' && parsed.projectId.trim()) {
+        return parsed.projectId.trim();
+      }
+    } catch {
+      // Ignore malformed FIREBASE_CONFIG
+    }
+  }
+  return null;
+}
+
 function getAllowedOrigins(): string[] {
   const configured = (process.env.ALLOWED_ORIGINS || '')
     .split(',')
@@ -23,6 +40,11 @@ function getAllowedOrigins(): string[] {
     .filter(Boolean);
   if (process.env.APP_URL) configured.push(process.env.APP_URL.trim());
   if (process.env.VERCEL_URL) configured.push(`https://${process.env.VERCEL_URL.trim()}`);
+  const fbProjectId = resolveFirebaseProjectIdFromEnv();
+  if (fbProjectId) {
+    configured.push(`https://${fbProjectId}.web.app`);
+    configured.push(`https://${fbProjectId}.firebaseapp.com`);
+  }
   return Array.from(new Set(configured));
 }
 

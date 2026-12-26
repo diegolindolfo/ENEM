@@ -9,7 +9,7 @@ const whatsappDigits = SUPPORT_WHATSAPP_RAW.replace(/\D/g, '');
 export const SUPPORT_WHATSAPP_URL =
   whatsappDigits.length >= 10
     ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
-        'Olá! Preciso de ajuda na plataforma Enem AI.'
+        'Olá! Preciso de ajuda na plataforma Disserte.'
       )}`
     : '';
 

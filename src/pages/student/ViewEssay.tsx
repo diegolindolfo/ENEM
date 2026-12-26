@@ -180,7 +180,7 @@ export default function ViewEssay() {
           } else if (found.scores) {
             setCorrection({
               essayId: found.id,
-              correctorName: found.correctorName || 'Equipe Enem AI',
+              correctorName: found.correctorName || 'Equipe Disserte',
               gradedBy: found.gradedBy || 'ai',
               scores: found.scores,
               totalScore: found.totalScore ?? 0,
@@ -233,7 +233,7 @@ export default function ViewEssay() {
           if (essayData.gradedBy === 'ai' && essayData.scores) {
             setCorrection({
               essayId: essayData.id,
-              correctorName: essayData.correctorName || 'Equipe Enem AI',
+              correctorName: essayData.correctorName || 'Equipe Disserte',
               gradedBy: 'ai',
               scores: essayData.scores,
               totalScore: essayData.totalScore ?? 0,
@@ -257,7 +257,7 @@ export default function ViewEssay() {
               if (essayData.scores) {
                 setCorrection({
                   essayId: essayData.id,
-                  correctorName: essayData.correctorName || 'Equipe Enem AI',
+                  correctorName: essayData.correctorName || 'Equipe Disserte',
                   gradedBy: essayData.gradedBy || 'ai',
                   scores: essayData.scores,
                   totalScore: essayData.totalScore ?? 0,

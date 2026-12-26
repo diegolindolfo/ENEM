@@ -847,7 +847,7 @@ export default function StudentDashboard() {
                   </Button>
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(
-                      `Estou treinando redação do ENEM no Enem AI! Entre pelo meu link e ganhe +1 correção IA grátis: ${referralUrl}`
+                      `Estou treinando redação do ENEM na Disserte! Entre pelo meu link e ganhe +1 correção IA grátis: ${referralUrl}`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"

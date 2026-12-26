@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Mic, Star } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown, Mic, Star } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { COMPETENCIES } from '../lib/design/tokens';
 import { buttonStyles } from '../lib/design/styles';
@@ -16,9 +16,8 @@ import { AnnotatedEssayText } from '../components/ui/AnnotatedEssayText';
 import { PublicLeadMagnet } from '../components/PublicLeadMagnet';
 import { LeadCaptureForm } from '../components/LeadCaptureForm';
 
-const SAMPLE_ESSAY_TEXT = `A Constituição Federal de 1988, em seu artigo 215, assegura a proteção às manifestações das culturas populares, indígenas e afro-brasileiras. No entanto, observa-se que os desafios para a valorização da herança africana no Brasil permanecem enraizados na estrutura social contemporânea. Sob essa ótica, cumpre analisar o apagamento epistemológico no ensino e o racismo institucional contra expressões culturais negras.
-
-Em primeira análise, a deficiência na aplicação da Lei nº 10.639/2003 perpetua a invisibilização histórica da matriz africana. Segundo o pensador Sueli Carneiro, o epistemicídio desvaloriza sistematicamente os saberes produzidos por populações negras, reduzindo contribuições científicas e artísticas a notas periféricas no currículo.`;
+const SAMPLE_ESSAY_TEXT =
+  'A Constituição Federal de 1988, em seu artigo 215, assegura a proteção às culturas populares, indígenas e afro-brasileiras. Contudo, como aponta o pensador Sueli Carneiro, o apagamento desses saberes no currículo escolar ainda limita a valorização da herança africana no Brasil.';
 
 interface SampleAnnotation extends Annotation {
   competency: string;
@@ -65,44 +64,21 @@ const SAMPLE_SCORES: Record<string, number> = {
 };
 
 const SAMPLE_AUDIO_TRANSCRIPT =
-  '"Sua evolução da primeira versão para esta já aparece na introdução: ao especificar o artigo 215 da Constituição, você saiu do lugar-comum e garantiu produtividade na C2. Para subir ainda mais na próxima escrita, corrija a concordância em \'a pensadora Sueli Carneiro\' na C1 e detalhe, na conclusão, quem fiscaliza a aplicação da lei nas escolas."';
+  '"Ao especificar o artigo 215 da Constituição, você saiu do lugar-comum e garantiu produtividade na C2. Para subir ainda mais na próxima escrita, corrija \'a pensadora Sueli Carneiro\' na C1 e detalhe, na conclusão, quem fiscaliza a aplicação da lei nas escolas."';
 
-const INEP_METRICS = [
-  {
-    value: '660',
-    label: 'Média nacional no ENEM 2024',
-    detail: 'Entre 3,18 milhões de participantes presentes.',
-  },
-  {
-    value: '12',
-    label: 'Notas 1000 no ENEM 2024',
-    detail: 'Apenas 1 redação de escola pública em todo o país.',
-  },
-  {
-    value: '10',
-    label: 'Notas 1000 no ENEM 2025',
-    detail: 'Menor marca da série histórica divulgada pelo INEP.',
-  },
-  {
-    value: '211.859',
-    label: 'Redações zeradas em 2025',
-    detail: 'Fuga ao tema, texto insuficiente ou falhas estruturais.',
-  },
-];
-
-function ProfessorAvatar() {
+function ProfessorMonogram() {
   if (PROFESSOR_PROFILE.photoUrl) {
     return (
       <img
         src={PROFESSOR_PROFILE.photoUrl}
         alt={PROFESSOR_PROFILE.name}
-        className="w-20 h-20 rounded-2xl object-cover border border-slate-200 shrink-0"
+        className="w-14 h-14 rounded-xl object-cover border border-stone-200 shrink-0"
       />
     );
   }
   return (
     <div
-      className="w-20 h-20 rounded-2xl bg-[#1d4ed8] text-white font-serif text-2xl font-semibold flex items-center justify-center shrink-0 select-none"
+      className="w-14 h-14 rounded-xl bg-[#1d4ed8] text-white font-serif text-xl font-semibold flex items-center justify-center shrink-0 select-none"
       aria-hidden="true"
     >
       {PROFESSOR_PROFILE.initials}
@@ -135,72 +111,52 @@ export default function LandingPage() {
       number: '1',
       title: 'Diagnóstico grátis na 1ª redação',
       description:
-        'Envie seu texto e receba nota nas 5 competências, como no ENEM, alerta de citação decorada (repertório de bolso) e um plano de estudo para atacar o que mais tira pontos.',
+        'Envie seu texto e receba nota nas 5 competências (C1–C5), alerta de citação decorada e plano de estudo.',
     },
     {
       number: '2',
       title: 'Pratique com trilhas e correção na hora',
       description:
-        'Use as trilhas de prática e a correção instantânea com IA para treinar argumentos, melhorar conectivos e limpar rascunhos sem esperar dias por retorno.',
+        'Corrija rascunhos em segundos com a IA e treine repertório, coesão e conclusão sem esperar dias.',
     },
     {
       number: '3',
-      title: `Versão final com o ${PROFESSOR_PROFILE.shortName} + áudio de 90s`,
+      title: `Versão final com o ${PROFESSOR_PROFILE.shortName}`,
       description:
-        'Com o texto maduro, o mesmo professor corrige linha a linha seguindo a matriz oficial do INEP (C1–C5) e grava um áudio explicativo de até 90s, entregue em até 48h úteis.',
+        'O mesmo professor revisa linha a linha e grava um áudio de até 90s em até 48h úteis.',
     },
   ];
 
-  const parentHighlights = [
-    {
-      title: 'O mesmo professor o ano todo',
-      description: `Sem rodízio de corretores anônimos. O ${PROFESSOR_PROFILE.shortName} acompanha o histórico do estudante e sabe exatamente quais vícios precisam sair da escrita.`,
-    },
-    {
-      title: 'Evolução clara por competência',
-      description:
-        'Cada redação mostra a nota detalhada nas 5 competências do ENEM, deixando visível onde o estudante já domina e onde precisa praticar mais.',
-    },
-    {
-      title: 'Pagamento simples, sem assinatura surpresa',
-      description:
-        'Passes de 30 dias ou créditos avulsos via Pix liberado na hora ou cartão em até 12x, sem renovação automática escondida no fim do mês.',
-    },
-    {
-      title: 'Garantia de 7 dias sem burocracia',
-      description:
-        'Não gostou? Devolvemos seu dinheiro em até 7 dias, desde que os créditos não tenham sido usados.',
-    },
+  const professorPoints = [
+    'O mesmo professor acompanha sua evolução em cada redação',
+    'Correção seguindo a matriz oficial do INEP (C1–C5)',
+    'Áudio explicativo de até 90s entregue em até 48h úteis',
   ];
 
   const faqItems: Array<{ q: string; a: React.ReactNode }> = [
     {
       q: 'Qual a diferença entre os planos Prática e Com Professor?',
-      a: `O plano Prática (R$ 24,90 por 30 dias) dá acesso às trilhas de prática e 30 correções com IA para treinar rascunhos na hora. O plano Com Professor (R$ 54,90 por 30 dias) inclui tudo isso mais 3 correções feitas pelo ${PROFESSOR_PROFILE.name} com marcações linha a linha e áudio de até 90 segundos. Os créditos humanos valem por 12 meses.`,
+      a: `O plano Prática (R$ 24,90 por 30 dias) libera trilhas de prática e 30 correções com IA. O plano Com Professor (R$ 54,90 por 30 dias) inclui tudo isso mais 3 correções feitas pelo ${PROFESSOR_PROFILE.name} com marcações no texto e áudio de até 90 segundos. Créditos humanos valem por 12 meses.`,
     },
     {
-      q: `Como recebo a correção com áudio do ${PROFESSOR_PROFILE.shortName}?`,
-      a: `Ao enviar sua versão final para correção humana, o ${PROFESSOR_PROFILE.shortName} avalia seguindo a matriz oficial do INEP (C1–C5), comenta direto nos trechos do texto e grava um áudio de até 90 segundos. Tudo aparece no seu painel em até 48h úteis.`,
+      q: `Como recebo o áudio do ${PROFESSOR_PROFILE.shortName}?`,
+      a: `Quando você envia sua versão final para correção humana, o ${PROFESSOR_PROFILE.shortName} avalia na matriz oficial do INEP (C1–C5), comenta direto nos trechos e grava um áudio de até 90s. Tudo chega no seu painel em até 48h úteis.`,
     },
     {
-      q: 'O que é o alerta de citação decorada (repertório de bolso)?',
-      a: 'Na Cartilha do Participante 2026, o INEP reforçou o alerta contra citações coringa decoradas e encaixadas sem relação real com o tema. O diagnóstico identifica esse padrão na Competência 2 e orienta como tornar seu repertório produtivo.',
+      q: 'Existe assinatura ou renovação automática?',
+      a: 'Não. Você escolhe um passe de 30 dias ou correções avulsas e paga pelo Mercado Pago via Pix (liberação na hora) ou cartão em até 12x, sem cobrança recorrente.',
     },
     {
-      q: 'Como funciona o pagamento? Existe renovação automática?',
-      a: 'Não existe assinatura nem renovação automática. Você escolhe um passe de 30 dias ou correções avulsas e paga com segurança pelo Mercado Pago, via Pix (liberação na hora) ou cartão de crédito em até 12x.',
-    },
-    {
-      q: 'Como funciona a garantia de reembolso?',
+      q: 'Como funciona a garantia de 7 dias?',
       a: (
         <>
-          Não gostou? Devolvemos seu dinheiro em até 7 dias, desde que os créditos não tenham sido
-          usados. Para solicitar,{' '}
+          Se não gostar, devolvemos seu dinheiro em até 7 dias, desde que os créditos não tenham
+          sido usados. Basta{' '}
           <Link
             to={isLoggedIn ? '/profile#suporte' : '/login'}
             className="font-semibold text-[#1d4ed8] underline underline-offset-4 hover:text-[#1e40af] transition-colors"
           >
-            fale com o suporte
+            falar com o suporte
           </Link>
           .
         </>
@@ -209,41 +165,47 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
-      {/* Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200/80">
+    <div className="min-h-screen bg-[#f6f4ef] text-slate-900">
+      {/* Header compacto em linha única */}
+      <header className="sticky top-0 z-40 bg-[#f6f4ef]/90 backdrop-blur-md border-b border-stone-200/70">
         <nav
           aria-label="Navegação principal"
-          className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4"
+          className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3"
         >
           <BrandLogo to="/" />
 
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden md:flex items-center gap-7">
             <a
               href="#como-funciona"
-              className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+              className="text-sm font-medium text-slate-700 hover:text-[#1d4ed8] transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
             >
               Como funciona
             </a>
             <a
               href="#planos"
-              className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+              className="text-sm font-medium text-slate-700 hover:text-[#1d4ed8] transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
             >
               Planos
             </a>
+            <a
+              href="/conheca/"
+              className="text-sm font-medium text-slate-700 hover:text-[#1d4ed8] transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+            >
+              Tour visual
+            </a>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {isLoggedIn ? (
               <Button variant="primary" size="sm" onClick={handleCTA}>
-                Ir para o painel
+                Meu painel
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Button>
             ) : (
               <>
                 <Link
                   to="/login"
-                  className="text-sm font-semibold text-slate-700 hover:text-[#1d4ed8] transition-colors rounded-lg px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+                  className="text-sm font-semibold text-slate-700 hover:text-[#1d4ed8] transition-colors rounded-lg px-2 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                 >
                   Entrar
                 </Link>
@@ -257,118 +219,114 @@ export default function LandingPage() {
       </header>
 
       <main>
-        {/* 1. Hero (2 columns desktop, lead magnet above the fold) */}
-        <section className="py-12 sm:py-16 lg:py-20 bg-[#f7f8fa]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-              <div className="lg:col-span-6 lg:pt-2">
-                <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.25rem] font-semibold text-slate-950 tracking-[-0.025em] leading-[1.08]">
-                  Redação corrigida pelo mesmo professor. Com áudio explicando o que mudar.
-                </h1>
+        {/* 1. Hero full-bleed com atmosfera visual sutil da identidade Disserte */}
+        <section className="relative overflow-hidden bg-[#f6f4ef] pt-10 pb-14 sm:pt-14 sm:pb-24 lg:pt-16 lg:pb-28">
+          {/* Ilustração editorial da escrivaninha (mesmo universo visual de /conheca/) */}
+          <div className="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
+            <picture>
+              <source media="(min-width: 768px)" srcSet="/assets/home/hero-desk-1600.webp" />
+              <img
+                src="/assets/home/hero-desk-960.webp"
+                alt=""
+                width={1600}
+                height={900}
+                fetchPriority="high"
+                className="w-full h-full object-cover object-bottom opacity-45 sm:opacity-55"
+              />
+            </picture>
+            <div className="absolute inset-0 bg-gradient-to-b from-[#f6f4ef] via-[#f6f4ef]/88 to-[#f6f4ef]/30" />
+          </div>
 
-                <p className="mt-5 text-base text-slate-700 leading-relaxed max-w-[54ch]">
-                  Não é curso de vídeo. É prática guiada com correção, do diagnóstico à evolução
-                  real. Comece grátis: 2 correções com IA + diagnóstico por competência e plano de
-                  estudo.
+          <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h1 className="font-serif text-[2rem] sm:text-5xl lg:text-[3.35rem] font-semibold text-slate-950 tracking-[-0.025em] leading-[1.1] max-w-3xl mx-auto text-balance">
+              Redação corrigida pelo mesmo professor, com áudio explicando o que mudar.
+            </h1>
+
+            <p className="mt-4 sm:mt-5 text-base text-slate-700 leading-relaxed max-w-[50ch] mx-auto">
+              Prática guiada com correção na hora pela IA e versão final revisada pelo{' '}
+              {PROFESSOR_PROFILE.shortName} em até 48h úteis.
+            </p>
+
+            <div className="mt-6 sm:mt-7 flex flex-col items-center">
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={handleCTA}
+                className="w-full sm:w-auto min-h-[48px] px-7"
+                iconRight={<ArrowRight className="w-4 h-4" />}
+              >
+                {isLoggedIn ? 'Ir para o painel' : 'Começar grátis'}
+              </Button>
+
+              {!isLoggedIn && (
+                <p className="mt-2.5 text-sm text-slate-700">
+                  2 correções com IA + diagnóstico · sem cartão
                 </p>
+              )}
+            </div>
 
-                <div className="mt-7">
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    onClick={handleCTA}
-                    className="w-full sm:w-auto"
-                    iconRight={<ArrowRight className="w-4 h-4" />}
-                  >
-                    {isLoggedIn
-                      ? 'Ir para o painel'
-                      : 'Começar grátis: 2 correções + diagnóstico'}
-                  </Button>
-
-                  {!isLoggedIn && (
-                    <p className="mt-3 text-sm text-slate-600">
-                      Sem cartão · entre com Google em 10s
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="lg:col-span-6">
-                <PublicLeadMagnet />
-              </div>
+            {/* Testador interativo: recolhido por padrão no mobile, aberto no desktop */}
+            <div className="mt-7 sm:mt-10 max-w-2xl mx-auto">
+              <PublicLeadMagnet collapsibleOnMobile />
             </div>
           </div>
         </section>
 
-        {/* 2. Como funciona em 3 passos */}
+        {/* 2. Como funciona + Exemplo compacto de devolutiva */}
         <section
           id="como-funciona"
-          className="py-16 sm:py-22 bg-white border-t border-slate-200/80 scroll-mt-20"
+          className="py-12 sm:py-18 bg-white border-t border-stone-200/80 scroll-mt-16"
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl mb-12">
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-slate-950">
-                Como funciona em três passos
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-8 sm:mb-10">
+              <h2 className="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-slate-950">
+                Como funciona na prática
               </h2>
-              <p className="mt-3 text-base text-slate-600 leading-relaxed">
-                Treine rascunhos na hora com a IA e reserve a versão final para o acompanhamento do{' '}
-                {PROFESSOR_PROFILE.name}.
+              <p className="mt-2 text-base text-slate-600 leading-relaxed">
+                Treine rascunhos na hora e reserve a versão final para o olhar do{' '}
+                {PROFESSOR_PROFILE.shortName}.
               </p>
             </div>
 
-            <ol className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-10">
+            <ol className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
               {steps.map((step, index) => (
                 <li
                   key={step.number}
-                  className={`border-t-2 pt-5 ${
-                    index === 2 ? 'border-[#1d4ed8]' : 'border-slate-200'
+                  className={`border-t-2 pt-4 ${
+                    index === 2 ? 'border-[#1d4ed8]' : 'border-stone-200'
                   }`}
                 >
                   <p
-                    className={`text-sm font-semibold tabular-nums mb-2 ${
+                    className={`text-sm font-semibold tabular-nums mb-1 ${
                       index === 2 ? 'text-[#1d4ed8]' : 'text-slate-500'
                     }`}
                   >
                     Passo {step.number}
                   </p>
-                  <h3 className="text-base font-semibold text-slate-950 mb-2">{step.title}</h3>
+                  <h3 className="text-base font-semibold text-slate-950 mb-1.5">{step.title}</h3>
                   <p className="text-base text-slate-600 leading-relaxed">{step.description}</p>
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
 
-        {/* 3. Amostra real de correção */}
-        <section
-          id="amostra"
-          className="py-16 sm:py-22 bg-[#f7f8fa] border-t border-slate-200/80 scroll-mt-20"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl mb-10">
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-slate-950">
-                Veja como chega a sua devolutiva
-              </h2>
-              <p className="mt-3 text-base text-slate-600 leading-relaxed">
-                Clique nos trechos destacados para ver as marcações por competência e o formato do
-                áudio do {PROFESSOR_PROFILE.shortName}.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-white border border-slate-200/90 overflow-hidden">
-              {/* Top score bar */}
-              <div className="p-6 sm:p-8 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            {/* Amostra compacta de correção */}
+            <div
+              id="amostra"
+              className="mt-10 sm:mt-12 rounded-2xl bg-[#faf9f6] border border-stone-200/90 overflow-hidden scroll-mt-20"
+            >
+              {/* Barra de nota + 5 competências legíveis no mobile */}
+              <div className="p-4 sm:p-6 border-b border-stone-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-medium text-slate-600">
-                    Exemplo ilustrativo · Herança africana no Brasil
+                  <p className="text-sm text-slate-600">
+                    Exemplo de devolutiva · Herança africana no Brasil
                   </p>
-                  <p className="mt-1 font-serif text-3xl sm:text-4xl font-semibold text-slate-950 tabular-nums">
+                  <p className="mt-0.5 font-serif text-3xl font-semibold text-slate-950 tabular-nums">
                     940{' '}
-                    <span className="font-sans text-base font-normal text-slate-500">/ 1000</span>
+                    <span className="font-sans text-sm font-normal text-slate-500">/ 1000</span>
                   </p>
                 </div>
 
-                <div className="grid grid-cols-5 gap-3 sm:gap-5 lg:min-w-[420px]">
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 lg:min-w-[400px]">
                   {COMPETENCIES.map((comp) => {
                     const score = SAMPLE_SCORES[comp.id] ?? 180;
                     return (
@@ -377,7 +335,7 @@ export default function LandingPage() {
                           <span className="font-medium text-slate-600">{comp.code}</span>
                           <span className="font-semibold text-slate-950 tabular-nums">{score}</span>
                         </div>
-                        <div className="mt-1.5 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                        <div className="mt-1 h-1.5 rounded-full bg-stone-200/90 overflow-hidden">
                           <div
                             className={`h-full ${comp.barClass}`}
                             style={{ width: `${(score / 200) * 100}%` }}
@@ -389,11 +347,11 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* Essay text + Competency comment + Audio */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-                <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
-                  <p className="text-sm font-medium text-slate-600">
-                    Trecho comentado (clique nos destaques em C1 e C2):
+              {/* Trecho curto clicável + comentário + áudio recolhível */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-stone-200/90">
+                <div className="lg:col-span-7 p-4 sm:p-6 space-y-3 bg-white">
+                  <p className="text-sm text-slate-600">
+                    Toque nos trechos marcados para ver o comentário:
                   </p>
                   <AnnotatedEssayText
                     text={SAMPLE_ESSAY_TEXT}
@@ -403,55 +361,58 @@ export default function LandingPage() {
                   />
                 </div>
 
-                <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6 bg-[#fcfcfd]">
-                  <div className="space-y-2.5">
+                <div className="lg:col-span-5 p-4 sm:p-6 flex flex-col justify-between gap-4">
+                  <div className="space-y-1.5">
                     <p className="text-sm font-semibold text-[#1d4ed8]">
                       {activeSampleAnnotation.competency}
                     </p>
                     <p className="text-sm text-slate-600 italic">
                       “{activeSampleAnnotation.text}”
                     </p>
-                    <p className="text-base text-slate-900 leading-relaxed">
+                    <p className="text-sm sm:text-base text-slate-900 leading-relaxed">
                       {activeSampleAnnotation.comment}
                     </p>
                   </div>
 
-                  <div className="pt-6 border-t border-slate-200 space-y-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#eff6ff] text-[#1d4ed8] shrink-0">
-                          <Mic className="w-4 h-4" aria-hidden="true" />
-                        </span>
-                        <div>
-                          <p className="text-base font-semibold text-slate-950 leading-tight">
-                            Áudio do {PROFESSOR_PROFILE.shortName}
-                          </p>
-                          <p className="text-sm text-slate-600 tabular-nums">
-                            Duração 01:18 · 1x, 1.25x ou 1.5x
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
+                  <div className="pt-4 border-t border-stone-200/90">
                     {SAMPLE_CORRECTION_AUDIO_URL ? (
-                      <audio
-                        controls
-                        preload="metadata"
-                        src={SAMPLE_CORRECTION_AUDIO_URL}
-                        className="w-full"
-                      >
-                        Seu navegador não suporta reprodução de áudio.
-                      </audio>
+                      <div className="space-y-2">
+                        <p className="text-sm font-semibold text-slate-950 flex items-center gap-2">
+                          <Mic className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
+                          Áudio do {PROFESSOR_PROFILE.shortName}
+                        </p>
+                        <audio
+                          controls
+                          preload="metadata"
+                          src={SAMPLE_CORRECTION_AUDIO_URL}
+                          className="w-full"
+                        >
+                          Seu navegador não suporta reprodução de áudio.
+                        </audio>
+                      </div>
                     ) : (
-                      <>
-                        <blockquote className="border-l-2 border-[#1d4ed8] pl-3.5 text-sm text-slate-700 leading-relaxed">
+                      <details className="group">
+                        <summary className="cursor-pointer list-none flex items-center justify-between gap-2 min-h-[40px] text-sm font-semibold text-slate-950 [&::-webkit-details-marker]:hidden">
+                          <span className="inline-flex items-center gap-2">
+                            <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#eff6ff] text-[#1d4ed8] shrink-0">
+                              <Mic className="w-4 h-4" aria-hidden="true" />
+                            </span>
+                            <span>
+                              Áudio do {PROFESSOR_PROFILE.shortName}{' '}
+                              <span className="font-normal text-slate-600 tabular-nums">
+                                · 01:18
+                              </span>
+                            </span>
+                          </span>
+                          <ChevronDown
+                            className="w-4 h-4 text-[#1d4ed8] shrink-0 transition-transform duration-200 group-open:rotate-180"
+                            aria-hidden="true"
+                          />
+                        </summary>
+                        <blockquote className="mt-3 border-l-2 border-[#1d4ed8] pl-3 text-sm text-slate-700 leading-relaxed">
                           {SAMPLE_AUDIO_TRANSCRIPT}
                         </blockquote>
-                        <p className="text-sm text-slate-500">
-                          Exemplo ilustrativo do formato de devolutiva em áudio gravado sobre a
-                          redação do aluno.
-                        </p>
-                      </>
+                      </details>
                     )}
                   </div>
                 </div>
@@ -460,64 +421,20 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 4. Dados reais do ENEM */}
-        <section
-          id="dados-enem"
-          className="py-16 sm:py-22 bg-slate-950 text-white scroll-mt-20"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl mb-12">
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
-                Os dados oficiais do ENEM explicam por que modelo pronto parou de funcionar
-              </h2>
-              <p className="mt-3 text-base text-slate-300 leading-relaxed">
-                A banca aumentou o rigor na avaliação de repertório e projeto de texto. Quem treina
-                com retorno específico sai na frente.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-              {INEP_METRICS.map((metric) => (
-                <div key={metric.label} className="border-t border-slate-800 pt-5">
-                  <p className="font-serif text-4xl font-semibold text-white tabular-nums">
-                    {metric.value}
-                  </p>
-                  <p className="mt-2 text-base font-semibold text-slate-100">{metric.label}</p>
-                  <p className="mt-1 text-sm text-slate-400 leading-relaxed">{metric.detail}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-10 pt-8 border-t border-slate-800 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <p className="text-base text-slate-200 leading-relaxed max-w-3xl">
-                <strong className="font-semibold text-white">
-                  Cartilha do Participante 2026:
-                </strong>{' '}
-                o INEP passou a alertar explicitamente contra o “repertório de bolso”, citações
-                decoradas usadas sem vínculo real com o tema. Nosso diagnóstico sinaliza esse risco
-                antes de você fechar o texto.
-              </p>
-              <p className="text-sm text-slate-400 shrink-0">
-                Fonte: INEP (ENEM 2024, 2025 e Cartilha 2026).
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. Quem corrige (Prof. Diego) */}
+        {/* 3. Quem corrige (Prof. Diego + visual sutil do estúdio de áudio) */}
         <section
           id="professor"
-          className="py-16 sm:py-22 bg-white border-t border-slate-200/80 scroll-mt-20"
+          className="py-12 sm:py-18 bg-[#f6f4ef] border-t border-stone-200/80 scroll-mt-16"
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-              <div className="lg:col-span-7 space-y-5">
-                <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-slate-950">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              <div className="lg:col-span-7 space-y-4">
+                <h2 className="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-slate-950">
                   Quem corrige a sua redação
                 </h2>
 
-                <div className="flex items-center gap-4 pt-1">
-                  <ProfessorAvatar />
+                <div className="flex items-center gap-3.5 pt-1">
+                  <ProfessorMonogram />
                   <div>
                     <p className="text-base font-semibold text-slate-950">
                       {PROFESSOR_PROFILE.name}
@@ -526,17 +443,14 @@ export default function LandingPage() {
                   </div>
                 </div>
 
-                <p className="text-base text-slate-700 leading-relaxed max-w-[62ch]">
-                  {PROFESSOR_PROFILE.bio}
+                <p className="text-base text-slate-700 leading-relaxed max-w-[58ch]">
+                  Desenvolvedor de ferramentas digitais para o ensino e criador de conteúdo sobre
+                  redação do ENEM. Une 15 anos de sala de aula com tecnologia para acompanhar cada
+                  estudante de perto, sem rodízio de corretores anônimos.
                 </p>
-              </div>
 
-              <div className="lg:col-span-5 lg:border-l lg:border-slate-200 lg:pl-10 space-y-4 lg:pt-14">
-                <h3 className="text-base font-semibold text-slate-950">
-                  O que você recebe em cada envio humano
-                </h3>
-                <ul className="space-y-3 text-base text-slate-700">
-                  {PROFESSOR_PROFILE.highlights.map((item) => (
+                <ul className="space-y-2.5 pt-1 text-base text-slate-800">
+                  {professorPoints.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <CheckCircle2
                         className="w-5 h-5 text-[#1d4ed8] shrink-0 mt-0.5"
@@ -546,96 +460,94 @@ export default function LandingPage() {
                     </li>
                   ))}
                 </ul>
+
+                <p className="pt-1 text-sm text-slate-600">
+                  Só 10 redações tiraram nota 1000 no ENEM 2025.{' '}
+                  <a
+                    href="/conheca/"
+                    className="font-semibold text-[#1d4ed8] underline underline-offset-4 hover:text-[#1e40af] transition-colors"
+                  >
+                    Veja o porquê no tour visual
+                  </a>
+                </p>
               </div>
+
+              <figure className="lg:col-span-5 overflow-hidden rounded-2xl border border-stone-200/90 bg-slate-900">
+                <img
+                  src="/assets/home/professor-studio-960.webp"
+                  alt="Microfone de estúdio e folha de redação comentada da identidade Disserte"
+                  width={960}
+                  height={776}
+                  loading="lazy"
+                  className="w-full aspect-[16/10] sm:aspect-[5/4] object-cover"
+                />
+                <figcaption className="px-4 py-3 text-sm text-slate-200 bg-slate-950/90">
+                  Devolutiva em áudio de até 90s gravada sobre o seu texto, sem respostas genéricas.
+                </figcaption>
+              </figure>
             </div>
           </div>
         </section>
 
-        {/* 6. Para pais e responsáveis */}
-        <section
-          id="responsaveis"
-          className="py-16 sm:py-22 bg-[#f7f8fa] border-t border-slate-200/80 scroll-mt-20"
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl mb-12">
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-slate-950">
-                Para pais e responsáveis
-              </h2>
-              <p className="mt-3 text-base text-slate-600 leading-relaxed">
-                Acompanhamento constante, métricas claras de evolução e contratação sem pegadinha.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
-              {parentHighlights.map((item) => (
-                <div key={item.title} className="border-t border-slate-300/80 pt-5">
-                  <h3 className="text-base font-semibold text-slate-950 mb-2">{item.title}</h3>
-                  <p className="text-base text-slate-600 leading-relaxed">{item.description}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 7. Planos (3 cards) */}
+        {/* 4. Planos enxutos (Com Professor primeiro no mobile, centro no desktop) */}
         <section
           id="planos"
-          className="py-16 sm:py-24 bg-white border-t border-slate-200/80 scroll-mt-20"
+          className="py-12 sm:py-18 bg-white border-t border-stone-200/80 scroll-mt-16"
         >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl mb-12">
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-slate-950">
-                Comece grátis e escolha como quer praticar
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl mb-8 sm:mb-10">
+              <h2 className="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-slate-950">
+                Comece grátis e evolua no seu ritmo
               </h2>
-              <p className="mt-3 text-base text-slate-600 leading-relaxed">
-                Pix liberado na hora ou cartão em até 12x, sem assinatura automática.
+              <p className="mt-2 text-base text-slate-600 leading-relaxed">
+                Pix na hora ou cartão em até 12x, sem assinatura automática.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-              {/* Grátis */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 flex flex-col justify-between">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-stretch">
+              {/* Grátis (3º no mobile, 1º no desktop) */}
+              <div className="order-3 md:order-1 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 flex flex-col justify-between">
                 <div>
                   <h3 className="text-base font-semibold text-slate-950">Grátis</h3>
-                  <p className="mt-3 font-serif text-3xl sm:text-4xl font-semibold text-slate-950 tabular-nums">
+                  <p className="mt-2 font-serif text-3xl font-semibold text-slate-950 tabular-nums">
                     R$ 0
                   </p>
-                  <p className="mt-1 text-sm text-slate-600">Sem cartão de crédito</p>
+                  <p className="mt-0.5 text-sm text-slate-600">Sem cartão de crédito</p>
 
-                  <ul className="mt-6 space-y-3 text-base text-slate-700">
-                    <li className="flex items-start gap-2.5">
+                  <ul className="mt-4 space-y-2 text-sm sm:text-base text-slate-700">
+                    <li className="flex items-start gap-2">
                       <CheckCircle2
-                        className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
                         aria-hidden="true"
                       />
                       <span>2 correções com IA</span>
                     </li>
-                    <li className="flex items-start gap-2.5">
+                    <li className="flex items-start gap-2">
                       <CheckCircle2
-                        className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
                         aria-hidden="true"
                       />
-                      <span>Diagnóstico das 5 competências e plano de estudo</span>
+                      <span>Diagnóstico C1–C5 e plano de estudo</span>
                     </li>
-                    <li className="flex items-start gap-2.5">
+                    <li className="flex items-start gap-2">
                       <CheckCircle2
-                        className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
                         aria-hidden="true"
                       />
-                      <span>Alerta de citação decorada (repertório de bolso)</span>
+                      <span>Alerta de citação decorada</span>
                     </li>
                   </ul>
                 </div>
 
-                <div className="mt-8">
-                  <Button variant="secondary" size="lg" fullWidth onClick={handleCTA}>
+                <div className="mt-5">
+                  <Button variant="secondary" size="md" fullWidth onClick={handleCTA}>
                     {isLoggedIn ? 'Ir para o painel' : 'Começar grátis'}
                   </Button>
                 </div>
               </div>
 
-              {/* Com Professor (Destacado) */}
-              <div className="rounded-2xl border-2 border-[#1d4ed8] bg-[#f8faff] p-6 sm:p-7 flex flex-col justify-between shadow-sm">
+              {/* Com Professor (1º no mobile, centro no desktop) */}
+              <div className="order-1 md:order-2 rounded-2xl border-2 border-[#1d4ed8] bg-[#f8faff] p-5 sm:p-6 flex flex-col justify-between shadow-sm">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-base font-semibold text-slate-950 inline-flex items-center gap-1.5">
@@ -647,31 +559,29 @@ export default function LandingPage() {
                     </h3>
                     <span className="text-sm font-semibold text-[#1d4ed8]">Mais escolhido</span>
                   </div>
-                  <p className="mt-3 font-serif text-3xl sm:text-4xl font-semibold text-slate-950 tabular-nums">
+                  <p className="mt-2 font-serif text-3xl font-semibold text-slate-950 tabular-nums">
                     R$ 54,90
                   </p>
-                  <p className="mt-1 text-sm text-slate-600">Passe de 30 dias</p>
+                  <p className="mt-0.5 text-sm text-slate-600">Passe de 30 dias</p>
 
-                  <ul className="mt-6 space-y-3 text-base text-slate-800">
-                    <li className="flex items-start gap-2.5">
+                  <ul className="mt-4 space-y-2 text-sm sm:text-base text-slate-800">
+                    <li className="flex items-start gap-2">
                       <CheckCircle2
-                        className="w-5 h-5 text-[#1d4ed8] shrink-0 mt-0.5"
+                        className="w-4 h-4 text-[#1d4ed8] shrink-0 mt-1"
                         aria-hidden="true"
                       />
-                      <span>Trilhas de prática + 30 correções com IA</span>
+                      <span>Trilhas + 30 correções com IA</span>
                     </li>
-                    <li className="flex items-start gap-2.5">
+                    <li className="flex items-start gap-2">
                       <CheckCircle2
-                        className="w-5 h-5 text-[#1d4ed8] shrink-0 mt-0.5"
+                        className="w-4 h-4 text-[#1d4ed8] shrink-0 mt-1"
                         aria-hidden="true"
                       />
-                      <span>
-                        3 correções do {PROFESSOR_PROFILE.shortName} com áudio de até 90s
-                      </span>
+                      <span>3 correções do {PROFESSOR_PROFILE.shortName} com áudio</span>
                     </li>
-                    <li className="flex items-start gap-2.5">
+                    <li className="flex items-start gap-2">
                       <CheckCircle2
-                        className="w-5 h-5 text-[#1d4ed8] shrink-0 mt-0.5"
+                        className="w-4 h-4 text-[#1d4ed8] shrink-0 mt-1"
                         aria-hidden="true"
                       />
                       <span>Créditos humanos válidos por 12 meses</span>
@@ -679,10 +589,10 @@ export default function LandingPage() {
                   </ul>
                 </div>
 
-                <div className="mt-8">
+                <div className="mt-5">
                   <Link
                     to="/planos"
-                    className={buttonStyles({ variant: 'primary', size: 'lg', fullWidth: true })}
+                    className={buttonStyles({ variant: 'primary', size: 'md', fullWidth: true })}
                   >
                     Escolher Com Professor
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -690,44 +600,44 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* Prática */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 flex flex-col justify-between">
+              {/* Prática (2º no mobile, 3º no desktop) */}
+              <div className="order-2 md:order-3 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 flex flex-col justify-between">
                 <div>
                   <h3 className="text-base font-semibold text-slate-950">Prática</h3>
-                  <p className="mt-3 font-serif text-3xl sm:text-4xl font-semibold text-slate-950 tabular-nums">
+                  <p className="mt-2 font-serif text-3xl font-semibold text-slate-950 tabular-nums">
                     R$ 24,90
                   </p>
-                  <p className="mt-1 text-sm text-slate-600">Passe de 30 dias</p>
+                  <p className="mt-0.5 text-sm text-slate-600">Passe de 30 dias</p>
 
-                  <ul className="mt-6 space-y-3 text-base text-slate-700">
-                    <li className="flex items-start gap-2.5">
+                  <ul className="mt-4 space-y-2 text-sm sm:text-base text-slate-700">
+                    <li className="flex items-start gap-2">
                       <CheckCircle2
-                        className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
                         aria-hidden="true"
                       />
                       <span>Trilhas de prática guiada</span>
                     </li>
-                    <li className="flex items-start gap-2.5">
+                    <li className="flex items-start gap-2">
                       <CheckCircle2
-                        className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
                         aria-hidden="true"
                       />
                       <span>30 correções com IA</span>
                     </li>
-                    <li className="flex items-start gap-2.5">
+                    <li className="flex items-start gap-2">
                       <CheckCircle2
-                        className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
                         aria-hidden="true"
                       />
-                      <span>Nota nas 5 competências e alerta de citação decorada</span>
+                      <span>Nota C1–C5 e alerta de citação decorada</span>
                     </li>
                   </ul>
                 </div>
 
-                <div className="mt-8">
+                <div className="mt-5">
                   <Link
                     to="/planos"
-                    className={buttonStyles({ variant: 'secondary', size: 'lg', fullWidth: true })}
+                    className={buttonStyles({ variant: 'secondary', size: 'md', fullWidth: true })}
                   >
                     Escolher Prática
                   </Link>
@@ -735,7 +645,7 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-slate-600">
+            <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-slate-600">
               <p>
                 Prefere só o olhar do professor?{' '}
                 <Link
@@ -745,61 +655,26 @@ export default function LandingPage() {
                   Correção avulsa a partir de R$ 19,90
                 </Link>
               </p>
-              <p>
-                Não gostou? Devolvemos seu dinheiro em até 7 dias, desde que os créditos não tenham
-                sido usados.
-              </p>
+              <p>Garantia de 7 dias se os créditos não forem usados.</p>
             </div>
           </div>
         </section>
 
-        {/* 7.5 Captura de leads sem login — Tema da semana */}
-        <section
-          id="tema-da-semana"
-          aria-labelledby="tema-da-semana-heading"
-          className="py-16 sm:py-20 bg-white border-t border-slate-200/80 scroll-mt-20"
-        >
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-6 space-y-3">
-                <h2
-                  id="tema-da-semana-heading"
-                  className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-slate-950"
-                >
-                  Ainda não quer criar conta? Receba o tema da semana.
-                </h2>
-                <p className="text-base text-slate-600 leading-relaxed">
-                  Toda semana, uma proposta no formato do ENEM com recortes atuais e sugestões de repertório que fogem das citações decoradas — direto no seu e-mail ou WhatsApp.
-                </p>
-              </div>
-              <div className="lg:col-span-6">
-                <LeadCaptureForm
-                  interest="tema_semana"
-                  title="Receber o tema da semana grátis"
-                  description="Deixe seu e-mail ou WhatsApp. Sem spam e com cancelamento a qualquer momento."
-                  buttonLabel="Quero receber grátis"
-                  compact
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 8. Depoimentos condicionais (apenas se houver depoimentos reais) */}
+        {/* Depoimentos reais (exibido automaticamente quando houver depoimentos cadastrados) */}
         {TESTIMONIALS.length > 0 && (
           <section
             id="depoimentos"
-            className="py-16 sm:py-22 bg-[#f7f8fa] border-t border-slate-200/80 scroll-mt-20"
+            className="py-12 sm:py-16 bg-[#f6f4ef] border-t border-stone-200/80 scroll-mt-16"
           >
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-slate-950 mb-10">
-                Quem já treinou por aqui
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+              <h2 className="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-slate-950 mb-8">
+                Quem já treinou na Disserte
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {TESTIMONIALS.map((item) => (
                   <figure
                     key={`${item.name}-${item.context}`}
-                    className="border-t border-slate-300 pt-5 flex flex-col justify-between gap-4"
+                    className="border-t border-stone-300 pt-4 flex flex-col justify-between gap-3"
                   >
                     <blockquote className="text-base text-slate-700 leading-relaxed">
                       “{item.quote}”
@@ -821,73 +696,88 @@ export default function LandingPage() {
           </section>
         )}
 
-        {/* 9. FAQ enxuto (5 perguntas) */}
+        {/* 5. FAQ enxuto + Captura leve do Tema da semana */}
         <section
           id="faq"
           aria-labelledby="landing-faq-heading"
-          className="py-16 sm:py-22 bg-[#f7f8fa] border-t border-slate-200/80 scroll-mt-20"
+          className="py-12 sm:py-18 bg-[#f6f4ef] border-t border-stone-200/80 scroll-mt-16"
         >
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2
-              id="landing-faq-heading"
-              className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-slate-950 mb-8"
-            >
-              Perguntas frequentes
-            </h2>
-
-            <div className="divide-y divide-slate-200 border-t border-b border-slate-200">
-              {faqItems.map((item) => (
-                <details key={item.q} className="group py-5">
-                  <summary className="cursor-pointer list-none font-semibold text-base text-slate-950 flex items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
-                    <span>{item.q}</span>
-                    <span
-                      className="text-[#1d4ed8] text-xl font-normal transition-transform duration-200 group-open:rotate-45 shrink-0"
-                      aria-hidden="true"
-                    >
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-3 text-base text-slate-600 leading-relaxed pr-8">{item.a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 10. CTA final */}
-        <section className="py-16 sm:py-22 bg-white border-t border-slate-200/80">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="rounded-2xl bg-[#1d4ed8] px-6 py-12 sm:px-12 sm:py-16 text-center text-white">
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight max-w-2xl mx-auto">
-                Comece hoje pela sua primeira redação grátis
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-3xl mx-auto">
+              <h2
+                id="landing-faq-heading"
+                className="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-slate-950 mb-6"
+              >
+                Perguntas frequentes
               </h2>
-              <p className="mt-4 text-base text-blue-100 max-w-xl mx-auto leading-relaxed">
-                Entre com sua conta Google em 10 segundos e receba 2 correções com IA, diagnóstico
-                nas 5 competências e plano de estudo.
-              </p>
-              <div className="mt-8">
-                <Button variant="inverted" size="lg" onClick={handleCTA}>
-                  {isLoggedIn ? 'Ir para o painel' : 'Começar grátis'}
-                </Button>
+
+              <div className="divide-y divide-stone-200 border-t border-b border-stone-200">
+                {faqItems.map((item) => (
+                  <details key={item.q} className="group py-4">
+                    <summary className="cursor-pointer list-none font-semibold text-base text-slate-950 flex items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                      <span>{item.q}</span>
+                      <span
+                        className="text-[#1d4ed8] text-xl font-normal transition-transform duration-200 group-open:rotate-45 shrink-0"
+                        aria-hidden="true"
+                      >
+                        +
+                      </span>
+                    </summary>
+                    <p className="mt-2.5 text-sm sm:text-base text-slate-600 leading-relaxed pr-6">
+                      {item.a}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </div>
+
+            {/* Captura de leads sem login — Tema da semana */}
+            <div
+              id="tema-da-semana"
+              className="mt-12 pt-10 border-t border-stone-200/90 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center scroll-mt-20"
+            >
+              <div className="lg:col-span-6 space-y-2.5">
+                <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950">
+                  Ainda não quer criar conta? Receba o tema da semana.
+                </h2>
+                <p className="text-base text-slate-600 leading-relaxed">
+                  Toda semana, uma proposta no formato do ENEM com repertórios atuais direto no seu
+                  e-mail ou WhatsApp.
+                </p>
+              </div>
+              <div className="lg:col-span-6">
+                <LeadCaptureForm
+                  interest="tema_semana"
+                  title="Receber o tema da semana grátis"
+                  description="Sem spam e com cancelamento a qualquer momento."
+                  buttonLabel="Quero receber grátis"
+                  compact
+                />
               </div>
             </div>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="py-10 border-t border-slate-200/90 bg-[#f7f8fa]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+      {/* Footer enxuto */}
+      <footer className="py-8 border-t border-stone-200/90 bg-white">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-5">
             <BrandLogo to="/" size="sm" />
 
-            <div className="flex flex-wrap items-center justify-center gap-6">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
               <a
                 href="/conheca/"
                 className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 Tour visual
               </a>
+              <Link
+                to="/planos"
+                className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+              >
+                Planos
+              </Link>
               <Link
                 to="/termos"
                 className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
@@ -909,7 +799,7 @@ export default function LandingPage() {
             </div>
 
             <p className="text-sm text-slate-600">
-              © 2026 Enem AI · {PROFESSOR_PROFILE.name}.
+              © 2026 Disserte · {PROFESSOR_PROFILE.name}.
             </p>
           </div>
         </div>

@@ -11,7 +11,7 @@ export default function Privacy() {
     >
       <section>
         <h2>1. Dados Coletados</h2>
-        <p>Coletamos os seguintes dados quando você utiliza o Enem AI:</p>
+        <p>Coletamos os seguintes dados quando você utiliza a Disserte:</p>
         <ul>
           <li>
             <strong>Dados de conta:</strong> nome, email e foto do perfil (fornecidos pelo Google no

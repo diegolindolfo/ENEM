@@ -82,27 +82,27 @@ export async function renderScoreCardPngBlob(params: ShareCardParams): Promise<B
   ctx.stroke();
 
   // Cabeçalho
-  drawRoundedRect(ctx, 110, 112, 180, 52, 26);
-  ctx.fillStyle = '#4f46e5';
+  drawRoundedRect(ctx, 110, 112, 192, 52, 26);
+  ctx.fillStyle = '#1d4ed8';
   ctx.fill();
   ctx.fillStyle = '#ffffff';
   ctx.font = '800 26px Inter, system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('ENEM AI', 200, 139);
+  ctx.fillText('DISSERTE', 206, 139);
 
   // Selo de modalidade
   const badgeText = params.isHumanGraded
     ? `Corrigida por ${params.graderName || 'Prof. Diego Lindolfo'}`
-    : 'Espelho Auditável · Matriz INEP';
+    : 'Nota nas 5 competências · Matriz INEP';
   ctx.textAlign = 'right';
-  ctx.fillStyle = params.isHumanGraded ? '#047857' : '#4338ca';
+  ctx.fillStyle = params.isHumanGraded ? '#047857' : '#1d4ed8';
   ctx.font = '700 24px Inter, system-ui, -apple-system, sans-serif';
   ctx.fillText(badgeText, width - 110, 139);
 
   // Bloco Nota Total
   drawRoundedRect(ctx, 110, 210, width - 220, 270, 32);
-  ctx.fillStyle = '#4f46e5';
+  ctx.fillStyle = '#1d4ed8';
   ctx.fill();
 
   ctx.textAlign = 'center';
@@ -172,7 +172,7 @@ export async function renderScoreCardPngBlob(params: ShareCardParams): Promise<B
   ctx.textAlign = 'left';
   ctx.fillStyle = '#475569';
   ctx.font = '600 24px Inter, system-ui, -apple-system, sans-serif';
-  ctx.fillText('Treine na matriz oficial do ENEM · Correção IA & Humana', 110, height - 108);
+  ctx.fillText('Prática guiada na matriz oficial do ENEM · IA e Professor', 110, height - 108);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#1d4ed8';
@@ -202,7 +202,7 @@ export async function shareOrDownloadScoreCard(
   params: ShareCardParams
 ): Promise<'shared' | 'downloaded'> {
   const blob = await renderScoreCardPngBlob(params);
-  const fileName = `nota-enem-${params.totalScore}.png`;
+  const fileName = `nota-disserte-${params.totalScore}.png`;
   const file = new File([blob], fileName, { type: 'image/png' });
 
   if (
@@ -213,7 +213,7 @@ export async function shareOrDownloadScoreCard(
   ) {
     try {
       await navigator.share({
-        title: `Minha nota ${params.totalScore}/1000 no ENEM AI`,
+        title: `Minha nota ${params.totalScore}/1000 na Disserte`,
         text: `Tirei ${params.totalScore}/1000 na redação "${params.themeTitle}"!`,
         files: [file],
       });

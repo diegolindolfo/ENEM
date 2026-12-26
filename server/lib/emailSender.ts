@@ -26,7 +26,7 @@ export function getEmailFrom(): string {
   return (
     process.env.EMAIL_FROM?.trim() ||
     process.env.SMTP_FROM?.trim() ||
-    'Enem AI <onboarding@resend.dev>'
+    'Disserte <onboarding@resend.dev>'
   );
 }
 

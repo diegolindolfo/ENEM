@@ -34,7 +34,7 @@ export function Mascot({
     >
       <img
         src="/assets/escritor.png"
-        alt="Mascote Escritor do Enem AI"
+        alt="Mascote Escritor da Disserte"
         className="w-full h-full object-contain"
         referrerPolicy="no-referrer"
       />

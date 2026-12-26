@@ -15,7 +15,7 @@ export function BrandLogo({
   size = 'md',
   inverted = false,
   showWordmark = true,
-  ariaLabel = 'Enem AI · Página inicial',
+  ariaLabel = 'Disserte · Página inicial',
 }: BrandLogoProps) {
   const iconBoxClasses =
     size === 'sm'
@@ -45,7 +45,7 @@ export function BrandLogo({
       </span>
       {showWordmark && (
         <span className={`${textClasses} ${inverted ? 'text-white' : 'text-slate-900'}`}>
-          Enem AI
+          Disserte
         </span>
       )}
     </span>

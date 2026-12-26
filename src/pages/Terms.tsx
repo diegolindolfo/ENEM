@@ -12,7 +12,7 @@ export default function Terms() {
       <section>
         <h2>1. Aceitação dos Termos</h2>
         <p>
-          Ao acessar e utilizar a plataforma Enem AI (&quot;Plataforma&quot;), você concorda com
+          Ao acessar e utilizar a plataforma Disserte (&quot;Plataforma&quot;), você concorda com
           estes Termos de Uso. Caso não concorde, por favor não utilize a Plataforma.
         </p>
       </section>
@@ -20,10 +20,11 @@ export default function Terms() {
       <section>
         <h2>2. Descrição do Serviço</h2>
         <p>
-          O Enem AI é uma plataforma educacional de correção de redações no formato ENEM que combina
-          auditoria neuro-simbólica por Inteligência Artificial na matriz oficial do INEP com
-          correção individual por Professor de Língua Portuguesa. O serviço inclui espelho por
-          competência (C1–C5), tutor IA, plano de reescrita e acompanhamento de evolução.
+          A Disserte é uma plataforma educacional de prática guiada e correção de redações no
+          formato ENEM que combina correção instantânea por Inteligência Artificial na matriz
+          oficial do INEP (C1–C5) com correção individual por Professor de Língua Portuguesa. O
+          serviço inclui diagnóstico por competência (C1–C5), trilhas de prática, tutor IA, plano de
+          reescrita e acompanhamento de evolução.
         </p>
       </section>
 
@@ -45,9 +46,10 @@ export default function Terms() {
             gratuitos para experimentar a correção instantânea com IA antes de qualquer compra.
           </li>
           <li>
-            <strong>Passe ENEM IA (30 dias ou Anual):</strong> libera cota de correções
-            instantâneas com IA durante o período contratado, com expiração automática ao final da
-            vigência (sem renovação automática surpresa no Checkout Pro).
+            <strong>Planos Prática e Com Professor (30 dias ou Anual):</strong> liberam acesso às
+            trilhas de prática e cota de correções instantâneas com IA durante o período contratado
+            (além dos créditos de correção humana inclusos no plano Com Professor), com expiração
+            automática ao final da vigência (sem renovação automática surpresa no Checkout Pro).
           </li>
           <li>
             <strong>Créditos de Professor Humano:</strong> créditos avulsos ou em pacote (1, 5 ou
@@ -84,7 +86,7 @@ export default function Terms() {
         <h2>7. Propriedade Intelectual e Limitação Educacional</h2>
         <p>
           As redações enviadas permanecem de propriedade do aluno. As correções e feedbacks têm
-          caráter educacional e não substituem a banca oficial do ENEM/INEP. O Enem AI não garante
+          caráter educacional e não substituem a banca oficial do ENEM/INEP. A Disserte não garante
           notas específicas no exame oficial.
         </p>
       </section>

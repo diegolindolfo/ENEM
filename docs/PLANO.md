@@ -1,4 +1,4 @@
-# Plano ENEM AI — O que já foi e o que falta
+# Plano Disserte — O que já foi e o que falta
 
 **Última atualização:** 25 de dezembro de 2026  
 **Produção:** [https://enem-delta.vercel.app](https://enem-delta.vercel.app)  
@@ -94,7 +94,8 @@
 - [x] **Posicionamento:** prática guiada com correção (não é curso de vídeo, não é só créditos de IA; "treinar" usado como verbo na copy; capacidade do Prof. Diego: 4–5 correções humanas/dia = ~20–25/sem ≈ 28–35 alunos ativos no plano Com Professor/mês).
 - [x] **Trilhas (MVP sem vídeo):** diagnóstico automático após a 1ª redação + trilhas práticas de **C5 (Intervenção)** e **C2 (Repertório)** com exercício imediato sem gastar crédito (`/student/trilhas`).
 - [x] **Catálogo:** simplificado na vitrine para 3 planos (**Grátis**, **Com Professor** R$ 54,90, **Prática** R$ 24,90) + correção avulsa com o professor (destaque `human_1` R$ 19,90); `pass_ai_annual` oculto por padrão (acessível via `?anual=1` / `?sku=pass_ai_annual`).
-- [ ] **Marca + domínio definitivos** (pré-requisito para tráfego pago; "Enem AI" tem risco de marca INEP).
+- [x] **Marca oficial definida: `Disserte`** (aplicada em toda a interface, SEO/OG, PWA/favicon, share card, e-mails e termos; pendente apenas registro do domínio `disserte.com.br` + consulta INPI).
+- [x] **Homepage enxuta e mobile-first (`LandingPage.tsx`, `PublicLeadMagnet.tsx`):** reduzida de 10 seções (~9.000 px) para 5 blocos objetivos (~5.400 px no mobile), testador recolhido em 1 toque no celular, planos ordenados com *Com Professor* primeiro no mobile, e integração sutil dos visuais editoriais da identidade **Disserte** (`public/assets/home/hero-desk-*.webp` e `professor-studio-960.webp`).
 
 **Execução (aprovado)**
 - [x] **Analytics + funil:** `src/lib/analytics.ts` (`VITE_GA4_ID` opcional), eventos `lead_magnet_used`, `lead_magnet_cta`, `lead_captured`, `signup`, `login`, `first_essay`, `essay_submitted`, `trail_step_completed`, `checkout_open`, `purchase`, `referral_shared`, `share_card` + gravação first/last-touch de `utm_*` via `POST /api/me/acquisition`.

@@ -517,7 +517,7 @@ describe('Billing, Entitlements, Mercado Pago Webhook & Resend Email', () => {
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const sent = await sendTransactionalEmail({
-      from: 'Enem AI <onboarding@resend.dev>',
+      from: 'Disserte <onboarding@resend.dev>',
       bcc: ['a@example.com', 'b@example.com'],
       subject: 'Novo tema',
       html: '<p>Olá</p>',
@@ -541,7 +541,7 @@ describe('Billing, Entitlements, Mercado Pago Webhook & Resend Email', () => {
 
     await expect(
       sendTransactionalEmail({
-        from: 'Enem AI <onboarding@resend.dev>',
+        from: 'Disserte <onboarding@resend.dev>',
         to: 'aluno@example.com',
         subject: 'Teste',
         html: '<p>Oi</p>',

@@ -96,7 +96,7 @@ export default function Login() {
           <BrandLogo to="/" size="lg" showWordmark={false} />
         </div>
         <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-slate-950 tracking-tight">
-          Entrar no Enem AI
+          Entrar na Disserte
         </h1>
         <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-sm mx-auto">
           Comece grátis: 2 correções com IA + diagnóstico por competência e plano de estudo.

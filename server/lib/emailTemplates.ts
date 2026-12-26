@@ -63,7 +63,7 @@ export function buildNewThemeEmail(params: {
         <div style="background: #ffffff; border-left: 4px solid #1d4ed8; padding: 16px; border-radius: 8px; margin: 16px 0;">
           <strong style="font-size: 17px; color: #0f172a;">"${safeTheme}"</strong>
         </div>
-        <p style="line-height: 1.6;">Acesse o Enem AI para ler a proposta completa, consultar os textos motivadores e enviar sua redação.</p>
+        <p style="line-height: 1.6;">Acesse a Disserte para ler a proposta completa, consultar os textos motivadores e enviar sua redação.</p>
         <a href="${writeUrl}" style="display: inline-block; background-color: #1d4ed8; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 10px; font-weight: 700; margin-top: 8px;">Escrever Redação</a>
       </div>
     `,
@@ -99,7 +99,7 @@ export function buildPaymentConfirmedEmail(params: {
   }
 
   return {
-    subject: `Pagamento confirmado: ${params.productName} — Enem AI`,
+    subject: `Pagamento confirmado: ${params.productName} — Disserte`,
     html: `
       <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px;">
         <h2 style="color: #1d4ed8; margin-top: 0;">Pagamento confirmado, ${safeName}!</h2>
@@ -169,7 +169,7 @@ export function buildSupportRequestEmail(params: {
   const adminUrl = `${safeBaseUrl}/admin/users`;
 
   return {
-    subject: `[Suporte Enem AI] (${params.category}) — ${params.studentName || params.studentEmail}`,
+    subject: `[Suporte Disserte] (${params.category}) — ${params.studentName || params.studentEmail}`,
     html: `
       <div style="font-family: Inter, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px;">
         <h2 style="color: #1d4ed8; margin-top: 0;">Nova Solicitação de Suporte / LGPD</h2>

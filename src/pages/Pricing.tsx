@@ -25,15 +25,19 @@ import {
 import { track } from '../lib/analytics';
 import { PROFESSOR_PROFILE } from '../lib/brand/professor';
 import {
+  ApiQuotaError,
   createCheckout,
+  fetchBillingAvailability,
   fetchBillingMe,
   reconcilePayment,
   resolveClientBilling,
   validateCoupon,
+  type ProfessorSlotsAvailability,
   type ValidateCouponResponse,
 } from '../services/billing';
 import type { UserBilling } from '../types';
 import { useToast } from '../components/Toast';
+import { LeadCaptureForm } from '../components/LeadCaptureForm';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -88,6 +92,7 @@ export default function Pricing() {
     resolveClientBilling(userProfile?.billing)
   );
   const [paymentConfigured, setPaymentConfigured] = useState(true);
+  const [professorSlots, setProfessorSlots] = useState<ProfessorSlotsAvailability | null>(null);
   const [loadingSku, setLoadingSku] = useState<BillingSku | null>(null);
   const [couponInput, setCouponInput] = useState(() =>
     (searchParams.get('cupom') || '').trim().toUpperCase()
@@ -120,6 +125,21 @@ export default function Pricing() {
   useEffect(() => {
     setBilling(resolveClientBilling(userProfile?.billing));
   }, [userProfile?.billing]);
+
+  useEffect(() => {
+    let active = true;
+    fetchBillingAvailability()
+      .then((res) => {
+        if (!active || !res?.professorSlots) return;
+        setProfessorSlots(res.professorSlots);
+      })
+      .catch(() => {
+        // Fallback silencioso caso a API não responda
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!currentUser) return;
@@ -282,6 +302,20 @@ export default function Pricing() {
       const { checkoutUrl } = await createCheckout(sku, couponToSend);
       window.location.href = checkoutUrl;
     } catch (error) {
+      if (error instanceof ApiQuotaError && error.code === 'PROFESSOR_SLOTS_FULL') {
+        setProfessorSlots((prev) =>
+          prev
+            ? { ...prev, available: 0, used: prev.limit, isFull: true }
+            : { limit: 30, used: 30, available: 0, isFull: true }
+        );
+        fetchBillingAvailability()
+          .then((res) => {
+            if (res?.professorSlots) setProfessorSlots(res.professorSlots);
+          })
+          .catch(() => {
+            // Ignora falha no refresh
+          });
+      }
       showToast(
         error instanceof Error ? error.message : 'Não foi possível abrir o checkout.',
         'error'
@@ -313,7 +347,7 @@ export default function Pricing() {
   const faqs = [
     {
       q: 'Como funciona o plano Com Professor (30 dias)?',
-      a: 'É um passe único de 30 dias sem renovação automática: você recebe trilhas de prática, 30 correções com IA para treinar seus rascunhos e 3 correções feitas pelo Prof. Diego Lindolfo com áudio explicativo de até 90 segundos. Os 3 créditos com o professor valem por 12 meses.',
+      a: 'É um plano único de 30 dias sem renovação automática: você recebe trilhas de prática, 30 correções com IA para treinar seus rascunhos e 3 correções feitas pelo Prof. Diego Lindolfo com áudio explicativo de até 90 segundos. Os 3 créditos com o professor valem por 12 meses.',
     },
     {
       q: 'Como funciona o áudio explicativo do professor?',
@@ -325,7 +359,7 @@ export default function Pricing() {
     },
     {
       q: 'Os planos renovam automaticamente no meu cartão?',
-      a: 'Não! Todos os planos funcionam como passe único pré-pago, sem cobrança recorrente surpresa. Quando quiser continuar, basta escolher novamente.',
+      a: 'Não! Todos os planos funcionam com acesso pré-pago, sem cobrança recorrente surpresa. Quando quiser continuar, basta escolher novamente.',
     },
     {
       q: 'Como funciona a garantia de reembolso?',
@@ -390,7 +424,13 @@ export default function Pricing() {
           {currentUser && (
             <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-white border border-slate-200 px-5 py-3 shadow-xs text-sm">
               <span className="font-semibold text-slate-700">
-                Seu plano: <strong className="text-slate-950">{getPlanLabel(billing.plan)}</strong>
+                Seu plano:{' '}
+                <strong className="text-slate-950">
+                  {(billing.plan as string) === 'combo_30d' ||
+                  (billing.plan === 'ai_30d' && billing.humanCreditsRemaining > 0)
+                    ? 'Com Professor (30 dias)'
+                    : getPlanLabel(billing.plan)}
+                </strong>
               </span>
               <span className="text-slate-300" aria-hidden="true">
                 |
@@ -568,22 +608,45 @@ export default function Pricing() {
                 </ul>
               </div>
 
-              <div className="mt-8">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  loading={loadingSku === 'combo_hybrid_30d'}
-                  disabled={Boolean(loadingSku && loadingSku !== 'combo_hybrid_30d')}
-                  onClick={() => handleBuy('combo_hybrid_30d')}
-                  iconRight={<ArrowRight className="w-4 h-4" />}
-                >
-                  {loadingSku === 'combo_hybrid_30d'
-                    ? 'Abrindo Mercado Pago...'
-                    : currentUser
-                    ? 'Escolher Com Professor'
-                    : 'Entrar e ativar'}
-                </Button>
+              <div className="mt-8 space-y-3">
+                {professorSlots && !professorSlots.isFull && professorSlots.available <= 8 && (
+                  <p className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-3 py-1.5 text-center tabular-nums">
+                    Restam {professorSlots.available} de {professorSlots.limit} vagas este mês
+                  </p>
+                )}
+
+                {professorSlots?.isFull ? (
+                  <div className="space-y-3">
+                    <div className="rounded-xl bg-amber-50 border border-amber-200/90 px-3.5 py-2.5 text-center">
+                      <p className="text-sm font-semibold text-amber-900 tabular-nums">
+                        Vagas do mês preenchidas ({professorSlots.used}/{professorSlots.limit})
+                      </p>
+                    </div>
+                    <LeadCaptureForm
+                      interest="com_professor_waitlist"
+                      title="Entrar na lista de espera"
+                      description="Avisamos por e-mail ou WhatsApp assim que abrir vaga no Com Professor."
+                      buttonLabel="Entrar na lista de espera"
+                      compact
+                    />
+                  </div>
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    fullWidth
+                    loading={loadingSku === 'combo_hybrid_30d'}
+                    disabled={Boolean(loadingSku && loadingSku !== 'combo_hybrid_30d')}
+                    onClick={() => handleBuy('combo_hybrid_30d')}
+                    iconRight={<ArrowRight className="w-4 h-4" />}
+                  >
+                    {loadingSku === 'combo_hybrid_30d'
+                      ? 'Abrindo Mercado Pago...'
+                      : currentUser
+                      ? 'Escolher Com Professor'
+                      : 'Entrar e ativar'}
+                  </Button>
+                )}
               </div>
             </Card>
 
@@ -597,7 +660,7 @@ export default function Pricing() {
                         -{appliedCoupon.percentOff}% ({appliedCoupon.code})
                       </Badge>
                     ) : (
-                      <Badge tone="slate">Passe de 30 dias</Badge>
+                      <Badge tone="slate">Plano de 30 dias</Badge>
                     )}
                   </div>
                   <h3 className="font-serif text-2xl font-semibold text-slate-950">
@@ -735,7 +798,7 @@ export default function Pricing() {
                     {loadingSku === 'pass_ai_annual'
                       ? 'Abrindo Mercado Pago...'
                       : currentUser
-                      ? 'Ativar passe anual'
+                      ? 'Ativar plano anual'
                       : 'Entrar e ativar'}
                   </Button>
                 </div>

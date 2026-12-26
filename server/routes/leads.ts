@@ -8,6 +8,7 @@ export const ALLOWED_LEAD_INTERESTS = [
   'tema_semana',
   'repertorios_pdf',
   'diagnostico',
+  'com_professor_waitlist',
 ] as const;
 
 export type LeadInterest = (typeof ALLOWED_LEAD_INTERESTS)[number];

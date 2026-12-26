@@ -9,6 +9,7 @@ import {
   SAMPLE_CORRECTION_AUDIO_URL,
   TESTIMONIALS,
 } from '../lib/brand/professor';
+import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_URL } from '../lib/support';
 import type { Annotation } from '../types';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { Button } from '../components/ui/Button';
@@ -93,6 +94,40 @@ export default function LandingPage() {
 
   const isLoggedIn = Boolean(currentUser && userProfile);
 
+  const renderSupportLink = (label: string, className: string) => {
+    if (isLoggedIn) {
+      return (
+        <Link to="/profile#suporte" className={className}>
+          {label}
+        </Link>
+      );
+    }
+    if (SUPPORT_WHATSAPP_URL) {
+      return (
+        <a
+          href={SUPPORT_WHATSAPP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={className}
+        >
+          {label}
+        </a>
+      );
+    }
+    if (SUPPORT_EMAIL) {
+      return (
+        <a href={`mailto:${SUPPORT_EMAIL}`} className={className}>
+          {label}
+        </a>
+      );
+    }
+    return (
+      <Link to="/login" className={className}>
+        {label}
+      </Link>
+    );
+  };
+
   const handleCTA = () => {
     if (currentUser && userProfile) {
       if (userProfile.role === 'student') navigate('/student');
@@ -152,12 +187,10 @@ export default function LandingPage() {
         <>
           Se não gostar, devolvemos seu dinheiro em até 7 dias, desde que os créditos não tenham
           sido usados. Basta{' '}
-          <Link
-            to={isLoggedIn ? '/profile#suporte' : '/login'}
-            className="font-semibold text-[#1d4ed8] underline underline-offset-4 hover:text-[#1e40af] transition-colors"
-          >
-            falar com o suporte
-          </Link>
+          {renderSupportLink(
+            'falar com o suporte',
+            'font-semibold text-[#1d4ed8] underline underline-offset-4 hover:text-[#1e40af] transition-colors'
+          )}
           .
         </>
       ),
@@ -790,12 +823,10 @@ export default function LandingPage() {
               >
                 Privacidade
               </Link>
-              <Link
-                to={isLoggedIn ? '/profile#suporte' : '/login'}
-                className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
-              >
-                Suporte
-              </Link>
+              {renderSupportLink(
+                'Suporte',
+                'text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]'
+              )}
             </div>
 
             <p className="text-sm text-slate-600">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useId } from 'react';
+import React, { useState, useEffect, useRef, useId, useMemo } from 'react';
 import { useNavigate, useLocation, Link, useSearchParams } from 'react-router-dom';
 import {
   collection,
@@ -41,6 +41,7 @@ import {
   Check,
   PanelRightOpen,
   Compass,
+  PenLine,
 } from 'lucide-react';
 import { track, trackOnce } from '../../lib/analytics';
 import { getTrailById } from '../../lib/trails/data';
@@ -74,9 +75,11 @@ export default function NewEssay() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const themeSelectId = useId();
+  const customThemeInputId = useId();
 
   const state = (location.state || {}) as { themeId?: string; rewriteOf?: string };
   const themeQueryParam = (searchParams.get('theme') || '').trim();
+  const customQueryParam = searchParams.get('custom') === '1';
   const trailQueryParam = (searchParams.get('trail') || '').trim();
   const focusQueryParam = (searchParams.get('focus') || '').trim();
   const isProfessorCheckpoint = searchParams.get('checkpoint') === 'professor';
@@ -88,6 +91,11 @@ export default function NewEssay() {
   const [themes, setThemes] = useState<Theme[]>([]);
   const [themesLoading, setThemesLoading] = useState(true);
   const [selectedTheme, setSelectedTheme] = useState(initialThemeId);
+  const [themeMode, setThemeMode] = useState<'platform' | 'custom'>(
+    customQueryParam && !initialThemeId ? 'custom' : 'platform'
+  );
+  const [customTitle, setCustomTitle] = useState('');
+  const [customTitleTouched, setCustomTitleTouched] = useState(false);
   const [themeSearch, setThemeSearch] = useState('');
   const [themeAxisFilter, setThemeAxisFilter] = useState('Todos');
   const [text, setText] = useState('');
@@ -192,9 +200,39 @@ export default function NewEssay() {
     fetchThemes();
   }, [showToast]);
 
+  const trimmedCustomTitle = customTitle.trim();
+  const customTitleValid = trimmedCustomTitle.length >= 10 && trimmedCustomTitle.length <= 200;
+  const customTheme = useMemo<Theme | null>(() => {
+    if (!customTitleValid) return null;
+    return {
+      id: 'custom',
+      title: trimmedCustomTitle,
+      prompt: trimmedCustomTitle,
+      motivatingTexts: '',
+      axis: 'Tema livre',
+      active: true,
+      createdAt: '',
+    };
+  }, [customTitleValid, trimmedCustomTitle]);
+
+  const activeTheme = useMemo(
+    () =>
+      selectedTheme === 'custom'
+        ? customTheme
+        : themes.find((t) => t.id === selectedTheme),
+    [selectedTheme, customTheme, themes]
+  );
+
+  // Abrir no modo tema livre quando ?custom=1 estiver presente
+  useEffect(() => {
+    if (customQueryParam && !initialThemeId && !themeQueryParam && step === 'select') {
+      setThemeMode('custom');
+    }
+  }, [customQueryParam, initialThemeId, themeQueryParam, step]);
+
   // Pré-selecionar tema via query param opcional (?theme=...)
   useEffect(() => {
-    if (!themeQueryParam || initialThemeId || themesLoading || themes.length === 0 || selectedTheme) {
+    if (customQueryParam || !themeQueryParam || initialThemeId || themesLoading || themes.length === 0 || selectedTheme) {
       return;
     }
     const exactMatch = themes.find((t) => t.id === themeQueryParam);
@@ -213,7 +251,7 @@ export default function NewEssay() {
     if (fuzzyMatch) {
       setSelectedTheme(fuzzyMatch.id);
     }
-  }, [themeQueryParam, initialThemeId, themesLoading, themes, selectedTheme]);
+  }, [customQueryParam, themeQueryParam, initialThemeId, themesLoading, themes, selectedTheme]);
 
   // Restaurar rascunho local quando tema for selecionado
   useEffect(() => {
@@ -473,8 +511,7 @@ export default function NewEssay() {
     }
     setIsAnalyzing(true);
     try {
-      const activeThemeData = themes.find((t) => t.id === selectedTheme);
-      const analysis = await analyzeEssayDraft(text, activeThemeData?.prompt || '');
+      const analysis = await analyzeEssayDraft(text, activeTheme?.prompt || '');
       if (analysis) {
         setAiAnalysis(analysis);
         showToast('Análise de estrutura concluída!', 'success');
@@ -514,10 +551,9 @@ export default function NewEssay() {
         return;
       }
 
-      const activeThemeData = themes.find((t) => t.id === selectedTheme);
       const res = await runDecisionChecklist(
         trimmed,
-        activeThemeData?.prompt || '',
+        activeTheme?.prompt || '',
         controller.signal
       );
       if (controller.signal.aborted) return;
@@ -627,7 +663,7 @@ export default function NewEssay() {
 
   const handleSubmitEssay = async (mode: 'human' | 'ai_instant') => {
     if (!selectedTheme || !text.trim() || !userProfile) return;
-    const theme = themes.find((t) => t.id === selectedTheme);
+    const theme = activeTheme;
     if (!theme) {
       showToast('Tema selecionado não encontrado. Recarregue a página.', 'error');
       return;
@@ -699,7 +735,6 @@ export default function NewEssay() {
     }
   };
 
-  const activeTheme = themes.find((t) => t.id === selectedTheme);
   const inappropriateLanguage =
     aiAnalysis?.isAppropriate === false || decisionChecklist?.isAppropriate === false;
 
@@ -863,7 +898,9 @@ export default function NewEssay() {
           <div className="max-w-7xl mx-auto space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[13px] font-semibold text-[#1d4ed8]">
-                Proposta e textos motivadores · {activeTheme.title}
+                {activeTheme.id === 'custom'
+                  ? `Tema livre · ${activeTheme.title}`
+                  : `Proposta e textos motivadores · ${activeTheme.title}`}
               </p>
               <button
                 type="button"
@@ -924,130 +961,247 @@ export default function NewEssay() {
                     Qual tema você quer treinar hoje?
                   </h2>
                   <p className="text-[14px] text-slate-600">
-                    Escolha uma proposta com textos motivadores — o editor abre direto para você
-                    começar.
+                    Escolha uma proposta com textos motivadores ou escreva sobre um tema livre.
                   </p>
                 </div>
 
-                {themesLoading ? (
-                  <LoadingState label="Carregando temas disponíveis..." className="py-8" />
-                ) : (
-                  <>
-                    <SearchInput
-                      value={themeSearch}
-                      onChange={setThemeSearch}
-                      placeholder="Buscar por tema, palavra-chave ou ano (ex: 2024, saúde)..."
-                      ariaLabel="Buscar tema de redação"
-                    />
+                {/* Toggle Temas da plataforma | Tema livre */}
+                <div
+                  role="tablist"
+                  aria-label="Origem do tema"
+                  className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={themeMode === 'platform'}
+                    onClick={() => {
+                      setThemeMode('platform');
+                      if (selectedTheme === 'custom') setSelectedTheme('');
+                    }}
+                    className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-[13px] sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                      themeMode === 'platform'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Temas da plataforma</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={themeMode === 'custom'}
+                    onClick={() => setThemeMode('custom')}
+                    className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-[13px] sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                      themeMode === 'custom'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <PenLine className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Tema livre</span>
+                  </button>
+                </div>
 
-                    <div
-                      role="tablist"
-                      aria-label="Filtrar temas por eixo"
-                      className="flex items-center gap-5 overflow-x-auto border-b border-slate-200/80 no-scrollbar"
-                    >
-                      {availableAxes.map((ax) => {
-                        const active = themeAxisFilter === ax;
-                        return (
-                          <button
-                            key={ax}
-                            type="button"
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => setThemeAxisFilter(ax)}
-                            className={`py-2.5 text-[13px] whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
-                              active
-                                ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
-                                : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
-                            }`}
-                          >
-                            {ax}
-                          </button>
-                        );
-                      })}
+                {themeMode === 'custom' ? (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <label
+                        htmlFor={customThemeInputId}
+                        className="block text-sm font-semibold text-slate-900"
+                      >
+                        Escrever sobre tema livre
+                      </label>
+                      <input
+                        id={customThemeInputId}
+                        type="text"
+                        maxLength={200}
+                        value={customTitle}
+                        onChange={(e) => setCustomTitle(e.target.value)}
+                        onBlur={() => setCustomTitleTouched(true)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && customTitleValid) {
+                            e.preventDefault();
+                            setSelectedTheme('custom');
+                            setStep('write');
+                            setIsTimerRunning(true);
+                            setShowMotivatorsDrawer(true);
+                          }
+                        }}
+                        placeholder="Ex.: Desafios para reduzir o sedentarismo entre jovens no Brasil"
+                        aria-invalid={customTitleTouched && !customTitleValid}
+                        aria-describedby={`${customThemeInputId}-help`}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-[#1d4ed8] focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/20"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <p
+                          id={`${customThemeInputId}-help`}
+                          className={
+                            (customTitleTouched || trimmedCustomTitle.length > 0) && !customTitleValid
+                              ? 'text-rose-600 font-medium'
+                              : 'text-slate-600'
+                          }
+                        >
+                          {(customTitleTouched || trimmedCustomTitle.length > 0) &&
+                          trimmedCustomTitle.length < 10
+                            ? 'Digite pelo menos 10 caracteres para definir o título ou recorte do tema.'
+                            : 'Informe o título ou recorte completo do tema (10 a 200 caracteres).'}
+                        </p>
+                        <span className="text-slate-500 tabular-nums">
+                          {trimmedCustomTitle.length}/200
+                        </span>
+                      </div>
                     </div>
 
-                    {filteredThemes.length === 0 ? (
-                      <EmptyState
-                        icon={<BookOpen className="w-5 h-5" />}
-                        title="Nenhum tema encontrado"
-                        description="Limpe o filtro de eixo ou altere o termo buscado."
-                      />
+                    <div className="rounded-xl bg-[#f1f4f9] border border-slate-200/80 px-4 py-3 text-[13px] text-slate-700 leading-relaxed">
+                      Dica: no tema livre não há textos motivadores, então capriche no recorte do
+                      problema. A correção com IA e com o professor funciona normalmente usando o
+                      tema que você digitou.
+                    </div>
+
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      disabled={!customTitleValid}
+                      onClick={() => {
+                        setCustomTitleTouched(true);
+                        if (!customTitleValid) return;
+                        setSelectedTheme('custom');
+                        setStep('write');
+                        setIsTimerRunning(true);
+                        setShowMotivatorsDrawer(true);
+                      }}
+                    >
+                      Continuar para o editor
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    {themesLoading ? (
+                      <LoadingState label="Carregando temas disponíveis..." className="py-8" />
                     ) : (
-                      <div className="rounded-xl border border-slate-200/90 divide-y divide-slate-200/80 bg-white max-h-[26rem] overflow-y-auto">
-                        {filteredThemes.map((theme) => {
-                          const isSelected = selectedTheme === theme.id;
-                          const diffMeta = DIFFICULTY_META[theme.difficulty || 'Média'] || {
-                            label: theme.difficulty || 'Média',
-                            tone: 'slate' as const,
-                          };
-                          return (
-                            <button
-                              key={theme.id}
-                              type="button"
-                              aria-pressed={isSelected}
-                              onClick={() => setSelectedTheme(theme.id)}
-                              className={`w-full text-left px-4 py-3.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8] ${
-                                isSelected
-                                  ? 'bg-[#eff6ff]/70'
-                                  : 'bg-white hover:bg-slate-50/90'
-                              }`}
-                            >
-                              <div className="flex items-start justify-between gap-4">
-                                <div className="min-w-0 flex-1 space-y-1">
-                                  <p className="text-[13px] text-slate-600">
-                                    {theme.axis || 'Tema atual'}
-                                    {theme.source === 'oficial' && theme.year
-                                      ? ` · ENEM ${theme.year}`
-                                      : theme.source === 'inedito'
-                                      ? ` · Inédito ${theme.year || 2026}`
-                                      : ''}
-                                    {' · '}Dificuldade {diffMeta.label.toLowerCase()}
-                                  </p>
-                                  <p className="text-[15px] font-semibold text-slate-900 leading-snug">
-                                    {theme.title}
-                                  </p>
-                                </div>
-                                <span
-                                  aria-hidden="true"
-                                  className={`mt-1 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                      <>
+                        <SearchInput
+                          value={themeSearch}
+                          onChange={setThemeSearch}
+                          placeholder="Buscar por tema, palavra-chave ou ano (ex: 2024, saúde)..."
+                          ariaLabel="Buscar tema de redação"
+                        />
+
+                        <div
+                          role="tablist"
+                          aria-label="Filtrar temas por eixo"
+                          className="flex items-center gap-5 overflow-x-auto border-b border-slate-200/80 no-scrollbar"
+                        >
+                          {availableAxes.map((ax) => {
+                            const active = themeAxisFilter === ax;
+                            return (
+                              <button
+                                key={ax}
+                                type="button"
+                                role="tab"
+                                aria-selected={active}
+                                onClick={() => setThemeAxisFilter(ax)}
+                                className={`py-2.5 text-[13px] whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                                  active
+                                    ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                                    : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
+                                }`}
+                              >
+                                {ax}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {filteredThemes.length === 0 ? (
+                          <EmptyState
+                            icon={<BookOpen className="w-5 h-5" />}
+                            title="Nenhum tema encontrado"
+                            description="Limpe o filtro de eixo ou altere o termo buscado."
+                          />
+                        ) : (
+                          <div className="rounded-xl border border-slate-200/90 divide-y divide-slate-200/80 bg-white max-h-[26rem] overflow-y-auto">
+                            {filteredThemes.map((theme) => {
+                              const isSelected = selectedTheme === theme.id;
+                              const diffMeta = DIFFICULTY_META[theme.difficulty || 'Média'] || {
+                                label: theme.difficulty || 'Média',
+                                tone: 'slate' as const,
+                              };
+                              return (
+                                <button
+                                  key={theme.id}
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  onClick={() => setSelectedTheme(theme.id)}
+                                  className={`w-full text-left px-4 py-3.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8] ${
                                     isSelected
-                                      ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
-                                      : 'border-slate-300 bg-white'
+                                      ? 'bg-[#eff6ff]/70'
+                                      : 'bg-white hover:bg-slate-50/90'
                                   }`}
                                 >
-                                  {isSelected && <Check className="w-3 h-3" />}
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
+                                  <div className="flex items-start justify-between gap-4">
+                                    <div className="min-w-0 flex-1 space-y-1">
+                                      <p className="text-[13px] text-slate-600">
+                                        {theme.axis || 'Tema atual'}
+                                        {theme.source === 'oficial' && theme.year
+                                          ? ` · ENEM ${theme.year}`
+                                          : theme.source === 'inedito'
+                                          ? ` · Inédito ${theme.year || 2026}`
+                                          : ''}
+                                        {' · '}Dificuldade {diffMeta.label.toLowerCase()}
+                                      </p>
+                                      <p className="text-[15px] font-semibold text-slate-900 leading-snug">
+                                        {theme.title}
+                                      </p>
+                                    </div>
+                                    <span
+                                      aria-hidden="true"
+                                      className={`mt-1 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                                        isSelected
+                                          ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
+                                          : 'border-slate-300 bg-white'
+                                      }`}
+                                    >
+                                      {isSelected && <Check className="w-3 h-3" />}
+                                    </span>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </>
                     )}
+
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      disabled={!selectedTheme || themesLoading}
+                      onClick={() => {
+                        setStep('write');
+                        setIsTimerRunning(true);
+                        setShowMotivatorsDrawer(true);
+                      }}
+                    >
+                      Abrir editor e começar a escrever
+                    </Button>
                   </>
                 )}
-
-                <Button
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  disabled={!selectedTheme || themesLoading}
-                  onClick={() => {
-                    setStep('write');
-                    setIsTimerRunning(true);
-                    setShowMotivatorsDrawer(true);
-                  }}
-                >
-                  Abrir editor e começar a escrever
-                </Button>
               </Card>
             </div>
           );
         })()}
 
         {/* STEP 2: WRITING */}
-        {step === 'write' && themesLoading && <LoadingState label="Carregando tema selecionado..." />}
+        {step === 'write' && themesLoading && selectedTheme !== 'custom' && (
+          <LoadingState label="Carregando tema selecionado..." />
+        )}
 
-        {step === 'write' && !themesLoading && !activeTheme && (
+        {step === 'write' && (selectedTheme === 'custom' || !themesLoading) && !activeTheme && (
           <div className="max-w-md mx-auto w-full py-8">
             <EmptyState
               icon={<BookOpen className="w-6 h-6" />}
@@ -1068,7 +1222,7 @@ export default function NewEssay() {
           </div>
         )}
 
-        {step === 'write' && !themesLoading && activeTheme && (
+        {step === 'write' && (selectedTheme === 'custom' || !themesLoading) && activeTheme && (
           <div className="flex-1 space-y-4">
             {rewriteOf && (
               <Alert variant="info" title="Modo reescrita de redação">

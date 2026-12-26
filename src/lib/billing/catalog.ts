@@ -4,13 +4,15 @@ export const FREE_DAILY_ANALYZE_LIMIT = 5;
 export const FREE_DAILY_DECISION_LIMIT = 25;
 export const FREE_DAILY_TRANSCRIBE_LIMIT = 4;
 export const FREE_DAILY_TUTOR_LIMIT = 15;
+export const FREE_DAILY_REWRITE_PLAN_LIMIT = 3;
 export const PASS_DAILY_ANALYZE_LIMIT = 40;
 export const PASS_DAILY_DECISION_LIMIT = 150;
 export const PASS_DAILY_TRANSCRIBE_LIMIT = 20;
 export const PASS_DAILY_TUTOR_LIMIT = 60;
+export const PASS_DAILY_REWRITE_PLAN_LIMIT = 25;
 export const MAX_TUTOR_HISTORY_TURNS = 12;
 
-export type PlanTier = 'free' | 'ai_30d' | 'ai_annual';
+export type PlanTier = 'free' | 'ai_30d' | 'combo_30d' | 'ai_annual';
 
 export type BillingSku =
   | 'combo_hybrid_30d'
@@ -190,6 +192,8 @@ export function getPlanLabel(plan: PlanTier): string {
   switch (plan) {
     case 'ai_annual':
       return 'Prática Anual (12 meses)';
+    case 'combo_30d':
+      return 'Com Professor (30 dias)';
     case 'ai_30d':
       return 'Prática (30 dias)';
     case 'free':

@@ -1,11 +1,46 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { type User, onAuthStateChanged } from 'firebase/auth';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { auth, db } from './firebase';
+import { useLocation } from 'react-router-dom';
+import type { User } from 'firebase/auth';
 import type { UserProfile, UserRole } from './types';
 import { DEV_PREVIEW_PROFILE, isDevStudentPreview } from './lib/devPreview';
 import { getAcquisition } from './lib/analytics';
 import { syncAcquisition } from './services/leads';
+
+const HAS_AUTH_STORAGE_KEY = 'disserte_has_auth';
+const LIGHT_PUBLIC_PATHS = new Set(['/', '/termos', '/privacidade']);
+
+function normalizePathname(pathname: string): string {
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    return pathname.slice(0, -1);
+  }
+  return pathname;
+}
+
+function isLightPublicPath(pathname: string): boolean {
+  return LIGHT_PUBLIC_PATHS.has(normalizePathname(pathname));
+}
+
+function readAuthHint(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(HAS_AUTH_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeAuthHint(hasAuth: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (hasAuth) {
+      window.localStorage.setItem(HAS_AUTH_STORAGE_KEY, '1');
+    } else {
+      window.localStorage.removeItem(HAS_AUTH_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access restrictions
+  }
+}
 
 const inFlightAcquisitionSync = new Set<string>();
 
@@ -74,13 +109,21 @@ function getBootstrapAdmins(): string[] {
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const location = useLocation();
+  const isDevPreview = import.meta.env.DEV && isDevStudentPreview();
+  const needsAuthNow = !isDevPreview && (!isLightPublicPath(location.pathname) || readAuthHint());
+
+  const [authStarted, setAuthStarted] = useState<boolean>(needsAuthNow);
+  const [authReady, setAuthReady] = useState<boolean>(isDevPreview);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(needsAuthNow);
   const [authError, setAuthError] = useState<string | null>(null);
 
+  const shouldRunAuth = !isDevPreview && (authStarted || needsAuthNow);
+
   useEffect(() => {
-    if (import.meta.env.DEV && isDevStudentPreview()) {
+    if (isDevPreview) {
       setCurrentUser({
         uid: DEV_PREVIEW_PROFILE.uid,
         displayName: DEV_PREVIEW_PROFILE.name,
@@ -89,95 +132,125 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } as User);
       setUserProfile(DEV_PREVIEW_PROFILE);
       setAuthError(null);
+      setAuthReady(true);
       setLoading(false);
       return;
     }
 
+    if (!shouldRunAuth) {
+      return;
+    }
+
+    setAuthStarted((prev) => (prev ? prev : true));
+
     let active = true;
+    let unsubscribeAuth: (() => void) | undefined;
     let profileUnsubscribe: (() => void) | undefined;
 
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      if (!active) return;
-      if (profileUnsubscribe) {
-        profileUnsubscribe();
-        profileUnsubscribe = undefined;
-      }
+    Promise.all([import('./firebase'), import('firebase/auth'), import('firebase/firestore')])
+      .then(([{ auth, db }, { onAuthStateChanged }, { doc, onSnapshot, setDoc }]) => {
+        if (!active) return;
 
-      setCurrentUser(user);
-      setAuthError(null);
-
-      if (!user) {
-        setUserProfile(null);
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-      const userDocRef = doc(db, 'users', user.uid);
-      const email = user.email || '';
-      const isBootstrapAdmin =
-        user.emailVerified && getBootstrapAdmins().includes(email.toLowerCase());
-
-      profileUnsubscribe = onSnapshot(
-        userDocRef,
-        async (userDoc) => {
+        unsubscribeAuth = onAuthStateChanged(auth, (user) => {
           if (!active) return;
+          if (profileUnsubscribe) {
+            profileUnsubscribe();
+            profileUnsubscribe = undefined;
+          }
 
-          if (userDoc.exists()) {
-            const data = userDoc.data() as UserProfile;
-            setUserProfile({
-              ...data,
-              avatarUrl: data.avatarUrl || data.photoURL || user.photoURL || '',
-            });
+          setCurrentUser(user);
+          setAuthError(null);
+
+          if (!user) {
+            writeAuthHint(false);
+            setUserProfile(null);
+            setAuthReady(true);
             setLoading(false);
-            syncUserAcquisitionOnce(user);
-          } else {
-            const initialRole: UserRole = isBootstrapAdmin ? 'admin' : 'student';
-            const cleanDisplayName = user.displayName?.trim();
-            const newProfile: UserProfile = {
-              uid: user.uid,
-              name: (cleanDisplayName || email.split('@')[0] || 'Estudante').slice(0, 120),
-              email,
-              role: initialRole,
-              avatarUrl: user.photoURL || '',
-              photoURL: user.photoURL || '',
-              createdAt: new Date().toISOString(),
-            };
-            try {
-              await setDoc(userDocRef, newProfile);
-              if (active) {
-                setUserProfile(newProfile);
+            return;
+          }
+
+          writeAuthHint(true);
+          setLoading(true);
+          const userDocRef = doc(db, 'users', user.uid);
+          const email = user.email || '';
+          const isBootstrapAdmin =
+            user.emailVerified && getBootstrapAdmins().includes(email.toLowerCase());
+
+          profileUnsubscribe = onSnapshot(
+            userDocRef,
+            async (userDoc) => {
+              if (!active) return;
+
+              if (userDoc.exists()) {
+                const data = userDoc.data() as UserProfile;
+                setUserProfile({
+                  ...data,
+                  avatarUrl: data.avatarUrl || data.photoURL || user.photoURL || '',
+                });
+                setAuthReady(true);
                 setLoading(false);
                 syncUserAcquisitionOnce(user);
+              } else {
+                const initialRole: UserRole = isBootstrapAdmin ? 'admin' : 'student';
+                const cleanDisplayName = user.displayName?.trim();
+                const newProfile: UserProfile = {
+                  uid: user.uid,
+                  name: (cleanDisplayName || email.split('@')[0] || 'Estudante').slice(0, 120),
+                  email,
+                  role: initialRole,
+                  avatarUrl: user.photoURL || '',
+                  photoURL: user.photoURL || '',
+                  createdAt: new Date().toISOString(),
+                };
+                try {
+                  await setDoc(userDocRef, newProfile);
+                  if (active) {
+                    setUserProfile(newProfile);
+                    setAuthReady(true);
+                    setLoading(false);
+                    syncUserAcquisitionOnce(user);
+                  }
+                } catch (err) {
+                  console.error('Failed to create user profile:', err);
+                  if (active) {
+                    setAuthError('Não foi possível inicializar seu perfil no banco de dados.');
+                    setAuthReady(true);
+                    setLoading(false);
+                  }
+                }
               }
-            } catch (err) {
-              console.error('Failed to create user profile:', err);
+            },
+            (error) => {
+              console.error('Error listening to user profile:', error);
               if (active) {
-                setAuthError('Não foi possível inicializar seu perfil no banco de dados.');
+                setAuthError('Erro ao carregar seu perfil. Tente recarregar a página.');
+                setAuthReady(true);
                 setLoading(false);
               }
             }
-          }
-        },
-        (error) => {
-          console.error('Error listening to user profile:', error);
-          if (active) {
-            setAuthError('Erro ao carregar seu perfil. Tente recarregar a página.');
-            setLoading(false);
-          }
+          );
+        });
+      })
+      .catch((error) => {
+        console.error('Failed to initialize Firebase auth:', error);
+        if (active) {
+          setAuthError('Não foi possível carregar o serviço de autenticação. Tente recarregar.');
+          setAuthReady(true);
+          setLoading(false);
         }
-      );
-    });
+      });
 
     return () => {
       active = false;
-      unsubscribeAuth();
+      if (unsubscribeAuth) unsubscribeAuth();
       if (profileUnsubscribe) profileUnsubscribe();
     };
-  }, []);
+  }, [isDevPreview, shouldRunAuth]);
+
+  const effectiveLoading = isDevPreview ? false : shouldRunAuth && !authReady ? true : loading;
 
   return (
-    <AuthContext.Provider value={{ currentUser, userProfile, loading, authError }}>
+    <AuthContext.Provider value={{ currentUser, userProfile, loading: effectiveLoading, authError }}>
       {children}
     </AuthContext.Provider>
   );

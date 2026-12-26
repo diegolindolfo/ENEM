@@ -1,6 +1,10 @@
 import type { Acquisition } from '../lib/analytics';
 
-export type LeadInterest = 'tema_semana' | 'repertorios_pdf' | 'diagnostico';
+export type LeadInterest =
+  | 'tema_semana'
+  | 'repertorios_pdf'
+  | 'diagnostico'
+  | 'com_professor_waitlist';
 
 export interface AcquisitionPayload {
   first?: Acquisition;

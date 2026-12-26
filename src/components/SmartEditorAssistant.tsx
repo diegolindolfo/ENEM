@@ -110,7 +110,7 @@ export function SmartEditorAssistant({
           className="inline-flex items-center gap-1.5 cursor-pointer shrink-0 select-none"
           title="Checa estrutura e elementos automaticamente após pausas"
         >
-          <span className="text-[11px] font-semibold text-slate-600">Auto</span>
+          <span className="text-xs font-semibold text-slate-600">Auto</span>
           <input
             type="checkbox"
             role="switch"
@@ -165,14 +165,14 @@ export function SmartEditorAssistant({
         </button>
       </div>
 
-      {/* Layer 1: Instant local signals (0 ms) */}
+      {/* Layer 1: Instant local signals */}
       {(hasLocalAlerts || Object.keys(repeatedWords).length > 0) && (
         <section aria-label="Alertas instantâneos locais" className="space-y-2 pt-3 border-t border-slate-200/80">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[12px] font-semibold text-slate-700">
               Termômetro instantâneo
             </h3>
-            <span className="text-[11px] font-medium text-slate-500">Na hora</span>
+            <span className="text-xs font-medium text-slate-500">Na hora</span>
           </div>
 
           {localDiagnostics?.pocketAlerts.map((alert) => (
@@ -212,7 +212,7 @@ export function SmartEditorAssistant({
         </section>
       )}
 
-      {/* Layer 2: Gemini Decision 2 Auto-Checklist */}
+      {/* Layer 2: Auto-Checklist */}
       {checklist && (
         <section aria-label="Checklist automático ENEM" className="space-y-3 pt-3 border-t border-slate-200/80">
           {!checklist.isAppropriate && (
@@ -225,16 +225,13 @@ export function SmartEditorAssistant({
           <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Prontidão para envio
                 </p>
                 <p className="text-sm font-bold text-slate-950 leading-snug mt-0.5">
                   {checklist.readiness.label}
                 </p>
               </div>
-              <span className="text-xs font-bold text-[#1d4ed8] tabular-nums shrink-0">
-                {Math.round(checklist.readiness.confidence * 100)}% conf.
-              </span>
             </div>
 
             <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
@@ -248,12 +245,10 @@ export function SmartEditorAssistant({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#eff6ff] border border-blue-200 px-2 py-0.5 font-semibold text-[#1d4ed8]">
                 <Sparkles className="w-3 h-3" aria-hidden="true" />
-                {checklist.engine === 'gemini-decision-2'
-                  ? `Checagem automática · ${checklist.latencyMs} ms`
-                  : 'Checagem automática'}
+                Análise automática
               </span>
               <span className="text-slate-500 tabular-nums">
                 C5: {checklist.c5Count}/5
@@ -302,12 +297,12 @@ export function SmartEditorAssistant({
                           {item.label}
                         </span>
                       </span>
-                      <span className="text-[10px] font-bold text-slate-500 bg-slate-100 rounded px-1.5 py-0.5 shrink-0">
+                      <span className="text-xs font-bold text-slate-500 bg-slate-100 rounded px-1.5 py-0.5 shrink-0">
                         {item.competency}
                       </span>
                     </div>
                     {!isOk && (
-                      <p className="pl-5 text-[11px] text-slate-600 leading-snug">
+                      <p className="pl-5 text-xs text-slate-600 leading-snug">
                         {item.hint}
                       </p>
                     )}
@@ -323,7 +318,7 @@ export function SmartEditorAssistant({
               <h3 className="text-[12px] font-semibold text-slate-700">
                 Proposta de intervenção (C5)
               </h3>
-              <span className="text-[11px] font-bold text-slate-800 tabular-nums">
+              <span className="text-xs font-bold text-slate-800 tabular-nums">
                 {checklist.c5Count}/5
               </span>
             </div>
@@ -341,7 +336,7 @@ export function SmartEditorAssistant({
                   <span
                     key={id}
                     title={el?.hint || shortLabel}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${classes}`}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${classes}`}
                   >
                     {status === 'ok' ? (
                       <CheckCircle2 className="w-3 h-3 text-emerald-600" aria-hidden="true" />
@@ -366,14 +361,14 @@ export function SmartEditorAssistant({
         </section>
       )}
 
-      {/* Layer 3: LanguageTool 1-Click Grammar Fix */}
+      {/* Layer 3: 1-Click Grammar Fix */}
       {grammarErrors.length > 0 && (
         <section aria-label="Sugestões de português" className="space-y-2 pt-3 border-t border-slate-200/80">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[12px] font-semibold text-slate-700 tabular-nums">
               Português ({grammarErrors.length})
             </h3>
-            <span className="text-[11px] text-slate-500">1 clique para aplicar</span>
+            <span className="text-xs text-slate-500">1 clique para aplicar</span>
           </div>
 
           <div className="space-y-2">
@@ -406,7 +401,7 @@ export function SmartEditorAssistant({
                           key={rep.value}
                           type="button"
                           onClick={() => onApplyGrammarFix(i, rep.value)}
-                          className="rounded-lg bg-[#eff6ff] border border-blue-200 text-[#1d4ed8] hover:bg-[#1d4ed8] hover:text-white px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer"
+                          className="rounded-lg bg-[#eff6ff] border border-blue-200 text-[#1d4ed8] hover:bg-[#1d4ed8] hover:text-white px-2 py-1 text-xs font-semibold transition-colors cursor-pointer"
                         >
                           Aplicar: {rep.value}
                         </button>

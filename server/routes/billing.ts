@@ -275,6 +275,21 @@ export function createBillingRouters(deps: BillingRouterDeps = {}) {
     }
   });
 
+  // Rotas públicas de billing (sem requireAuth)
+  const publicRouter = Router();
+  publicRouter.get('/availability', async (_req: Request, res: Response) => {
+    try {
+      const professorSlots = await getStore().getProfessorSlotsAvailability();
+      return res.json({ professorSlots });
+    } catch (error) {
+      if (error instanceof EntitlementError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      console.error('GET /api/billing/availability error:', error);
+      return res.status(500).json({ error: 'Falha ao consultar disponibilidade de vagas.' });
+    }
+  });
+
   // Rotas autenticadas do aluno/usuário
   const protectedRouter = Router();
 
@@ -329,6 +344,17 @@ export function createBillingRouters(deps: BillingRouterDeps = {}) {
       }
 
       const store = getStore();
+      if (item.sku === 'combo_hybrid_30d') {
+        const availability = await store.getProfessorSlotsAvailability();
+        if (availability.isFull) {
+          return res.status(409).json({
+            error:
+              'As vagas deste mês para o plano Com Professor estão preenchidas. Entre na lista de espera ou escolha o plano Prática ou uma correção avulsa.',
+            code: 'PROFESSOR_SLOTS_FULL',
+          });
+        }
+      }
+
       let finalAmountCents = item.priceCents;
       let discountCents = 0;
       let appliedCouponCode: string | null = null;
@@ -965,5 +991,5 @@ export function createBillingRouters(deps: BillingRouterDeps = {}) {
     }
   );
 
-  return { webhookRouter, protectedRouter };
+  return { webhookRouter, publicRouter, protectedRouter };
 }

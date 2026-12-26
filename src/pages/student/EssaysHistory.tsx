@@ -183,7 +183,7 @@ export default function EssaysHistory() {
             }
             description={
               essays.length === 0
-                ? 'Escolha um tema oficial ou personalize o seu e receba o espelho completo na matriz oficial do ENEM.'
+                ? 'Escolha um tema oficial ou personalize o seu e receba o boletim da nota completo na matriz oficial do ENEM.'
                 : 'Tente mudar o filtro de status ou buscar por outra palavra-chave.'
             }
             action={

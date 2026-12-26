@@ -91,11 +91,14 @@ export function createApp(options: CreateAppOptions = {}) {
     });
   });
 
-  const { webhookRouter, protectedRouter } = createBillingRouters(options.billingDeps);
+  const { webhookRouter, publicRouter, protectedRouter } = createBillingRouters(options.billingDeps);
   const { publicLeadsRouter, meAcquisitionRouter } = createLeadsRouters(options.leadsDeps);
 
   // Webhook público (verificado por assinatura HMAC do Mercado Pago)
   app.use('/api/billing/webhook', webhookRouter);
+
+  // Rotas públicas de billing (disponibilidade de vagas)
+  app.use('/api/billing', publicRouter);
 
   // Captura de leads pública (rate limit + honeypot + consentimento LGPD)
   app.use('/api/leads', publicLeadsRouter);

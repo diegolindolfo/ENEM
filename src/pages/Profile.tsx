@@ -333,6 +333,11 @@ export default function Profile() {
   };
 
   const roleMeta = ROLE_META[userProfile?.role || 'student'];
+  const planLabel =
+    (billing.plan as string) === 'combo_30d' ||
+    (billing.plan === 'ai_30d' && billing.humanCreditsRemaining > 0)
+      ? 'Com Professor (30 dias)'
+      : getPlanLabel(billing.plan);
   const greeting = getFriendlyGreeting(
     userProfile?.name,
     currentUser?.displayName,
@@ -431,7 +436,7 @@ export default function Profile() {
               {!isCorrectorOnly && (
                 <div className="flex items-center gap-2 text-xs font-semibold tabular-nums">
                   <span className="rounded-lg bg-slate-100 border border-slate-200/80 px-2.5 py-1.5 text-slate-700">
-                    {getPlanLabel(billing.plan)}
+                    {planLabel}
                   </span>
                   <span className="rounded-lg bg-indigo-50 border border-indigo-200/80 px-2.5 py-1.5 text-indigo-800">
                     IA: {billing.aiCreditsRemaining}
@@ -483,7 +488,7 @@ export default function Profile() {
                         Plano atual
                       </p>
                       <p className="text-sm font-bold text-slate-900 mt-1">
-                        {getPlanLabel(billing.plan)}
+                        {planLabel}
                       </p>
                       {billing.passExpiresAt && (
                         <p className="text-xs text-slate-600 mt-1">

@@ -3,11 +3,13 @@ import { FieldValue } from 'firebase-admin/firestore';
 import {
   FREE_DAILY_ANALYZE_LIMIT,
   FREE_DAILY_DECISION_LIMIT,
+  FREE_DAILY_REWRITE_PLAN_LIMIT,
   FREE_DAILY_TRANSCRIBE_LIMIT,
   FREE_DAILY_TUTOR_LIMIT,
   FREE_INITIAL_AI_CREDITS,
   PASS_DAILY_ANALYZE_LIMIT,
   PASS_DAILY_DECISION_LIMIT,
+  PASS_DAILY_REWRITE_PLAN_LIMIT,
   PASS_DAILY_TRANSCRIBE_LIMIT,
   PASS_DAILY_TUTOR_LIMIT,
   PASS_MONTHLY_AI_CREDITS,
@@ -19,8 +21,32 @@ import type { BillingOrderSummary, Coupon, UserBilling } from '../../src/types.j
 import { getAdminDb, hasServiceAccountCredentials } from './firebaseAdmin.js';
 import type { ServerUserRole } from '../middleware/auth.js';
 
-export type QuotaBucket = 'analyze' | 'decision' | 'transcribe' | 'tutor';
+export type QuotaBucket = 'analyze' | 'decision' | 'transcribe' | 'tutor' | 'rewrite_plan';
 export type CreditKind = 'ai' | 'human';
+
+export interface ProfessorSlotsAvailability {
+  limit: number;
+  used: number;
+  available: number;
+  isFull: boolean;
+}
+
+export function isPassPlan(plan: PlanTier): boolean {
+  return plan === 'ai_30d' || plan === 'combo_30d' || plan === 'ai_annual';
+}
+
+export function getProfessorMonthlySlotsLimit(): number {
+  const parsed = Number(process.env.PROFESSOR_MONTHLY_SLOTS) || 30;
+  return Math.max(1, Math.floor(parsed));
+}
+
+function getOrderTimestampMs(
+  order: Partial<BillingOrderSummary> & { approvedAt?: string | null; updatedAt?: string | null }
+): number {
+  const raw = order.approvedAt || order.paidAt || order.updatedAt || order.createdAt;
+  if (!raw) return NaN;
+  return new Date(raw).getTime();
+}
 
 export type EntitlementErrorCode =
   | 'INSUFFICIENT_AI_CREDITS'
@@ -138,7 +164,7 @@ export function normalizeBillingState(
   const passExpiresAt = raw.passExpiresAt ?? null;
   let nextMonthlyResetAt = raw.nextMonthlyResetAt ?? null;
 
-  if ((plan === 'ai_30d' || plan === 'ai_annual') && passExpiresAt) {
+  if (isPassPlan(plan) && passExpiresAt) {
     const expiresDate = new Date(passExpiresAt);
     if (!Number.isNaN(expiresDate.getTime()) && expiresDate.getTime() <= now.getTime()) {
       plan = 'free';
@@ -195,7 +221,7 @@ export function applySkuGrant(
         ? new Date(current.passExpiresAt)
         : now;
     const newExpiry = addDays(currentExpiry, item.durationDays || 30);
-    next.plan = current.plan === 'ai_annual' ? 'ai_annual' : 'ai_30d';
+    next.plan = current.plan === 'ai_annual' ? 'ai_annual' : 'combo_30d';
     next.status = 'active';
     next.aiCreditsRemaining = Math.max(0, current.aiCreditsRemaining) + item.aiCreditsGrant;
     next.aiCreditsMonthlyLimit = PASS_MONTHLY_AI_CREDITS;
@@ -215,7 +241,12 @@ export function applySkuGrant(
         ? new Date(current.passExpiresAt)
         : now;
     const newExpiry = addDays(currentExpiry, item.durationDays || 30);
-    next.plan = current.plan === 'ai_annual' ? 'ai_annual' : 'ai_30d';
+    next.plan =
+      current.plan === 'ai_annual'
+        ? 'ai_annual'
+        : current.plan === 'combo_30d' && current.status === 'active'
+        ? 'combo_30d'
+        : 'ai_30d';
     next.status = 'active';
     next.aiCreditsRemaining = Math.max(0, current.aiCreditsRemaining) + item.aiCreditsGrant;
     next.aiCreditsMonthlyLimit = PASS_MONTHLY_AI_CREDITS;
@@ -241,8 +272,7 @@ export function applySkuGrant(
 }
 
 function getDailyQuotaLimit(bucket: QuotaBucket, billing: UserBilling): number {
-  const hasPaidPass =
-    (billing.plan === 'ai_30d' || billing.plan === 'ai_annual') && billing.status === 'active';
+  const hasPaidPass = isPassPlan(billing.plan) && billing.status === 'active';
   switch (bucket) {
     case 'analyze':
       return hasPaidPass ? PASS_DAILY_ANALYZE_LIMIT : FREE_DAILY_ANALYZE_LIMIT;
@@ -252,6 +282,8 @@ function getDailyQuotaLimit(bucket: QuotaBucket, billing: UserBilling): number {
       return hasPaidPass ? PASS_DAILY_TRANSCRIBE_LIMIT : FREE_DAILY_TRANSCRIBE_LIMIT;
     case 'tutor':
       return hasPaidPass ? PASS_DAILY_TUTOR_LIMIT : FREE_DAILY_TUTOR_LIMIT;
+    case 'rewrite_plan':
+      return hasPaidPass ? PASS_DAILY_REWRITE_PLAN_LIMIT : FREE_DAILY_REWRITE_PLAN_LIMIT;
   }
 }
 
@@ -321,6 +353,7 @@ export interface EntitlementStore {
   updateOrderCheckoutUrl(orderId: string, checkoutUrl: string): Promise<void>;
   cancelPendingOrder(uid: string, orderId: string): Promise<BillingOrderSummary>;
   getOrder(orderId: string): Promise<BillingOrderSummary | null>;
+  getProfessorSlotsAvailability(): Promise<ProfessorSlotsAvailability>;
   fulfillApprovedPayment(params: {
     paymentId: string;
     orderId: string;
@@ -520,6 +553,22 @@ export class InMemoryEntitlementStore implements EntitlementStore {
 
   async getOrder(orderId: string): Promise<BillingOrderSummary | null> {
     return this.orders.get(orderId) || null;
+  }
+
+  async getProfessorSlotsAvailability(): Promise<ProfessorSlotsAvailability> {
+    const limit = getProfessorMonthlySlotsLimit();
+    const cutoffMs = Date.now() - 30 * 86400 * 1000;
+    const distinctUids = new Set<string>();
+    for (const order of this.orders.values()) {
+      if (order.sku !== 'combo_hybrid_30d' || order.status !== 'approved' || !order.uid) continue;
+      const ts = getOrderTimestampMs(order);
+      if (Number.isFinite(ts) && ts >= cutoffMs) {
+        distinctUids.add(order.uid);
+      }
+    }
+    const used = distinctUids.size;
+    const available = Math.max(0, limit - used);
+    return { limit, used, available, isFull: used >= limit };
   }
 
   async fulfillApprovedPayment(params: {
@@ -992,6 +1041,30 @@ export class FirestoreEntitlementStore implements EntitlementStore {
     const snap = await this.db.collection('billingOrders').doc(orderId).get();
     if (!snap.exists) return null;
     return { id: snap.id, ...(snap.data() as Omit<BillingOrderSummary, 'id'>) };
+  }
+
+  async getProfessorSlotsAvailability(): Promise<ProfessorSlotsAvailability> {
+    const limit = getProfessorMonthlySlotsLimit();
+    const cutoffMs = Date.now() - 30 * 86400 * 1000;
+    const snap = await this.db
+      .collection('billingOrders')
+      .where('sku', '==', 'combo_hybrid_30d')
+      .get();
+    const distinctUids = new Set<string>();
+    for (const docSnap of snap.docs) {
+      const order = docSnap.data() as Partial<BillingOrderSummary> & {
+        approvedAt?: string | null;
+        updatedAt?: string | null;
+      };
+      if (order.status !== 'approved' || !order.uid) continue;
+      const ts = getOrderTimestampMs(order);
+      if (Number.isFinite(ts) && ts >= cutoffMs) {
+        distinctUids.add(order.uid);
+      }
+    }
+    const used = distinctUids.size;
+    const available = Math.max(0, limit - used);
+    return { limit, used, available, isFull: used >= limit };
   }
 
   async fulfillApprovedPayment(params: {

@@ -39,6 +39,14 @@ const DEFAULT_COPY: Record<
     successMessage:
       'Cadastro confirmado! Fique de olho no seu e-mail ou WhatsApp.',
   },
+  com_professor_waitlist: {
+    title: 'Entre na lista de espera do Com Professor',
+    description:
+      'Avisamos por e-mail ou WhatsApp assim que abrir vaga para correção com o Prof. Diego.',
+    buttonLabel: 'Entrar na lista de espera',
+    successMessage:
+      'Você entrou na lista de espera! Avisaremos assim que novas vagas do Com Professor abrirem.',
+  },
 };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

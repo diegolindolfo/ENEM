@@ -241,6 +241,23 @@ describe('POST /api/leads & POST /api/me/acquisition', () => {
       expect(writes[0].data.whatsapp).toBe('11999998888');
       expect(writes[0].data.email).toBeUndefined();
     });
+
+    it('aceita interest com_professor_waitlist para lista de espera do plano Com Professor', async () => {
+      const { app, writes } = makeLeadsTestApp();
+
+      const res = await request(app).post('/api/leads').send({
+        email: 'espera@example.com',
+        name: 'João Espera',
+        interest: 'com_professor_waitlist',
+        consent: true,
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ ok: true });
+      expect(writes).toHaveLength(1);
+      expect(writes[0].collection).toBe('leads');
+      expect(writes[0].data.email).toBe('espera@example.com');
+    });
   });
 
   describe('POST /api/me/acquisition', () => {

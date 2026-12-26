@@ -683,7 +683,7 @@ export default function StudentDashboard() {
                   description="Você ainda pode enviar uma redação com tema personalizado."
                   action={
                     <Link
-                      to="/student/new-essay"
+                      to="/student/new-essay?custom=1"
                       className={buttonStyles({ variant: 'secondary', size: 'sm' })}
                     >
                       Escrever tema livre

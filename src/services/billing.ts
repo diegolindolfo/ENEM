@@ -38,7 +38,7 @@ export function resolveClientBilling(raw?: Partial<UserBilling> | null): UserBil
   }
   const basePlan = raw.plan ?? 'free';
   const isExpiredPass =
-    (basePlan === 'ai_30d' || basePlan === 'ai_annual') &&
+    (basePlan === 'ai_30d' || (basePlan as string) === 'combo_30d' || basePlan === 'ai_annual') &&
     raw.passExpiresAt &&
     new Date(raw.passExpiresAt).getTime() <= Date.now();
 
@@ -83,14 +83,38 @@ export async function parseApiError(response: Response, fallbackMessage: string)
     code?: string;
   } | null;
   const message = body?.error || fallbackMessage;
-  if (response.status === 402 || response.status === 429) {
+  if (response.status === 402 || response.status === 429 || response.status === 409) {
     return new ApiQuotaError(
       response.status,
-      body?.code || (response.status === 402 ? 'INSUFFICIENT_CREDITS' : 'DAILY_LIMIT_REACHED'),
+      body?.code ||
+        (response.status === 402
+          ? 'INSUFFICIENT_CREDITS'
+          : response.status === 409
+          ? 'CONFLICT'
+          : 'DAILY_LIMIT_REACHED'),
       message
     );
   }
   return new Error(message);
+}
+
+export interface ProfessorSlotsAvailability {
+  limit: number;
+  used: number;
+  available: number;
+  isFull: boolean;
+}
+
+export async function fetchBillingAvailability(): Promise<{
+  professorSlots: ProfessorSlotsAvailability;
+}> {
+  const response = await fetch('/api/billing/availability', {
+    method: 'GET',
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, 'Falha ao consultar disponibilidade de vagas.');
+  }
+  return response.json();
 }
 
 export interface BillingMeResponse {

@@ -75,7 +75,7 @@
 - [ ] *(Opcional)* **Adicionar foto real do Prof. Diego Lindolfo** em `public/assets/prof-diego.jpg` e preencher `PROFESSOR_PROFILE.photoUrl` em `src/lib/brand/professor.ts` (por ora mantido sem foto, com monograma `DL`).
 
 ### B. Configuração operacional e comercial (depende de você)
-- [ ] **E-mail e telefone profissionais** exclusivos para trabalho/suporte (você informou que ainda não criou).
+- [x] **Canal de suporte configurado (provisório):** `VITE_SUPPORT_EMAIL=diegolindolfo100@gmail.com` e `VITE_SUPPORT_WHATSAPP=5588998263356` publicados na Vercel (production + preview) e expostos no rodapé/FAQ da home, Termos e Privacidade. *(Trocar por e-mail/WhatsApp de domínio próprio quando disponível.)*
 - [ ] **Domínio próprio** (opcional para lançamento inicial, mas recomendado para credibilidade e entregabilidade de e-mail no Resend).
 - [ ] **MEI / CNPJ** (quando escalar faturamento/nota fiscal; atualmente sem domínio próprio nem MEI).
 
@@ -113,6 +113,15 @@
 - [ ] **SEO programático** `/temas/<slug>` com os 22 temas do banco.
 - [ ] **Migrar progresso das trilhas** de `localStorage` (`src/lib/trails/progress.ts`) para Firestore e adicionar trilhas de C1, C3 e C4.
 - [x] **Configurar `VITE_GA4_ID`** (`G-5PEP3KRHPN`) nas variáveis de ambiente da Vercel (production + preview) e na página `/conheca`.
+- [x] **Release 1 (Auditoria + PRD, 25/12/2026):**
+  - Nova imagem Open Graph Disserte (`public/assets/og-image.png`, 1200×630) e `/conheca/` adicionado ao `sitemap.xml`.
+  - **Tema livre real** no editor (`NewEssay.tsx` com `?custom=1`, link direto do `Dashboard.tsx`, compatível com IA e professor).
+  - **Paywall coerente nas trilhas (`Trails.tsx`):** Etapa 1 grátis para todos; etapas 2+ liberadas nos planos pagos ou com créditos humanos.
+  - **Rótulo `Com Professor (30 dias)` (`combo_30d`)** corrigido no catálogo, backend, menu e perfil.
+  - **Controle de 30 vagas/mês no Com Professor:** rota pública `GET /api/billing/availability`, bloqueio HTTP `409` (`PROFESSOR_SLOTS_FULL`) no checkout quando lotado e lista de espera (`com_professor_waitlist`) em `Pricing.tsx` / `LeadCaptureForm.tsx`.
+  - **Cota diária obrigatória em `/api/ai/rewrite-plan`** (`rewrite_plan`: 3/dia grátis, 25/dia pago) + limpeza de jargão/microtipografia em `SmartEditorAssistant.tsx`.
+  - **Boot da home sem Firebase:** `AuthContext` com dynamic import sob demanda + `AppLayout`/`RoleSwitcher` lazy + preload das imagens do hero (`0 KB` de Firebase baixado em `/` no 1º acesso).
+  - **Dependências atualizadas (`npm audit fix`):** 0 vulnerabilidades críticas em produção.
 
 **Depende do Prof. Diego**
 - [x] Bio real com credenciais atualizada em `src/lib/brand/professor.ts` (15 anos de experiência, desenvolvedor de ferramentas digitais para ensino e criador de conteúdo sobre redação do ENEM; mantido sem foto por decisão do Prof. Diego).

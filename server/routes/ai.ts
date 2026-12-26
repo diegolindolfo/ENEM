@@ -957,6 +957,8 @@ ${parsed.data.text}
         }
       }
 
+      await getStore().checkAndIncrementDailyQuota(uid, 'rewrite_plan', role);
+
       const s = scores || { c1: 0, c2: 0, c3: 0, c4: 0, c5: 0 };
       const genai = getAi(req);
 
@@ -1005,6 +1007,9 @@ Retorne apenas o plano de reescrita em Markdown, sem reescrever a redação inte
 
       return res.json({ plan });
     } catch (error) {
+      if (error instanceof EntitlementError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
       return handleAIError(error, res, 'Plano de reescrita');
     }
   });

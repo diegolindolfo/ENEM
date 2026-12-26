@@ -10,6 +10,7 @@ import {
   Circle,
   Clock,
   Compass,
+  Lock,
   Mic,
   PenLine,
   Sparkles,
@@ -18,6 +19,7 @@ import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
 import type { Essay } from '../../types';
 import { resolveClientBilling } from '../../services/billing';
+import { track } from '../../lib/analytics';
 import { DEV_PREVIEW_ESSAYS, isDevStudentPreview } from '../../lib/devPreview';
 import {
   TRAILS,
@@ -65,12 +67,24 @@ function computeAverageScores(essays: Essay[]) {
   };
 }
 
+function hasFullTrailsAccess(
+  billing: ReturnType<typeof resolveClientBilling>,
+  role?: string
+): boolean {
+  if (role === 'admin' || role === 'corrector') return true;
+  if (billing.plan !== 'free' && billing.status === 'active') return true;
+  if (billing.humanCreditsRemaining > 0) return true;
+  return false;
+}
+
 function TrailsIndexView({
   progress,
   uid,
+  canAccessAllSteps,
 }: {
   progress: TrailsProgressState;
   uid?: string | null;
+  canAccessAllSteps: boolean;
 }) {
   const [essays, setEssays] = useState<Essay[]>([]);
   const [loadingDiagnosis, setLoadingDiagnosis] = useState(true);
@@ -163,8 +177,8 @@ function TrailsIndexView({
                     </h2>
                     <p className="text-[15px] text-slate-600 leading-relaxed">
                       Envie sua primeira redação grátis para receber a nota nas 5 competências e um
-                      diagnóstico automático. Você também pode praticar qualquer trilha abaixo sem
-                      gastar créditos.
+                      diagnóstico automático. A 1ª etapa de cada trilha é grátis para todos; as
+                      seguintes fazem parte dos planos Prática e Com Professor.
                     </p>
                   </div>
                   <div className="shrink-0">
@@ -208,7 +222,7 @@ function TrailsIndexView({
               Trilhas disponíveis
             </h2>
             <p className="text-[15px] text-slate-600 mt-0.5">
-              100% prática guiada, alinhada à matriz do INEP e à Cartilha 2026.
+              1ª etapa grátis · etapas seguintes inclusas nos planos Prática e Com Professor.
             </p>
           </div>
 
@@ -222,8 +236,12 @@ function TrailsIndexView({
               const ctaText = stats.isDone
                 ? 'Revisar trilha'
                 : stats.completedCount > 0 && nextStepIndex
-                ? `Continuar etapa ${nextStepIndex}`
-                : 'Começar trilha';
+                ? !canAccessAllSteps && nextStepIndex > 1
+                  ? `Desbloquear etapa ${nextStepIndex}`
+                  : `Continuar etapa ${nextStepIndex}`
+                : canAccessAllSteps
+                ? 'Começar trilha'
+                : 'Começar etapa 1 grátis';
 
               return (
                 <Card
@@ -269,27 +287,48 @@ function TrailsIndexView({
 
                     {/* Prévia das etapas */}
                     <ol className="space-y-2 pt-2 border-t border-slate-200/80">
-                      {trail.steps.map((step) => {
+                      {trail.steps.map((step, index) => {
                         const done = isStepCompleted(progress, trail.id, step.id);
+                        const isLocked = !canAccessAllSteps && index > 0;
                         return (
                           <li
                             key={step.id}
-                            className="flex items-start gap-2.5 text-[14px] leading-snug"
+                            className="flex items-start justify-between gap-2 text-[14px] leading-snug"
                           >
-                            {done ? (
-                              <CheckCircle2
-                                className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
-                                aria-hidden="true"
-                              />
-                            ) : (
-                              <Circle
-                                className="w-4 h-4 text-slate-300 shrink-0 mt-0.5"
-                                aria-hidden="true"
-                              />
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              {done && !isLocked ? (
+                                <CheckCircle2
+                                  className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                                  aria-hidden="true"
+                                />
+                              ) : isLocked ? (
+                                <Lock
+                                  className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <Circle
+                                  className="w-4 h-4 text-slate-300 shrink-0 mt-0.5"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span
+                                className={
+                                  done && !isLocked
+                                    ? 'text-slate-600 line-through'
+                                    : isLocked
+                                    ? 'text-slate-500'
+                                    : 'text-slate-800'
+                                }
+                              >
+                                {step.order}. {step.title}
+                              </span>
+                            </div>
+                            {!canAccessAllSteps && index === 0 && (
+                              <span className="shrink-0 rounded-full bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+                                Grátis
+                              </span>
                             )}
-                            <span className={done ? 'text-slate-600 line-through' : 'text-slate-800'}>
-                              {step.order}. {step.title}
-                            </span>
                           </li>
                         );
                       })}
@@ -328,12 +367,14 @@ function TrailDetailView({
   progress,
   uid,
   humanCreditsRemaining,
+  canAccessAllSteps,
   onProgressChange,
 }: {
   trail: Trail;
   progress: TrailsProgressState;
   uid?: string | null;
   humanCreditsRemaining: number;
+  canAccessAllSteps: boolean;
   onProgressChange: (next: TrailsProgressState) => void;
 }) {
   const { showToast } = useToast();
@@ -372,6 +413,7 @@ function TrailDetailView({
   );
   const activeStep: TrailStep = trail.steps[activeStepIndex] || trail.steps[0];
   const isLastStep = activeStepIndex === trail.steps.length - 1;
+  const isActiveStepLocked = !canAccessAllSteps && activeStepIndex > 0;
   const stepDone = isStepCompleted(progress, trail.id, activeStep.id);
 
   const currentDraft = draftsByStep[activeStep.id] ?? '';
@@ -425,7 +467,11 @@ function TrailDetailView({
     <div>
       <PageHeader
         title={trail.title}
-        subtitle={`${stats.completedCount} de ${stats.totalCount} etapas concluídas · Prática guiada sem gastar créditos`}
+        subtitle={`${stats.completedCount} de ${stats.totalCount} etapas concluídas · ${
+          canAccessAllSteps
+            ? 'Acesso completo liberado'
+            : '1ª etapa grátis · etapas seguintes inclusas nos planos Prática e Com Professor'
+        }`}
         backTo="/student/trilhas"
         backLabel="Voltar para Trilhas de prática"
         sticky={false}
@@ -443,9 +489,10 @@ function TrailDetailView({
             aria-label="Etapas da trilha"
             className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
           >
-            {trail.steps.map((step) => {
+            {trail.steps.map((step, index) => {
               const selected = step.id === activeStep.id;
               const done = isStepCompleted(progress, trail.id, step.id);
+              const isLocked = !canAccessAllSteps && index > 0;
               return (
                 <button
                   key={step.id}
@@ -456,11 +503,15 @@ function TrailDetailView({
                   className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-[13px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                     selected
                       ? 'bg-[#eff6ff] border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                      : isLocked
+                      ? 'bg-slate-50 border-slate-200/80 text-slate-500 hover:bg-slate-100 font-medium'
                       : 'bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50 font-medium'
                   }`}
                 >
-                  {done ? (
+                  {done && !isLocked ? (
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                  ) : isLocked ? (
+                    <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
                   ) : (
                     <span
                       className={`w-5 h-5 rounded-full text-[12px] font-semibold inline-flex items-center justify-center tabular-nums shrink-0 ${
@@ -485,12 +536,13 @@ function TrailDetailView({
             <p className="text-[13px] font-semibold text-[#1d4ed8] tabular-nums">
               Etapa {activeStep.order} de {trail.steps.length} · Leitura de {activeStep.readingMinutes}{' '}
               min
+              {isActiveStepLocked ? ' · Exclusiva dos planos pagos' : ''}
             </p>
             <h2 className="font-serif text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.02em] text-slate-900 mt-1">
               {activeStep.title}
             </h2>
           </div>
-          {stepDone && (
+          {stepDone && !isActiveStepLocked && (
             <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700">
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
               Etapa concluída
@@ -498,6 +550,73 @@ function TrailDetailView({
           )}
         </div>
 
+        {isActiveStepLocked ? (
+          <Card padding="lg" className="border-blue-200/90 bg-gradient-to-b from-[#eff6ff]/70 to-white space-y-6">
+            <div className="flex items-start gap-4">
+              <div
+                className="w-12 h-12 rounded-2xl bg-[#1d4ed8]/10 text-[#1d4ed8] flex items-center justify-center shrink-0"
+                aria-hidden="true"
+              >
+                <Lock className="w-5 h-5" />
+              </div>
+              <div className="space-y-2 max-w-[60ch]">
+                <h3 className="font-serif text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-slate-900">
+                  Desbloqueie as próximas etapas desta trilha
+                </h3>
+                <p className="text-[15px] text-slate-700 leading-relaxed">
+                  A 1ª etapa é grátis para você testar o método. A partir da etapa 2, você continua
+                  com exercícios guiados, comparação entre acertos e erros comuns e feedback imediato
+                  no navegador — sem descontar créditos de correção.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-white border border-slate-200/90 p-4 sm:p-5 space-y-3">
+              <p className="text-[13px] font-semibold text-slate-800">
+                O que você libera em {trail.shortTitle} (e em todas as outras trilhas):
+              </p>
+              <ul className="space-y-2 text-[14px] text-slate-700">
+                {trail.steps.slice(1).map((step) => (
+                  <li key={step.id} className="flex items-start gap-2.5">
+                    <Sparkles className="w-4 h-4 text-[#1d4ed8] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>
+                      <strong className="font-semibold text-slate-900">
+                        Etapa {step.order}:
+                      </strong>{' '}
+                      {step.title}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+              <Link
+                to="/planos"
+                onClick={() =>
+                  track('checkout_open', { source: 'trails_paywall', trailId: trail.id })
+                }
+                className={buttonStyles({ variant: 'primary', size: 'lg' })}
+              >
+                Desbloquear todas as trilhas
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => selectStep(trail.steps[0].id)}
+                className={buttonStyles({ variant: 'secondary', size: 'lg' })}
+              >
+                Voltar à etapa 1 grátis
+              </button>
+            </div>
+
+            <p className="text-[13px] text-slate-600">
+              1ª etapa grátis · etapas seguintes inclusas nos planos Prática e Com Professor (ou
+              para quem possui créditos de correção com professor).
+            </p>
+          </Card>
+        ) : (
+        <>
         {/* BLOCO 1: ENTENDER */}
         <Card as="section" padding="lg" className="space-y-6" aria-labelledby="block-understand">
           <div className="flex items-center gap-2.5 pb-3 border-b border-slate-200/80">
@@ -746,6 +865,8 @@ function TrailDetailView({
             </div>
           )}
         </Card>
+        </>
+        )}
 
         {/* Navegação entre etapas */}
         <nav
@@ -771,11 +892,12 @@ function TrailDetailView({
           {!isLastStep ? (
             <Button
               type="button"
-              variant="primary"
+              variant={canAccessAllSteps ? 'primary' : 'secondary'}
+              iconLeft={!canAccessAllSteps ? <Lock className="w-4 h-4" /> : undefined}
               iconRight={<ArrowRight className="w-4 h-4" />}
               onClick={() => selectStep(trail.steps[activeStepIndex + 1].id)}
             >
-              Próxima etapa
+              {canAccessAllSteps ? 'Próxima etapa' : `Etapa ${activeStepIndex + 2}`}
             </Button>
           ) : (
             <Link to="/student/trilhas" className={buttonStyles({ variant: 'secondary' })}>
@@ -793,6 +915,7 @@ export default function Trails() {
   const { userProfile } = useAuth();
   const uid = userProfile?.uid;
   const studentBilling = resolveClientBilling(userProfile?.billing);
+  const canAccessAllSteps = hasFullTrailsAccess(studentBilling, userProfile?.role);
 
   const [progress, setProgress] = useState<TrailsProgressState>(() => loadTrailsProgress(uid));
 
@@ -801,7 +924,13 @@ export default function Trails() {
   }, [uid]);
 
   if (!trailId) {
-    return <TrailsIndexView progress={progress} uid={uid} />;
+    return (
+      <TrailsIndexView
+        progress={progress}
+        uid={uid}
+        canAccessAllSteps={canAccessAllSteps}
+      />
+    );
   }
 
   const trail = getTrailById(trailId);
@@ -828,6 +957,7 @@ export default function Trails() {
       progress={progress}
       uid={uid}
       humanCreditsRemaining={studentBilling.humanCreditsRemaining}
+      canAccessAllSteps={canAccessAllSteps}
       onProgressChange={setProgress}
     />
   );

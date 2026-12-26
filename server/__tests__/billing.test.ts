@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app';
 import { InMemoryEntitlementStore } from '../lib/entitlements';
+import { FREE_DAILY_REWRITE_PLAN_LIMIT, getPlanLabel } from '../../src/lib/billing/catalog';
 import {
   buildMercadoPagoManifest,
   verifyMercadoPagoSignature,
@@ -271,6 +272,7 @@ describe('Billing, Entitlements, Mercado Pago Webhook & Resend Email', () => {
   const prevNodeEnv = process.env.NODE_ENV;
   const prevResendKey = process.env.RESEND_API_KEY;
   const prevSmtpHost = process.env.SMTP_HOST;
+  const prevProfessorSlots = process.env.PROFESSOR_MONTHLY_SLOTS;
   const prevFetch = globalThis.fetch;
 
   beforeEach(() => {
@@ -283,6 +285,8 @@ describe('Billing, Entitlements, Mercado Pago Webhook & Resend Email', () => {
     else process.env.RESEND_API_KEY = prevResendKey;
     if (prevSmtpHost === undefined) delete process.env.SMTP_HOST;
     else process.env.SMTP_HOST = prevSmtpHost;
+    if (prevProfessorSlots === undefined) delete process.env.PROFESSOR_MONTHLY_SLOTS;
+    else process.env.PROFESSOR_MONTHLY_SLOTS = prevProfessorSlots;
     globalThis.fetch = prevFetch;
   });
 
@@ -1021,10 +1025,108 @@ describe('Billing, Entitlements, Mercado Pago Webhook & Resend Email', () => {
     expect(fulfilled.alreadyProcessed).toBe(false);
     expect(fulfilled.aiAdded).toBe(30);
     expect(fulfilled.humanAdded).toBe(3);
-    expect(fulfilled.billing.plan).toBe('ai_30d');
+    expect(fulfilled.billing.plan).toBe('combo_30d');
+    expect(getPlanLabel('combo_30d')).toBe('Com Professor (30 dias)');
     expect(fulfilled.billing.status).toBe('active');
     expect(fulfilled.billing.aiCreditsRemaining).toBe(32); // 2 iniciais + 30 do combo
     expect(fulfilled.billing.humanCreditsRemaining).toBe(3);
     expect(fulfilled.billing.passExpiresAt).toEqual(expect.any(String));
+  });
+
+  it('GET /api/billing/availability é público, conta uids distintos nos últimos 30 dias e checkout bloqueia com 409 (PROFESSOR_SLOTS_FULL)', async () => {
+    process.env.PROFESSOR_MONTHLY_SLOTS = '1';
+    const { app, store } = makeBillingTestApp();
+
+    // Inicialmente 1 vaga disponível (rota pública sem Authorization)
+    const availBefore = await request(app).get('/api/billing/availability');
+    expect(availBefore.status).toBe(200);
+    expect(availBefore.body.professorSlots).toEqual({
+      limit: 1,
+      used: 0,
+      available: 1,
+      isFull: false,
+    });
+
+    // Pedido aprovado antigo (> 30 dias) não deve ocupar vaga
+    const oldDate = new Date(Date.now() - 35 * 86400 * 1000).toISOString();
+    await store.createPendingOrder({
+      id: 'ord_old_combo',
+      uid: 'u-old',
+      sku: 'combo_hybrid_30d',
+      amountCents: 5490,
+      status: 'approved',
+      provider: 'mercadopago',
+      createdAt: oldDate,
+      paidAt: oldDate,
+    });
+
+    const availStillOpen = await request(app).get('/api/billing/availability');
+    expect(availStillOpen.status).toBe(200);
+    expect(availStillOpen.body.professorSlots.used).toBe(0);
+    expect(availStillOpen.body.professorSlots.isFull).toBe(false);
+
+    // Aluno compra e tem pagamento aprovado -> ocupa 1/1 vaga
+    const checkout1 = await request(app)
+      .post('/api/billing/checkout')
+      .set('Authorization', 'Bearer token-student')
+      .send({ sku: 'combo_hybrid_30d' });
+    expect(checkout1.status).toBe(200);
+    await store.fulfillApprovedPayment({
+      paymentId: 'pay_slot_1',
+      orderId: checkout1.body.orderId,
+      providerStatus: 'approved',
+      rawAmountCents: 5490,
+    });
+
+    const availFull = await request(app).get('/api/billing/availability');
+    expect(availFull.status).toBe(200);
+    expect(availFull.body.professorSlots).toEqual({
+      limit: 1,
+      used: 1,
+      available: 0,
+      isFull: true,
+    });
+
+    // Novo checkout de combo_hybrid_30d deve retornar 409 PROFESSOR_SLOTS_FULL
+    const blocked = await request(app)
+      .post('/api/billing/checkout')
+      .set('Authorization', 'Bearer token-other')
+      .send({ sku: 'combo_hybrid_30d' });
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.code).toBe('PROFESSOR_SLOTS_FULL');
+
+    // Outros planos continuam liberados
+    const otherPlan = await request(app)
+      .post('/api/billing/checkout')
+      .set('Authorization', 'Bearer token-other')
+      .send({ sku: 'pass_ai_30d' });
+    expect(otherPlan.status).toBe(200);
+  });
+
+  it('POST /api/ai/rewrite-plan aplica cota diária e retorna 429 ao estourar o limite grátis', async () => {
+    const { app, generateContentMock } = makeBillingTestApp();
+
+    for (let i = 0; i < FREE_DAILY_REWRITE_PLAN_LIMIT; i += 1) {
+      const ok = await request(app)
+        .post('/api/ai/rewrite-plan')
+        .set('Authorization', 'Bearer token-student')
+        .send({
+          text: 'Texto de redação para plano de reescrita.',
+          themePrompt: 'Educação digital no Brasil',
+        });
+      expect(ok.status).toBe(200);
+    }
+
+    const callsBeforeLimit = generateContentMock.mock.calls.length;
+    const blocked = await request(app)
+      .post('/api/ai/rewrite-plan')
+      .set('Authorization', 'Bearer token-student')
+      .send({
+        text: 'Texto de redação para plano de reescrita.',
+        themePrompt: 'Educação digital no Brasil',
+      });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.code).toBe('DAILY_LIMIT_REACHED');
+    expect(generateContentMock).toHaveBeenCalledTimes(callsBeforeLimit);
   });
 });

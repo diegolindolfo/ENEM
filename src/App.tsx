@@ -2,8 +2,6 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { Home } from 'lucide-react';
 import { AuthProvider, useAuth } from './AuthContext';
-import AppLayout from './components/AppLayout';
-import RoleSwitcher from './components/RoleSwitcher';
 import { ToastProvider } from './components/Toast';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoadingState } from './components/ui/States';
@@ -11,6 +9,8 @@ import { Card } from './components/ui/Card';
 import { BrandLogo } from './components/ui/BrandLogo';
 import { buttonStyles } from './lib/design/styles';
 
+const AppLayout = lazy(() => import('./components/AppLayout'));
+const RoleSwitcher = lazy(() => import('./components/RoleSwitcher'));
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const Login = lazy(() => import('./pages/Login'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -87,9 +87,13 @@ export default function App() {
   return (
     <ErrorBoundary>
       <ToastProvider>
-        <AuthProvider>
-          <Router>
-            <RoleSwitcher />
+        <Router>
+          <AuthProvider>
+            {import.meta.env.DEV && (
+              <Suspense fallback={null}>
+                <RoleSwitcher />
+              </Suspense>
+            )}
             <Suspense fallback={<LoadingState fullScreen label="Carregando página..." />}>
               <Routes>
                 <Route path="/" element={<LandingPage />} />
@@ -163,8 +167,8 @@ export default function App() {
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
-          </Router>
-        </AuthProvider>
+          </AuthProvider>
+        </Router>
       </ToastProvider>
     </ErrorBoundary>
   );

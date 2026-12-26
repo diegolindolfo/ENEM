@@ -69,6 +69,12 @@ export default function AppLayout() {
   const roleMeta = userProfile?.role ? ROLE_META[userProfile.role] : null;
   const studentBilling =
     userProfile?.role === 'student' ? resolveClientBilling(userProfile.billing) : null;
+  const studentPlanLabel = studentBilling
+    ? (studentBilling.plan as string) === 'combo_30d' ||
+      (studentBilling.plan === 'ai_30d' && studentBilling.humanCreditsRemaining > 0)
+      ? 'Com Professor (30 dias)'
+      : getPlanLabel(studentBilling.plan)
+    : '';
 
   return (
     <div className="min-h-screen bg-[#f7f8fa] flex flex-col md:flex-row">
@@ -111,7 +117,7 @@ export default function AppLayout() {
             >
               <div className="flex items-center gap-1.5 min-w-0 mb-1.5 text-[13px] font-semibold text-[#1d4ed8]">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{getPlanLabel(studentBilling.plan)}</span>
+                <span className="truncate">{studentPlanLabel}</span>
               </div>
               <div className="flex items-center justify-between gap-2 text-[13px] font-medium text-slate-700 tabular-nums">
                 <span>
@@ -159,7 +165,7 @@ export default function AppLayout() {
             <div className="flex items-center gap-2 min-w-0 flex-1 text-[13px]">
               <span className="min-w-0 flex items-center gap-1 font-semibold text-[#1d4ed8]">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{getPlanLabel(studentBilling.plan)}</span>
+                <span className="truncate">{studentPlanLabel}</span>
               </span>
               <span className="text-slate-300 shrink-0" aria-hidden="true">
                 ·

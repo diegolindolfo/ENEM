@@ -1,9 +1,17 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { LegalPageLayout } from '../components/ui/LegalPageLayout';
+import { usePageMeta } from '../lib/seo';
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_URL } from '../lib/support';
 
 export default function Privacy() {
+  usePageMeta({
+    title: 'Política de Privacidade | Disserte',
+    description:
+      'Saiba como a Disserte coleta, protege e utiliza seus dados pessoais e redações em conformidade com a LGPD.',
+    canonicalPath: '/privacidade',
+  });
+
   return (
     <LegalPageLayout
       title="Política de Privacidade"

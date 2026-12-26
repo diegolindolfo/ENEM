@@ -15,6 +15,7 @@ import {
   Star,
 } from 'lucide-react';
 import { useAuth } from '../AuthContext';
+import { usePageMeta } from '../lib/seo';
 import {
   BILLING_CATALOG,
   FREE_INITIAL_AI_CREDITS,
@@ -87,6 +88,13 @@ export default function Pricing() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast();
+
+  usePageMeta({
+    title: 'Planos e Preços · Correção de Redação ENEM | Disserte',
+    description:
+      'Escolha como evoluir sua redação do ENEM: plano grátis com 2 correções com IA, plano Prática (30 dias) ou Com Professor com áudio explicativo de até 90s.',
+    canonicalPath: '/planos',
+  });
 
   const [billing, setBilling] = useState<UserBilling>(() =>
     resolveClientBilling(userProfile?.billing)

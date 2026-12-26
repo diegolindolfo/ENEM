@@ -110,7 +110,7 @@
 - [x] **Garantia em linguagem simples** (*"Não gostou? Devolvemos seu dinheiro em até 7 dias, desde que os créditos não tenham sido usados"*).
 - [x] **Página visual de campanha (`/conheca`):** experiência paralaxe 2.5D integrada em `public/conheca/` (regras em `vercel.json` e `firebase.json`), com copy alinhada (Grátis / Prática / Com Professor + bio de 15 anos), preservação de `utm_*` e `enem_lead_draft`, sem adicionar peso à `/` principal.
 - [ ] **E-mail de reativação** D+3 para quem cadastrou e não escreveu (exige cron/scheduled function).
-- [ ] **SEO programático** `/temas/<slug>` com os 22 temas do banco.
+- [x] **SEO programático (`/temas` e `/temas/<slug>`) + pré-renderização estática (`scripts/prerender.mjs`):** 22 temas curados com páginas públicas leves (0 KB de Firebase), `usePageMeta` + `<link rel="canonical">` por rota, 27 HTMLs estáticos pré-renderizados no build (~150 ms, Node puro) com JSON-LD (`LearningResource`/`BreadcrumbList`) e `sitemap.xml` com 29 URLs.
 - [x] **Migrar progresso das trilhas** de `localStorage` (`src/lib/trails/progress.ts`) para Firestore (`users/{uid}/learning/state` via `src/lib/learningSync.ts`, incluindo lições de Estudo e favoritos de Repertório com migração automática 1x) e adicionar trilhas de **C1, C3 e C4** (total: 5 trilhas / 21 etapas com diagnóstico exato).
 - [x] **Release 2 (Retenção, Confiança & Segurança, 25/12/2026):**
   - **Painel de evolução para responsáveis (`/evolucao/:token`):** link somente leitura gerável e revogável em `Evolution.tsx`, sem expor e-mail nem texto da redação, com 0 KB de Firebase na tela pública (`PublicEvolution.tsx` + `server/routes/progressShare.ts`).

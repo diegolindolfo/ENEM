@@ -18,6 +18,8 @@ const Terms = lazy(() => import('./pages/Terms'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const Pricing = lazy(() => import('./pages/Pricing'));
 const PublicEvolution = lazy(() => import('./pages/PublicEvolution'));
+const PublicThemes = lazy(() => import('./pages/PublicThemes'));
+const PublicThemeDetail = lazy(() => import('./pages/PublicThemeDetail'));
 const StudentDashboard = lazy(() => import('./pages/student/Dashboard'));
 const EssaysHistory = lazy(() => import('./pages/student/EssaysHistory'));
 const NewEssay = lazy(() => import('./pages/student/NewEssay'));
@@ -100,6 +102,8 @@ export default function App() {
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/planos" element={<Pricing />} />
+                <Route path="/temas" element={<PublicThemes />} />
+                <Route path="/temas/:slug" element={<PublicThemeDetail />} />
                 <Route path="/termos" element={<Terms />} />
                 <Route path="/privacidade" element={<Privacy />} />
                 <Route path="/evolucao/:token" element={<PublicEvolution />} />

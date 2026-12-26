@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "npm run sync:pdfjs && vite build",
+    "build": "npm run sync:pdfjs && vite build && node scripts/prerender.mjs",
     "start": "cross-env NODE_ENV=production tsx server.ts",
     "preview": "vite preview",
     "postinstall": "node scripts/sync-pdfjs.mjs",

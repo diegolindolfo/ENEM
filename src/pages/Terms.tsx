@@ -1,9 +1,17 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { LegalPageLayout } from '../components/ui/LegalPageLayout';
+import { usePageMeta } from '../lib/seo';
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_URL } from '../lib/support';
 
 export default function Terms() {
+  usePageMeta({
+    title: 'Termos de Uso | Disserte',
+    description:
+      'Consulte os Termos de Uso da Disserte: planos, créditos, prazos de correção, direito de arrependimento e diretrizes de uso da plataforma de redação ENEM.',
+    canonicalPath: '/termos',
+  });
+
   return (
     <LegalPageLayout
       title="Termos de Uso"

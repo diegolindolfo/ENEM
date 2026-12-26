@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, ChevronDown, Mic, Star } from 'lucide-react';
 import { useAuth } from '../AuthContext';
+import { usePageMeta } from '../lib/seo';
 import { COMPETENCIES } from '../lib/design/tokens';
 import { buttonStyles } from '../lib/design/styles';
 import {
@@ -91,6 +92,13 @@ export default function LandingPage() {
   const { currentUser, userProfile } = useAuth();
   const navigate = useNavigate();
   const [selectedAnnId, setSelectedAnnId] = useState<string | null>(SAMPLE_ANNOTATIONS[0].id);
+
+  usePageMeta({
+    title: 'Disserte · Redação do ENEM corrigida pelo mesmo professor',
+    description:
+      'Não é curso de vídeo. É prática guiada de redação do ENEM com correção instantânea com IA e versão final corrigida pelo Prof. Diego com áudio de até 90s seguindo a matriz oficial do INEP (C1–C5). Comece grátis.',
+    canonicalPath: '/',
+  });
 
   const isLoggedIn = Boolean(currentUser && userProfile);
 
@@ -214,6 +222,12 @@ export default function LandingPage() {
             >
               Como funciona
             </a>
+            <Link
+              to="/temas"
+              className="text-sm font-medium text-slate-700 hover:text-[#1d4ed8] transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+            >
+              Temas
+            </Link>
             <a
               href="#planos"
               className="text-sm font-medium text-slate-700 hover:text-[#1d4ed8] transition-colors rounded-lg px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
@@ -805,6 +819,12 @@ export default function LandingPage() {
               >
                 Tour visual
               </a>
+              <Link
+                to="/temas"
+                className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+              >
+                Temas
+              </Link>
               <Link
                 to="/planos"
                 className="text-sm font-medium text-slate-600 hover:text-[#1d4ed8] transition-colors rounded-lg px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { collection, getDocs, orderBy, query, where } from 'firebase/firestore';
 import {
@@ -30,6 +30,7 @@ import {
   type TrailStep,
 } from '../../lib/trails/data';
 import { diagnoseCompetencies } from '../../lib/trails/diagnosis';
+import { pushTrailsProgress, syncLearningState } from '../../lib/learningSync';
 import {
   getOverallTrailsStats,
   getTrailCompletionStats,
@@ -43,7 +44,7 @@ import { buttonStyles, textareaClassName } from '../../lib/design/styles';
 import { PageContainer, PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
-import { EmptyState } from '../../components/ui/States';
+import { Alert, EmptyState } from '../../components/ui/States';
 import { useToast } from '../../components/Toast';
 
 function computeAverageScores(essays: Essay[]) {
@@ -88,42 +89,61 @@ function TrailsIndexView({
 }) {
   const [essays, setEssays] = useState<Essay[]>([]);
   const [loadingDiagnosis, setLoadingDiagnosis] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
-    let active = true;
-    const loadEssays = async () => {
-      if (!uid) {
-        if (active) setLoadingDiagnosis(false);
-        return;
-      }
-      if (import.meta.env.DEV && isDevStudentPreview()) {
-        if (active) {
-          setEssays(DEV_PREVIEW_ESSAYS);
-          setLoadingDiagnosis(false);
-        }
-        return;
-      }
-      try {
-        const q = query(
-          collection(db, 'essays'),
-          where('studentId', '==', uid),
-          orderBy('submittedAt', 'desc')
-        );
-        const snap = await getDocs(q);
-        if (active) {
-          setEssays(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Essay, 'id'>) })));
-        }
-      } catch {
-        // Silencioso: as trilhas funcionam mesmo sem histórico carregado
-      } finally {
-        if (active) setLoadingDiagnosis(false);
-      }
-    };
-    loadEssays();
+    mountedRef.current = true;
     return () => {
-      active = false;
+      mountedRef.current = false;
     };
+  }, []);
+
+  const loadEssays = useCallback(async () => {
+    if (!uid) {
+      if (mountedRef.current) {
+        setLoadError(false);
+        setLoadingDiagnosis(false);
+      }
+      return;
+    }
+    if (import.meta.env.DEV && isDevStudentPreview()) {
+      if (mountedRef.current) {
+        setEssays(DEV_PREVIEW_ESSAYS);
+        setLoadError(false);
+        setLoadingDiagnosis(false);
+      }
+      return;
+    }
+    if (mountedRef.current) {
+      setLoadingDiagnosis(true);
+      setLoadError(false);
+    }
+    try {
+      const q = query(
+        collection(db, 'essays'),
+        where('studentId', '==', uid),
+        orderBy('submittedAt', 'desc')
+      );
+      const snap = await getDocs(q);
+      if (mountedRef.current) {
+        setEssays(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Essay, 'id'>) })));
+        setLoadError(false);
+      }
+    } catch {
+      if (mountedRef.current) {
+        setLoadError(true);
+      }
+    } finally {
+      if (mountedRef.current) {
+        setLoadingDiagnosis(false);
+      }
+    }
   }, [uid]);
+
+  useEffect(() => {
+    void loadEssays();
+  }, [loadEssays]);
 
   const avgScores = useMemo(() => computeAverageScores(essays), [essays]);
   const diagnosis = useMemo(
@@ -143,7 +163,27 @@ function TrailsIndexView({
 
       <PageContainer className="space-y-8">
         {/* Recomendação personalizada ou convite para diagnóstico */}
-        {!loadingDiagnosis && (
+        {!loadingDiagnosis && loadError && (
+          <Alert variant="error" title="Não foi possível carregar seu histórico de redações">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span>
+                As trilhas continuam disponíveis normalmente, mas não conseguimos calcular sua
+                recomendação personalizada agora.
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="shrink-0"
+                onClick={() => void loadEssays()}
+              >
+                Tentar novamente
+              </Button>
+            </div>
+          </Alert>
+        )}
+
+        {!loadingDiagnosis && !loadError && (
           <section aria-label="Recomendação de trilha">
             {diagnosis && recommendedTrail ? (
               <Card padding="md" className="border-l-4 border-l-[#1d4ed8]">
@@ -351,11 +391,6 @@ function TrailsIndexView({
               );
             })}
           </div>
-
-          <p className="text-[14px] text-slate-600 pt-2">
-            Em preparação: novas trilhas guiadas para C1 (Norma Culta), C3 (Argumentação) e C4
-            (Coesão).
-          </p>
         </section>
       </PageContainer>
     </div>
@@ -447,6 +482,9 @@ function TrailDetailView({
     if (result.passed && !stepDone) {
       const next = markStepCompleted(uid, trail.id, activeStep.id);
       onProgressChange(next);
+      if (uid && !(import.meta.env.DEV && isDevStudentPreview())) {
+        void pushTrailsProgress(uid, next);
+      }
       showToast('Etapa concluída! Seu progresso foi salvo.', 'success');
     }
   };
@@ -454,6 +492,9 @@ function TrailDetailView({
   const handleToggleComplete = () => {
     const { state: next, completed } = toggleStepCompleted(uid, trail.id, activeStep.id);
     onProgressChange(next);
+    if (uid && !(import.meta.env.DEV && isDevStudentPreview())) {
+      void pushTrailsProgress(uid, next);
+    }
     showToast(
       completed ? 'Etapa marcada como concluída.' : 'Conclusão da etapa desmarcada.',
       completed ? 'success' : 'info'
@@ -920,7 +961,18 @@ export default function Trails() {
   const [progress, setProgress] = useState<TrailsProgressState>(() => loadTrailsProgress(uid));
 
   useEffect(() => {
+    let active = true;
     setProgress(loadTrailsProgress(uid));
+    if (uid && !(import.meta.env.DEV && isDevStudentPreview())) {
+      void syncLearningState(uid).then((synced) => {
+        if (active && synced) {
+          setProgress(synced.trails);
+        }
+      });
+    }
+    return () => {
+      active = false;
+    };
   }, [uid]);
 
   if (!trailId) {

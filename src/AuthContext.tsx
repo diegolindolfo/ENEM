@@ -17,7 +17,8 @@ function normalizePathname(pathname: string): string {
 }
 
 function isLightPublicPath(pathname: string): boolean {
-  return LIGHT_PUBLIC_PATHS.has(normalizePathname(pathname));
+  const normalized = normalizePathname(pathname);
+  return LIGHT_PUBLIC_PATHS.has(normalized) || normalized.startsWith('/evolucao/');
 }
 
 function readAuthHint(): boolean {

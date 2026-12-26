@@ -80,7 +80,7 @@
 - [ ] **MEI / CNPJ** (quando escalar faturamento/nota fiscal; atualmente sem domínio próprio nem MEI).
 
 ### C. Verificações recomendadas antes de abrir vendas em escala
-- [x] **Deploy das regras atualizadas do Firestore (`firestore.rules`)** com `hasAudioFeedback`, `audioDurationSeconds` e coleção `essayAudioFeedback` (publicadas em `gen-lang-client-0951097415` / `ai-studio-5f5744f0-e499-4c7f-8bcd-06cc8d9b49d1`).
+- [x] **Deploy das regras atualizadas do Firestore (`firestore.rules`)** com `hasAudioFeedback`, `audioDurationSeconds`, `essayAudioFeedback`, `users/{uid}/learning`, bloqueio explícito de `leads` e `progressShares`.
 - [ ] **Teste real ponta a ponta de pagamento Pix** (gerar cobrança do Combo Híbrido ou pacote, confirmar webhook Mercado Pago e liberação de créditos).
 - [ ] **Teste real de envio de e-mail via Resend** (API confirmada em produção: `POST /api/send-email` → `200`, `messageId: 01a2982c-b5ec-7f1c-bd43-38d75e637570`; falta confirmar na caixa de entrada que não cai em spam e migrar para remetente de domínio próprio quando disponível).
 - [x] **Teste do fluxo completo autenticado em produção (texto):** aluno → IA (`essay_41c5831c-da10-4aae-b584-d6edc1ee21f2`, 1000/1000) → fila humana (`essay_701f9ef5-0833-40f9-84a1-7c9ab9116aae`) → professor (`800/1000` + e-mail) → visualização final do aluno com 0 erros de console.
@@ -111,7 +111,12 @@
 - [x] **Página visual de campanha (`/conheca`):** experiência paralaxe 2.5D integrada em `public/conheca/` (regras em `vercel.json` e `firebase.json`), com copy alinhada (Grátis / Prática / Com Professor + bio de 15 anos), preservação de `utm_*` e `enem_lead_draft`, sem adicionar peso à `/` principal.
 - [ ] **E-mail de reativação** D+3 para quem cadastrou e não escreveu (exige cron/scheduled function).
 - [ ] **SEO programático** `/temas/<slug>` com os 22 temas do banco.
-- [ ] **Migrar progresso das trilhas** de `localStorage` (`src/lib/trails/progress.ts`) para Firestore e adicionar trilhas de C1, C3 e C4.
+- [x] **Migrar progresso das trilhas** de `localStorage` (`src/lib/trails/progress.ts`) para Firestore (`users/{uid}/learning/state` via `src/lib/learningSync.ts`, incluindo lições de Estudo e favoritos de Repertório com migração automática 1x) e adicionar trilhas de **C1, C3 e C4** (total: 5 trilhas / 21 etapas com diagnóstico exato).
+- [x] **Release 2 (Retenção, Confiança & Segurança, 25/12/2026):**
+  - **Painel de evolução para responsáveis (`/evolucao/:token`):** link somente leitura gerável e revogável em `Evolution.tsx`, sem expor e-mail nem texto da redação, com 0 KB de Firebase na tela pública (`PublicEvolution.tsx` + `server/routes/progressShare.ts`).
+  - **LGPD de leads + exportação:** validação com `zod` e `POST /api/leads/unsubscribe` em `server/routes/leads.ts`; `leads` incluído no JSON de `GET /api/billing/export-data`; regras explícitas de bloqueio no `firestore.rules`.
+  - **Navegação e UX mobile:** bottom nav reduzida para 5 itens em `AppLayout.tsx`, abas unificadas `Lições | Banco de Repertórios` (`Study.tsx`/`Repertoire.tsx`), estados de erro com botão **"Tentar novamente"** (`Dashboard.tsx`, `EssaysHistory.tsx`, `Trails.tsx`) e atalho `Esc` no Tutor IA (`ViewEssay.tsx`).
+  - **Segurança e confiabilidade:** `Content-Security-Policy` em `vercel.json`, verificação do destinatário real em `/api/send-email` para corretores, orçamento máximo de retry `< 45s` em `server/lib/gemini.ts` e preservação de créditos bônus no reset mensal do plano anual.
 - [x] **Configurar `VITE_GA4_ID`** (`G-5PEP3KRHPN`) nas variáveis de ambiente da Vercel (production + preview) e na página `/conheca`.
 - [x] **Release 1 (Auditoria + PRD, 25/12/2026):**
   - Nova imagem Open Graph Disserte (`public/assets/og-image.png`, 1200×630) e `/conheca/` adicionado ao `sitemap.xml`.

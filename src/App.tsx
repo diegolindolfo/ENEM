@@ -17,6 +17,7 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Terms = lazy(() => import('./pages/Terms'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const Pricing = lazy(() => import('./pages/Pricing'));
+const PublicEvolution = lazy(() => import('./pages/PublicEvolution'));
 const StudentDashboard = lazy(() => import('./pages/student/Dashboard'));
 const EssaysHistory = lazy(() => import('./pages/student/EssaysHistory'));
 const NewEssay = lazy(() => import('./pages/student/NewEssay'));
@@ -101,6 +102,7 @@ export default function App() {
                 <Route path="/planos" element={<Pricing />} />
                 <Route path="/termos" element={<Terms />} />
                 <Route path="/privacidade" element={<Privacy />} />
+                <Route path="/evolucao/:token" element={<PublicEvolution />} />
 
                 {/* Shared Profile Route */}
                 <Route

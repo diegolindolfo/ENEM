@@ -155,6 +155,18 @@ service cloud.firestore {
                     );
 
       allow delete: if isAdmin();
+
+      // Progresso sincronizado do aluno (trilhas, aulas e repertórios favoritos)
+      match /learning/{docId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if (isOwner(userId) || isAdmin()) &&
+                              request.resource.data.keys().hasOnly(['trails', 'studyLessons', 'repertoireFavorites', 'updatedAt']) &&
+                              (!('trails' in request.resource.data) || (request.resource.data.trails is map && request.resource.data.trails.size() <= 200)) &&
+                              (!('studyLessons' in request.resource.data) || (request.resource.data.studyLessons is map && request.resource.data.studyLessons.size() <= 200)) &&
+                              (!('repertoireFavorites' in request.resource.data) || (request.resource.data.repertoireFavorites is list && request.resource.data.repertoireFavorites.size() <= 500)) &&
+                              (!('updatedAt' in request.resource.data) || (request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64));
+        allow delete: if isOwner(userId) || isAdmin();
+      }
     }
 
     match /themes/{themeId} {
@@ -250,6 +262,14 @@ service cloud.firestore {
     }
 
     match /essayAudioFeedback/{essayId} {
+      allow read, write: if false;
+    }
+
+    match /leads/{leadId} {
+      allow read, write: if false;
+    }
+
+    match /progressShares/{token} {
       allow read, write: if false;
     }
   }

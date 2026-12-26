@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { BookOpen, Bookmark, Copy, Film, Quote } from 'lucide-react';
+import { useAuth } from '../../AuthContext';
+import { isDevStudentPreview } from '../../lib/devPreview';
+import { pushRepertoireFavorites, syncLearningState } from '../../lib/learningSync';
 import { buttonStyles } from '../../lib/design/styles';
 import { THEME_AXES } from '../../lib/design/tokens';
 import { useToast } from '../../components/Toast';
@@ -337,7 +341,11 @@ const repertoires = [
 ];
 
 export default function Repertoire() {
+  const { currentUser } = useAuth();
   const { showToast } = useToast();
+  const canSyncRemote = Boolean(
+    currentUser?.uid && !(import.meta.env.DEV && isDevStudentPreview())
+  );
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedAxis, setSelectedAxis] = useState('Todos');
   const [favorites, setFavorites] = useState<number[]>(() => {
@@ -359,12 +367,53 @@ export default function Repertoire() {
     }
   }, [favorites]);
 
+  useEffect(() => {
+    const uid = currentUser?.uid;
+    if (!uid || !canSyncRemote) return;
+    let active = true;
+    syncLearningState(uid)
+      .then((remote) => {
+        if (!active || !remote?.repertoireFavorites) return;
+        const remoteIds = remote.repertoireFavorites
+          .map((id) => Number(id))
+          .filter((n) => Number.isInteger(n) && n > 0);
+        if (remoteIds.length === 0) return;
+        setFavorites((prev) => {
+          const merged = Array.from(new Set([...prev, ...remoteIds]));
+          if (merged.length === prev.length) return prev;
+          try {
+            localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(merged));
+          } catch {
+            // Ignore storage failures
+          }
+          return merged;
+        });
+      })
+      .catch(() => {
+        // Mantém estado local se houver falha de rede
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.uid, canSyncRemote]);
+
   const axes = ['Todos', 'Favoritos', ...THEME_AXES];
 
   const toggleFavorite = (id: number) => {
-    setFavorites((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    const next = favorites.includes(id)
+      ? favorites.filter((item) => item !== id)
+      : [...favorites, id];
+    setFavorites(next);
+    try {
+      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage failures
+    }
+    if (currentUser?.uid && canSyncRemote) {
+      void pushRepertoireFavorites(currentUser.uid, next.map(String)).catch(() => {
+        // Mantém atualização instantânea em localStorage
+      });
+    }
   };
 
   const handleCopy = async (title: string, content: string) => {
@@ -399,10 +448,27 @@ export default function Repertoire() {
       <PageHeader
         title="Banco de repertórios"
         subtitle={`${repertoires.length} citações, legislações e alusões nos 9 eixos do ENEM para a Competência 2.`}
-        backTo="/student/study"
-        backLabel="Voltar ao módulo de estudos"
       >
         <div className="space-y-3">
+          <nav
+            aria-label="Alternar entre lições e repertórios"
+            className="inline-flex w-full sm:w-auto items-center rounded-xl bg-slate-200/70 p-1 gap-1"
+          >
+            <Link
+              to="/student/study"
+              className="flex-1 sm:flex-none text-center rounded-lg px-4 py-1.5 text-[13px] font-medium text-slate-600 hover:text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+            >
+              Lições
+            </Link>
+            <Link
+              to="/student/repertoire"
+              aria-current="page"
+              className="flex-1 sm:flex-none text-center rounded-lg px-4 py-1.5 text-[13px] font-semibold bg-white text-slate-900 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+            >
+              Banco de Repertórios
+            </Link>
+          </nav>
+
           <SearchInput
             value={searchTerm}
             onChange={setSearchTerm}

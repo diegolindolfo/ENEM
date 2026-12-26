@@ -7,6 +7,7 @@ export const MODEL_PRIMARY = process.env.GEMINI_MODEL_PRIMARY || 'gemini-2.5-fla
 export const MODEL_FAST = process.env.GEMINI_MODEL_FAST || 'gemini-2.5-flash';
 export const MODEL_FALLBACK = process.env.GEMINI_MODEL_FALLBACK || 'gemini-2.5-flash';
 export const DEFAULT_AI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 24_000;
+export const MAX_TOTAL_RETRY_BUDGET_MS = 44_000;
 
 export function resolveGeminiApiKey(req?: Request): string {
   const role = req?.authUser?.role;
@@ -79,23 +80,37 @@ export async function generateWithRetry(
   const uniqueModels = Array.from(new Set(preferredModels.filter(Boolean)));
   let lastError: unknown = null;
   let attemptsLeft = 2;
+  const startedAt = Date.now();
 
   for (const model of uniqueModels) {
     const triesForModel = uniqueModels.length === 1 ? 2 : 1;
     for (let attempt = 0; attempt < triesForModel && attemptsLeft > 0; attempt++) {
+      const remainingBudget = MAX_TOTAL_RETRY_BUDGET_MS - (Date.now() - startedAt);
+      if (remainingBudget <= 0) {
+        lastError = lastError || new Error('AI_TIMEOUT');
+        attemptsLeft = 0;
+        break;
+      }
+
       attemptsLeft -= 1;
+      const attemptTimeoutMs = Math.min(timeoutMs, remainingBudget);
+
       try {
         const response = await withTimeout(
           genai.models.generateContent({
             ...params,
             model,
           }),
-          timeoutMs
+          attemptTimeoutMs
         );
         return { response, modelUsed: model };
       } catch (err) {
         lastError = err;
         if (isTransientError(err) && attemptsLeft > 0) {
+          const remainingAfterError = MAX_TOTAL_RETRY_BUDGET_MS - (Date.now() - startedAt);
+          if (remainingAfterError <= 800) {
+            break;
+          }
           await delay(800);
           continue;
         }

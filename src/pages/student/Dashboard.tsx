@@ -24,6 +24,7 @@ import {
   Check,
   Sparkles,
   Compass,
+  RefreshCw,
 } from 'lucide-react';
 import { COMPETENCIES, ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
 import { getFriendlyGreeting, pluralize } from '../../lib/text/pluralize';
@@ -35,7 +36,7 @@ import { useToast } from '../../components/Toast';
 import { buttonStyles, inputClassName } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
-import { EmptyState } from '../../components/ui/States';
+import { Alert, EmptyState } from '../../components/ui/States';
 import { DEV_PREVIEW_ESSAYS, DEV_PREVIEW_THEMES, isDevStudentPreview } from '../../lib/devPreview';
 
 export default function StudentDashboard() {
@@ -45,6 +46,9 @@ export default function StudentDashboard() {
   const [suggestedThemes, setSuggestedThemes] = useState<Theme[]>([]);
   const [loading, setLoading] = useState(true);
   const [themesLoading, setThemesLoading] = useState(true);
+  const [essaysError, setEssaysError] = useState<string | null>(null);
+  const [themesError, setThemesError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [editingNickname, setEditingNickname] = useState(false);
   const [nicknameInput, setNicknameInput] = useState('');
   const [savingNickname, setSavingNickname] = useState(false);
@@ -104,6 +108,9 @@ export default function StudentDashboard() {
       return;
     }
 
+    setEssaysError(null);
+    setThemesError(null);
+
     const qAll = query(
       collection(db, 'essays'),
       where('studentId', '==', userProfile.uid),
@@ -118,9 +125,15 @@ export default function StudentDashboard() {
           ...(d.data() as Omit<Essay, 'id'>),
         }));
         setEssays(essaysData);
+        setEssaysError(null);
         setLoading(false);
       },
-      () => setLoading(false)
+      () => {
+        setEssaysError(
+          'Não foi possível carregar suas redações agora. Verifique sua conexão e tente novamente.'
+        );
+        setLoading(false);
+      }
     );
 
     const fetchThemes = async () => {
@@ -130,6 +143,9 @@ export default function StudentDashboard() {
         setSuggestedThemes(
           themesSnapshot.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Theme, 'id'>) }))
         );
+        setThemesError(null);
+      } catch {
+        setThemesError('Não foi possível carregar os temas sugeridos no momento.');
       } finally {
         setThemesLoading(false);
       }
@@ -138,7 +154,7 @@ export default function StudentDashboard() {
     fetchThemes();
 
     return () => unsubscribeAll();
-  }, [userProfile]);
+  }, [userProfile, retryKey]);
 
   const gradedEssays = useMemo(() => essays.filter((e) => e.status === 'graded'), [essays]);
   const recentEssays = useMemo(() => essays.slice(0, 4), [essays]);
@@ -350,10 +366,27 @@ export default function StudentDashboard() {
 
       <PageContainer className="space-y-8">
         {/* Boas-vindas para primeiro acesso OU faixa de desempenho */}
-        <section aria-label="Resumo de desempenho">
+        <section aria-label="Resumo de desempenho" className="space-y-4">
+          {essaysError && (
+            <Alert variant="error" title="Erro ao carregar dados">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span>{essaysError}</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  iconLeft={<RefreshCw className="w-3.5 h-3.5" />}
+                  onClick={() => setRetryKey((k) => k + 1)}
+                  className="shrink-0"
+                >
+                  Tentar novamente
+                </Button>
+              </div>
+            </Alert>
+          )}
           {loading ? (
             <div className="h-32 rounded-2xl bg-white border border-slate-200/80 animate-pulse" />
-          ) : essays.length === 0 ? (
+          ) : essays.length === 0 && essaysError ? null : essays.length === 0 ? (
             <div className="rounded-2xl bg-white border border-[#1d4ed8]/25 ring-1 ring-blue-100 p-6 sm:p-7 space-y-5">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1.5 max-w-2xl">
@@ -501,7 +534,7 @@ export default function StudentDashboard() {
         </section>
 
         {/* Seu próximo passo: diagnóstico grátis ou continuidade da trilha */}
-        {!loading && (
+        {!loading && !(essays.length === 0 && essaysError) && (
           <section aria-labelledby="next-step-heading">
             {gradedEssays.length === 0 ? (
               <div className="rounded-2xl bg-white border border-slate-200/90 border-l-4 border-l-[#1d4ed8] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -674,9 +707,30 @@ export default function StudentDashboard() {
                 </p>
               </div>
 
+              {themesError && (
+                <Alert variant="error" title="Erro ao carregar temas" className="mb-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span>{themesError}</span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      iconLeft={<RefreshCw className="w-3.5 h-3.5" />}
+                      onClick={() => {
+                        setThemesLoading(true);
+                        setRetryKey((k) => k + 1);
+                      }}
+                      className="shrink-0"
+                    >
+                      Tentar novamente
+                    </Button>
+                  </div>
+                </Alert>
+              )}
+
               {themesLoading ? (
                 <div className="h-56 rounded-2xl bg-white border border-slate-200/80 animate-pulse" />
-              ) : suggestedThemes.length === 0 ? (
+              ) : suggestedThemes.length === 0 && themesError ? null : suggestedThemes.length === 0 ? (
                 <EmptyState
                   icon={<BookOpen className="w-6 h-6" />}
                   title="Nenhum tema disponível no momento"
@@ -744,6 +798,21 @@ export default function StudentDashboard() {
 
               {loading ? (
                 <div className="h-64 rounded-2xl bg-white border border-slate-200/80 animate-pulse" />
+              ) : recentEssays.length === 0 && essaysError ? (
+                <Alert variant="error" title="Lista indisponível">
+                  <div className="space-y-2.5">
+                    <p>Não foi possível atualizar sua atividade recente.</p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      iconLeft={<RefreshCw className="w-3.5 h-3.5" />}
+                      onClick={() => setRetryKey((k) => k + 1)}
+                    >
+                      Tentar novamente
+                    </Button>
+                  </div>
+                </Alert>
               ) : recentEssays.length === 0 ? (
                 <EmptyState
                   icon={<FileText className="w-6 h-6" />}

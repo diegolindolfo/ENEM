@@ -159,6 +159,15 @@ export default function ViewEssay() {
   }, [selectedComp]);
 
   useEffect(() => {
+    if (!isChatOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsChatOpen(false);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isChatOpen]);
+
+  useEffect(() => {
     const fetchEssayAndCorrection = async () => {
       if (!id || !userProfile?.uid) return;
       if (import.meta.env.DEV && isDevStudentPreview()) {

@@ -1,11 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  BookOpen,
   Layers,
   Lightbulb,
   Link as LinkIcon,
   ClipboardCheck,
-  ChevronRight,
   ChevronDown,
   Award,
   Compass,
@@ -16,7 +14,8 @@ import {
 import { useLocation, Link } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import { useAuth } from '../../AuthContext';
-import { buttonStyles } from '../../lib/design/styles';
+import { isDevStudentPreview } from '../../lib/devPreview';
+import { pushStudyLessons, syncLearningState } from '../../lib/learningSync';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 
@@ -186,8 +185,11 @@ function estimateReadingMinutes(markdown: string): number {
 
 export default function Study() {
   const location = useLocation();
-  const { userProfile } = useAuth();
-  const storageKey = `enem_study_completed_${userProfile?.uid || 'guest'}`;
+  const { currentUser, userProfile } = useAuth();
+  const canSyncRemote = Boolean(
+    currentUser?.uid && !(import.meta.env.DEV && isDevStudentPreview())
+  );
+  const storageKey = `enem_study_completed_${userProfile?.uid || currentUser?.uid || 'guest'}`;
 
   const [activeCategory, setActiveCategory] = useState('estrutura');
   const [openLessonId, setOpenLessonId] = useState<number | null>(null);
@@ -219,6 +221,36 @@ export default function Study() {
   }, [storageKey]);
 
   useEffect(() => {
+    const uid = currentUser?.uid;
+    if (!uid || !canSyncRemote) return;
+    let active = true;
+    syncLearningState(uid)
+      .then((remote) => {
+        if (!active || !remote?.studyLessons) return;
+        const remoteIds = remote.studyLessons
+          .map((id) => Number(id))
+          .filter((n) => Number.isInteger(n) && n > 0);
+        if (remoteIds.length === 0) return;
+        setCompletedIds((prev) => {
+          const merged = Array.from(new Set([...prev, ...remoteIds]));
+          if (merged.length === prev.length) return prev;
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(merged));
+          } catch {
+            // Ignore storage error
+          }
+          return merged;
+        });
+      })
+      .catch(() => {
+        // Mantém estado local se houver falha de rede
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.uid, canSyncRemote, storageKey]);
+
+  useEffect(() => {
     const state = location.state as { categoryId?: string } | null;
     if (state?.categoryId) {
       setActiveCategory(state.categoryId);
@@ -228,17 +260,20 @@ export default function Study() {
   const completedSet = useMemo(() => new Set(completedIds), [completedIds]);
 
   const toggleLessonComplete = (lessonId: number) => {
-    setCompletedIds((prev) => {
-      const next = prev.includes(lessonId)
-        ? prev.filter((id) => id !== lessonId)
-        : [...prev, lessonId];
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        // Ignore storage error
-      }
-      return next;
-    });
+    const next = completedIds.includes(lessonId)
+      ? completedIds.filter((id) => id !== lessonId)
+      : [...completedIds, lessonId];
+    setCompletedIds(next);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      // Ignore storage error
+    }
+    if (currentUser?.uid && canSyncRemote) {
+      void pushStudyLessons(currentUser.uid, next.map(String)).catch(() => {
+        // Mantém atualização instantânea em localStorage
+      });
+    }
   };
 
   const filteredLessons = lessons.filter((l) => l.categoryId === activeCategory);
@@ -251,13 +286,6 @@ export default function Study() {
       <PageHeader
         title="Módulo de estudos"
         subtitle="Domine a matriz oficial do ENEM por competência e estrutura textual."
-        actions={
-          <Link to="/student/repertoire" className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
-            <BookOpen className="w-4 h-4" aria-hidden="true" />
-            Banco de repertórios
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </Link>
-        }
         tabs={
           <div
             role="tablist"
@@ -297,7 +325,26 @@ export default function Study() {
             })}
           </div>
         }
-      />
+      >
+        <nav
+          aria-label="Alternar entre lições e repertórios"
+          className="inline-flex w-full sm:w-auto items-center rounded-xl bg-slate-200/70 p-1 gap-1"
+        >
+          <Link
+            to="/student/study"
+            aria-current="page"
+            className="flex-1 sm:flex-none text-center rounded-lg px-4 py-1.5 text-[13px] font-semibold bg-white text-slate-900 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+          >
+            Lições
+          </Link>
+          <Link
+            to="/student/repertoire"
+            className="flex-1 sm:flex-none text-center rounded-lg px-4 py-1.5 text-[13px] font-medium text-slate-600 hover:text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+          >
+            Banco de Repertórios
+          </Link>
+        </nav>
+      </PageHeader>
 
       <PageContainer className="space-y-5">
         <div className="rounded-2xl bg-white border border-slate-200/90 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

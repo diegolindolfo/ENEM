@@ -12,6 +12,7 @@ import {
   sendTransactionalEmail,
   type EmailSenderFn,
 } from '../lib/emailSender.js';
+import { getAdminDb, hasServiceAccountCredentials } from '../lib/firebaseAdmin.js';
 import { requireRole } from '../middleware/auth.js';
 
 const emailPayloadSchema = z.discriminatedUnion('type', [
@@ -95,6 +96,33 @@ export function createEmailRouter(deps: EmailRouterDeps = {}) {
           return res.json({ success: true, batchesSent: batches.length, messageIds });
         }
 
+        let recipientEmail = payload.to;
+
+        if (hasServiceAccountCredentials()) {
+          const db = getAdminDb();
+          const essaySnap = await db.collection('essays').doc(payload.essayId).get();
+          if (essaySnap.exists) {
+            const essayData = essaySnap.data() as { studentId?: string } | undefined;
+            if (essayData?.studentId) {
+              const studentSnap = await db.collection('users').doc(essayData.studentId).get();
+              const studentData = studentSnap.exists
+                ? (studentSnap.data() as { email?: string } | undefined)
+                : undefined;
+              const realEmail =
+                typeof studentData?.email === 'string' ? studentData.email.trim().toLowerCase() : '';
+
+              if (realEmail && req.authUser?.role === 'corrector') {
+                if (payload.to.trim().toLowerCase() !== realEmail) {
+                  return res.status(403).json({
+                    error: 'Destinatário não corresponde ao aluno dono desta redação.',
+                  });
+                }
+                recipientEmail = realEmail;
+              }
+            }
+          }
+        }
+
         const { subject, html } = buildEssayGradedEmail({
           studentName: payload.studentName,
           themeTitle: payload.themeTitle,
@@ -105,7 +133,7 @@ export function createEmailRouter(deps: EmailRouterDeps = {}) {
 
         const info = await sendMail({
           from,
-          to: payload.to,
+          to: recipientEmail,
           subject,
           html,
           idempotencyKey: `essay-graded/${payload.essayId}`,

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
-import { db } from '../../firebase';
+import { db, auth } from '../../firebase';
 import { useAuth } from '../../AuthContext';
 import type { Essay } from '../../types';
 import {
@@ -18,15 +18,16 @@ import {
   PolarRadiusAxis,
   Radar,
 } from 'recharts';
-import { TrendingUp, Plus, Info } from 'lucide-react';
+import { TrendingUp, Plus, Info, Copy, Link2, Lock, MessageCircle, Trash2 } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 import { COMPETENCIES, formatDatePtBr } from '../../lib/design/tokens';
 import { formatListPtBr, pluralize } from '../../lib/text/pluralize';
 import { buttonStyles } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
 import { Mascot } from '../../components/ui/Mascot';
-import { EmptyState, LoadingState } from '../../components/ui/States';
+import { Alert, EmptyState, LoadingState } from '../../components/ui/States';
 import { DEV_PREVIEW_ESSAYS, isDevStudentPreview } from '../../lib/devPreview';
 
 interface AngleTickProps {
@@ -76,11 +77,152 @@ function CompetencyAngleTick({ x = 0, y = 0, cx = 0, cy = 0, payload }: AngleTic
   );
 }
 
+interface ProgressShareState {
+  active: boolean;
+  token: string | null;
+  sharePath: string | null;
+  createdAt: string | null;
+}
+
 export default function Evolution() {
-  const { userProfile } = useAuth();
+  const { currentUser, userProfile } = useAuth();
   const { showToast } = useToast();
+  const canShareProgress = Boolean(
+    currentUser?.uid && !(import.meta.env.DEV && isDevStudentPreview())
+  );
   const [essays, setEssays] = useState<Essay[]>([]);
   const [loading, setLoading] = useState(true);
+  const [shareState, setShareState] = useState<ProgressShareState>({
+    active: false,
+    token: null,
+    sharePath: null,
+    createdAt: null,
+  });
+  const [shareLoading, setShareLoading] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!canShareProgress) return;
+    let active = true;
+    const fetchShare = async () => {
+      setShareLoading(true);
+      setShareError(null);
+      try {
+        const user = auth.currentUser;
+        if (!user) return;
+        const idToken = await user.getIdToken();
+        const res = await fetch('/api/progress-share/mine', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        if (!res.ok) {
+          throw new Error('Não foi possível verificar seu link de compartilhamento.');
+        }
+        const data = (await res.json()) as ProgressShareState;
+        if (active) {
+          setShareState({
+            active: Boolean(data.active),
+            token: data.token ?? null,
+            sharePath: data.sharePath ?? null,
+            createdAt: data.createdAt ?? null,
+          });
+        }
+      } catch (err) {
+        if (active) {
+          setShareError(
+            err instanceof Error
+              ? err.message
+              : 'Não foi possível verificar seu link de compartilhamento.'
+          );
+        }
+      } finally {
+        if (active) setShareLoading(false);
+      }
+    };
+    void fetchShare();
+    return () => {
+      active = false;
+    };
+  }, [canShareProgress, currentUser?.uid]);
+
+  const handleGenerateShareLink = async () => {
+    setShareBusy(true);
+    setShareError(null);
+    try {
+      const user = auth.currentUser;
+      if (!user) throw new Error('Faça login para gerar o link.');
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/progress-share', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error || 'Não foi possível gerar o link agora.');
+      }
+      const data = (await res.json()) as {
+        active: true;
+        token: string;
+        sharePath: string;
+        createdAt: string;
+      };
+      setShareState({
+        active: true,
+        token: data.token,
+        sharePath: data.sharePath,
+        createdAt: data.createdAt,
+      });
+      showToast('Link somente leitura gerado!', 'success');
+    } catch (err) {
+      setShareError(
+        err instanceof Error ? err.message : 'Não foi possível gerar o link agora.'
+      );
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
+  const handleRevokeShareLink = async () => {
+    setShareBusy(true);
+    setShareError(null);
+    try {
+      const user = auth.currentUser;
+      if (!user) throw new Error('Faça login para revogar o link.');
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/progress-share', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error || 'Não foi possível revogar o link agora.');
+      }
+      setShareState({ active: false, token: null, sharePath: null, createdAt: null });
+      showToast('Link revogado. Quem tinha o endereço não poderá mais acessar.', 'success');
+    } catch (err) {
+      setShareError(
+        err instanceof Error ? err.message : 'Não foi possível revogar o link agora.'
+      );
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
+  const fullShareUrl =
+    typeof window !== 'undefined' && shareState.active && shareState.sharePath
+      ? `${window.location.origin}${shareState.sharePath}`
+      : '';
+
+  const handleCopyShareLink = async () => {
+    if (!fullShareUrl) return;
+    try {
+      await navigator.clipboard.writeText(fullShareUrl);
+      showToast('Link copiado! Envie para seu responsável.', 'success');
+    } catch {
+      showToast('Não foi possível copiar automaticamente. Copie o endereço manualmente.', 'info');
+    }
+  };
 
   useEffect(() => {
     const fetchEssays = async () => {
@@ -459,6 +601,100 @@ export default function Evolution() {
               </Card>
             </div>
           </>
+        )}
+
+        {!loading && canShareProgress && (
+          <Card padding="md" className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="space-y-1 max-w-[65ch]">
+                <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
+                  <Link2 className="w-5 h-5 text-[#1d4ed8] shrink-0" aria-hidden="true" />
+                  Compartilhar evolução com responsável
+                </h2>
+                <p className="text-[14px] text-slate-600 leading-relaxed flex items-start gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-1" aria-hidden="true" />
+                  <span>
+                    O link é somente leitura e mostra apenas notas, competências e temas —{' '}
+                    <strong className="font-semibold text-slate-800">
+                      nunca o texto das redações
+                    </strong>
+                    . Você pode revogar quando quiser.
+                  </span>
+                </p>
+              </div>
+              {shareState.active && (
+                <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 shrink-0 self-start">
+                  Link ativo
+                </span>
+              )}
+            </div>
+
+            {shareError && <Alert variant="error">{shareError}</Alert>}
+
+            {shareLoading ? (
+              <p className="text-sm text-slate-500">Verificando status do compartilhamento...</p>
+            ) : shareState.active && fullShareUrl ? (
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <input
+                    type="text"
+                    readOnly
+                    value={fullShareUrl}
+                    aria-label="Link somente leitura da evolução"
+                    onFocus={(e) => e.currentTarget.select()}
+                    className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-[13px] text-slate-700 font-mono truncate focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/25 focus:border-[#1d4ed8]"
+                  />
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    iconLeft={<Copy className="w-3.5 h-3.5" />}
+                    onClick={handleCopyShareLink}
+                    className="shrink-0"
+                  >
+                    Copiar link
+                  </Button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      `Acompanhe minha evolução de notas na redação do ENEM pela Disserte (somente leitura, sem o texto das redações): ${fullShareUrl}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                    Enviar no WhatsApp
+                  </a>
+
+                  <button
+                    type="button"
+                    disabled={shareBusy}
+                    onClick={() => void handleRevokeShareLink()}
+                    className="inline-flex items-center gap-1.5 text-[13px] font-medium text-rose-700 hover:text-rose-800 hover:underline disabled:opacity-50 cursor-pointer rounded-md px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    {shareBusy ? 'Revogando...' : 'Revogar link'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  loading={shareBusy}
+                  iconLeft={<Link2 className="w-4 h-4" />}
+                  onClick={() => void handleGenerateShareLink()}
+                >
+                  Gerar link somente leitura
+                </Button>
+              </div>
+            )}
+          </Card>
         )}
       </PageContainer>
     </div>

@@ -260,6 +260,81 @@ describe('POST /api/leads & POST /api/me/acquisition', () => {
     });
   });
 
+  describe('POST /api/leads/unsubscribe', () => {
+    it('rejeita com 400 quando nenhum contato é informado ou contato é inválido', async () => {
+      const { app, writes } = makeLeadsTestApp();
+
+      const resEmpty = await request(app).post('/api/leads/unsubscribe').send({});
+      expect(resEmpty.status).toBe(400);
+
+      const resBadEmail = await request(app)
+        .post('/api/leads/unsubscribe')
+        .send({ email: 'nao-e-email' });
+      expect(resBadEmail.status).toBe(400);
+
+      const resBadWa = await request(app)
+        .post('/api/leads/unsubscribe')
+        .send({ whatsapp: '123' });
+      expect(resBadWa.status).toBe(400);
+
+      expect(writes).toHaveLength(0);
+    });
+
+    it('marca consent=false e unsubscribedAt para lead existente por e-mail', async () => {
+      const email = 'sair@example.com';
+      const docId = createHash('sha256').update(email).digest('hex');
+      const { app, collections, writes } = makeLeadsTestApp({
+        leads: {
+          [docId]: { email, consent: true, interests: ['tema_semana'] },
+        },
+      });
+
+      const res = await request(app)
+        .post('/api/leads/unsubscribe')
+        .send({ email: '  Sair@Example.com ' });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ ok: true, unsubscribed: true });
+      expect(writes).toHaveLength(1);
+      expect(writes[0].collection).toBe('leads');
+      expect(writes[0].docId).toBe(docId);
+      expect(writes[0].options).toEqual({ merge: true });
+
+      const updated = collections.get('leads')?.get(docId);
+      expect(updated?.consent).toBe(false);
+      expect(updated?.unsubscribedAt).toBe('2026-05-10T12:00:00.000Z');
+    });
+
+    it('marca consent=false e unsubscribedAt por WhatsApp e retorna ok mesmo se contato não existir', async () => {
+      const { app, collections, writes } = makeLeadsTestApp({
+        leads: {
+          'wa:11988887777': { whatsapp: '11988887777', consent: true },
+        },
+      });
+
+      const resExisting = await request(app)
+        .post('/api/leads/unsubscribe')
+        .send({ whatsapp: '(11) 98888-7777' });
+
+      expect(resExisting.status).toBe(200);
+      expect(resExisting.body).toEqual({ ok: true, unsubscribed: true });
+      expect(writes).toHaveLength(1);
+      expect(collections.get('leads')?.get('wa:11988887777')?.consent).toBe(false);
+      expect(collections.get('leads')?.get('wa:11988887777')?.unsubscribedAt).toBe(
+        '2026-05-10T12:00:00.000Z'
+      );
+
+      // Contato inexistente retorna 200 sem criar documento nem vazar existência
+      const resMissing = await request(app)
+        .post('/api/leads/unsubscribe')
+        .send({ email: 'naoexiste@example.com' });
+
+      expect(resMissing.status).toBe(200);
+      expect(resMissing.body).toEqual({ ok: true, unsubscribed: true });
+      expect(writes).toHaveLength(1);
+    });
+  });
+
   describe('POST /api/me/acquisition', () => {
     it('exige autenticação (401 sem token)', async () => {
       const { app } = makeLeadsTestApp();

@@ -58,9 +58,14 @@ export default function AppLayout() {
   };
 
   const navItems = getNavItems();
+  const bottomNavItems =
+    userProfile?.role === 'student'
+      ? navItems.filter((item) => item.path !== '/profile')
+      : navItems;
 
   const isActive = (item: { path: string; exact: boolean }) => {
     if (item.path === '/student/essays' && location.pathname.includes('/student/essay/')) return true;
+    if (item.path === '/student/study' && location.pathname.startsWith('/student/repertoire')) return true;
     if (item.path === '/corrector' && location.pathname.includes('/corrector/grade/')) return true;
     if (item.exact) return location.pathname === item.path;
     return location.pathname.startsWith(item.path);
@@ -180,6 +185,17 @@ export default function AppLayout() {
             >
               Planos
             </Link>
+            <Link
+              to="/profile"
+              aria-label="Perfil"
+              className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+            >
+              <Avatar
+                src={currentUser?.photoURL || userProfile?.avatarUrl}
+                name={userProfile?.name}
+                size="sm"
+              />
+            </Link>
           </div>
         )}
         <div className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-8">
@@ -192,7 +208,7 @@ export default function AppLayout() {
           className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xs border-t border-slate-200/80 z-40 px-1 pb-safe print:hidden"
         >
           <div className="flex justify-around items-center h-16">
-            {navItems.map((item) => {
+            {bottomNavItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item);
               return (

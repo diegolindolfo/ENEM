@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { FieldValue } from 'firebase-admin/firestore';
+import { z } from 'zod';
 import { getAdminDb, hasServiceAccountCredentials } from '../lib/firebaseAdmin.js';
 
 export const ALLOWED_LEAD_INTERESTS = [
@@ -107,6 +108,28 @@ export interface LeadsRouterDeps {
   now?: () => Date;
 }
 
+const leadBodySchema = z.object({
+  website: z.unknown().optional(),
+  consent: z.unknown().optional(),
+  interest: z.unknown().optional(),
+  email: z.unknown().optional(),
+  whatsapp: z.unknown().optional(),
+  name: z.unknown().optional(),
+  acquisition: z.unknown().optional(),
+});
+
+const leadUnsubscribeSchema = z
+  .object({
+    email: z.string().optional(),
+    whatsapp: z.string().optional(),
+  })
+  .refine(
+    (data) =>
+      (typeof data.email === 'string' && data.email.trim().length > 0) ||
+      (typeof data.whatsapp === 'string' && data.whatsapp.trim().length > 0),
+    { message: 'Informe um e-mail ou WhatsApp para cancelar o recebimento.' }
+  );
+
 export function createLeadsRouters(deps: LeadsRouterDeps = {}) {
   const publicLeadsRouter = Router();
   const meAcquisitionRouter = Router();
@@ -141,12 +164,12 @@ export function createLeadsRouters(deps: LeadsRouterDeps = {}) {
 
   // POST /api/leads — captura pública de leads sem login
   publicLeadsRouter.post('/', leadsLimiter, async (req: Request, res: Response) => {
-    const body = req.body;
-    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    const bodyCheck = leadBodySchema.safeParse(req.body);
+    if (!bodyCheck.success || !req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
       return res.status(400).json({ error: 'Dados inválidos.' });
     }
 
-    const payload = body as Record<string, unknown>;
+    const payload = bodyCheck.data;
 
     // Honeypot anti-bot: responde 200 silenciosamente sem gravar nada
     if (typeof payload.website === 'string' && payload.website.trim().length > 0) {
@@ -241,6 +264,68 @@ export function createLeadsRouters(deps: LeadsRouterDeps = {}) {
     } catch (error) {
       console.error('Error saving lead:', error);
       return res.status(500).json({ error: 'Não foi possível salvar seu cadastro. Tente novamente.' });
+    }
+  });
+
+  // POST /api/leads/unsubscribe — descadastro LGPD público (não vaza se o contato existe)
+  publicLeadsRouter.post('/unsubscribe', leadsLimiter, async (req: Request, res: Response) => {
+    const parsed = leadUnsubscribeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: parsed.error.issues[0]?.message || 'Informe um e-mail ou WhatsApp válido.',
+      });
+    }
+
+    const emailCheck = normalizeLeadEmail(parsed.data.email);
+    if (!emailCheck.valid) {
+      return res.status(400).json({ error: 'Informe um e-mail válido.' });
+    }
+
+    const whatsappCheck = normalizeLeadWhatsapp(parsed.data.whatsapp);
+    if (!whatsappCheck.valid) {
+      return res.status(400).json({
+        error: 'Informe um WhatsApp válido com DDD (10 a 13 dígitos).',
+      });
+    }
+
+    if (!emailCheck.value && !whatsappCheck.value) {
+      return res.status(400).json({
+        error: 'Informe um e-mail ou WhatsApp para cancelar o recebimento.',
+      });
+    }
+
+    if (!canUseDb()) {
+      return res.status(503).json({
+        error: 'Serviço temporariamente indisponível. Tente novamente em instantes.',
+      });
+    }
+
+    try {
+      const db = getDb();
+      const nowIso = now().toISOString();
+      const docIds = new Set<string>();
+      if (emailCheck.value) docIds.add(computeLeadDocId(emailCheck.value));
+      if (whatsappCheck.value) docIds.add(computeLeadDocId(undefined, whatsappCheck.value));
+
+      for (const docId of docIds) {
+        const leadRef = db.collection('leads').doc(docId);
+        const snap = await leadRef.get();
+        if (snap.exists) {
+          await leadRef.set(
+            {
+              unsubscribedAt: nowIso,
+              consent: false,
+              updatedAt: FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
+        }
+      }
+
+      return res.status(200).json({ ok: true, unsubscribed: true });
+    } catch (error) {
+      console.error('Error unsubscribing lead:', error);
+      return res.status(500).json({ error: 'Não foi possível processar sua solicitação agora.' });
     }
   });
 

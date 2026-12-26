@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
@@ -744,6 +744,7 @@ export function createBillingRouters(deps: BillingRouterDeps = {}) {
           recentOrders,
           essays: [],
           corrections: [],
+          leads: [],
         });
       }
 
@@ -754,14 +755,35 @@ export function createBillingRouters(deps: BillingRouterDeps = {}) {
         db.collection('corrections').where('studentId', '==', uid).get(),
       ]);
 
+      const profileData = userSnap.exists ? userSnap.data() : null;
+      const leads: Array<Record<string, unknown>> = [];
+      const userEmail = String(
+        (profileData as { email?: string } | null)?.email || req.authUser?.email || ''
+      )
+        .trim()
+        .toLowerCase();
+
+      if (userEmail) {
+        try {
+          const leadDocId = createHash('sha256').update(userEmail).digest('hex');
+          const leadSnap = await db.collection('leads').doc(leadDocId).get();
+          if (leadSnap.exists) {
+            leads.push({ id: leadSnap.id, ...leadSnap.data() });
+          }
+        } catch {
+          // Não bloqueia exportação LGPD caso a consulta de leads falhe
+        }
+      }
+
       return res.json({
         exportedAt: new Date().toISOString(),
         uid,
-        profile: userSnap.exists ? userSnap.data() : null,
+        profile: profileData,
         billing,
         recentOrders,
         essays: essaysSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
         corrections: correctionsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+        leads,
       });
     } catch (error) {
       if (error instanceof EntitlementError) {

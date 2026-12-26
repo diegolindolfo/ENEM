@@ -1,5 +1,10 @@
 export type CompetencyKey = 'c1' | 'c2' | 'c3' | 'c4' | 'c5';
-export type TrailId = 'c5-intervencao' | 'c2-repertorio';
+export type TrailId =
+  | 'c1-norma'
+  | 'c2-repertorio'
+  | 'c3-argumentacao'
+  | 'c4-coesao'
+  | 'c5-intervencao';
 
 export interface CompetencyScoresInput {
   c1?: number;
@@ -20,12 +25,20 @@ export interface CompetencyDiagnosis {
 
 const PRIORITY_ORDER: readonly CompetencyKey[] = ['c5', 'c2', 'c3', 'c4', 'c1'];
 
-const COMPETENCY_LABELS: Record<CompetencyKey, { code: string; name: string }> = {
-  c1: { code: 'C1', name: 'Norma Culta' },
-  c2: { code: 'C2', name: 'Tema e Repertório' },
-  c3: { code: 'C3', name: 'Argumentação' },
-  c4: { code: 'C4', name: 'Coesão' },
-  c5: { code: 'C5', name: 'Proposta de intervenção' },
+const COMPETENCY_TO_TRAIL: Record<CompetencyKey, TrailId> = {
+  c1: 'c1-norma',
+  c2: 'c2-repertorio',
+  c3: 'c3-argumentacao',
+  c4: 'c4-coesao',
+  c5: 'c5-intervencao',
+};
+
+const COMPETENCY_REASONS: Record<CompetencyKey, string> = {
+  c1: 'Elimine erros de crase, regência, concordância e vírgula entre sujeito e verbo para proteger seus pontos na norma culta.',
+  c2: 'Trocar citações genéricas por repertório específico, pertinente e produtivo eleva a C2 e fortalece toda a sua argumentação.',
+  c3: 'Estruture uma tese com dois recortes claros, aprofunde causas e consequências e feche cada parágrafo sem cair no senso comum.',
+  c4: 'Domine operadores interparágrafos, conectivos intraparágrafo e referenciação para garantir fluidez sem repetições.',
+  c5: 'Cada elemento completo na proposta de intervenção vale 40 pontos na matriz do INEP. Pratique os 5 elementos e o detalhamento nesta trilha guiada.',
 };
 
 function normalizeScore(value: number | undefined): number | null {
@@ -73,58 +86,17 @@ export function diagnoseCompetencies(scores: CompetencyScoresInput): CompetencyD
       exactMatch: true,
       headline: 'Você atingiu 200/200 em todas as competências',
       reason:
-        'Excelente constância. Use as trilhas de C5 e C2 como revisão rápida para manter esse padrão em temas mais difíceis.',
+        'Excelente constância. Use as trilhas de C1 a C5 como revisão rápida para manter esse padrão em temas mais difíceis.',
     };
   }
 
-  const label = COMPETENCY_LABELS[weakestKey];
-
-  if (weakestKey === 'c5') {
-    return {
-      weakestKey: 'c5',
-      weakestScore,
-      recommendedTrailId: 'c5-intervencao',
-      exactMatch: true,
-      headline: `Seu maior potencial de ganho está na C5 (${weakestScore}/200)`,
-      reason:
-        'Cada elemento completo na proposta de intervenção vale 40 pontos na matriz do INEP. Pratique os 5 elementos e o detalhamento nesta trilha guiada.',
-    };
-  }
-
-  if (weakestKey === 'c2') {
-    return {
-      weakestKey: 'c2',
-      weakestScore,
-      recommendedTrailId: 'c2-repertorio',
-      exactMatch: true,
-      headline: `Seu maior potencial de ganho está na C2 (${weakestScore}/200)`,
-      reason:
-        'Trocar citações genéricas por repertório específico, pertinente e produtivo eleva a C2 e fortalece toda a sua argumentação.',
-    };
-  }
-
-  const c5Val = normalizeScore(scores.c5) ?? 200;
-  const c2Val = normalizeScore(scores.c2) ?? 200;
-  const recommendC5 = c5Val <= c2Val;
-  const recommendedTrailId: TrailId = recommendC5 ? 'c5-intervencao' : 'c2-repertorio';
-
-  if (recommendC5) {
-    return {
-      weakestKey,
-      weakestScore,
-      recommendedTrailId,
-      exactMatch: false,
-      headline: `Sua menor nota foi na ${label.code} (${weakestScore}/200)`,
-      reason: `Enquanto preparamos a trilha específica de ${label.code} (${label.name}), comece pela trilha de C5: ajustar os 5 elementos da intervenção é o ganho mais rápido de pontos.`,
-    };
-  }
-
+  const code = weakestKey.toUpperCase();
   return {
     weakestKey,
     weakestScore,
-    recommendedTrailId,
-    exactMatch: false,
-    headline: `Sua menor nota foi na ${label.code} (${weakestScore}/200)`,
-    reason: `Enquanto preparamos a trilha específica de ${label.code} (${label.name}), comece pela trilha de C2 (Repertório), que ajuda a sustentar melhor o seu projeto de texto.`,
+    recommendedTrailId: COMPETENCY_TO_TRAIL[weakestKey],
+    exactMatch: true,
+    headline: `Seu maior potencial de ganho está na ${code} (${weakestScore}/200)`,
+    reason: COMPETENCY_REASONS[weakestKey],
   };
 }

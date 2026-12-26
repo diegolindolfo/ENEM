@@ -49,9 +49,39 @@ function sanitizeState(raw: unknown): TrailsProgressState {
   return { version: 1, completed: cleaned };
 }
 
+export function mergeTrailsProgress(
+  a: TrailsProgressState,
+  b: TrailsProgressState
+): TrailsProgressState {
+  const safeA = sanitizeState(a);
+  const safeB = sanitizeState(b);
+  const mergedCompleted: Record<string, string[]> = {};
+  const allTrailIds = new Set([
+    ...Object.keys(safeA.completed),
+    ...Object.keys(safeB.completed),
+  ]);
+
+  for (const trailId of allTrailIds) {
+    const mergedSteps = Array.from(
+      new Set([
+        ...(safeA.completed[trailId] || []),
+        ...(safeB.completed[trailId] || []),
+      ])
+    );
+    if (mergedSteps.length > 0) {
+      mergedCompleted[trailId] = mergedSteps;
+    }
+  }
+
+  return {
+    version: 1,
+    completed: mergedCompleted,
+  };
+}
+
 /**
  * Carrega o progresso das trilhas do localStorage.
- * Encapsulado para futura migração transparente para Firestore.
+ * Sincronizado com Firestore via src/lib/learningSync.ts.
  */
 export function loadTrailsProgress(
   uid?: string | null,

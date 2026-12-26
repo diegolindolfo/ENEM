@@ -175,7 +175,7 @@ export function normalizeBillingState(
     } else if (plan === 'ai_annual' && nextMonthlyResetAt) {
       let resetDate = new Date(nextMonthlyResetAt);
       if (!Number.isNaN(resetDate.getTime()) && resetDate.getTime() <= now.getTime()) {
-        aiCredits = PASS_MONTHLY_AI_CREDITS;
+        aiCredits = Math.max(aiCredits, PASS_MONTHLY_AI_CREDITS);
         aiMonthlyLimit = PASS_MONTHLY_AI_CREDITS;
         let guard = 0;
         while (resetDate.getTime() <= now.getTime() && guard < 15) {
@@ -951,7 +951,15 @@ export class FirestoreEntitlementStore implements EntitlementStore {
         committedAt: new Date().toISOString(),
       });
     } catch (err) {
-      console.warn('Could not commit credit reservation:', err);
+      console.warn(
+        JSON.stringify({
+          level: 'warn',
+          event: 'credit_reservation_commit_failed',
+          reservationId,
+          refId: refId || null,
+          error: err instanceof Error ? err.message : 'unknown_error',
+        })
+      );
     }
   }
 

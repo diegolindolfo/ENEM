@@ -4,13 +4,14 @@ import { db } from '../../firebase';
 import { useAuth } from '../../AuthContext';
 import type { Essay, EssayStatus } from '../../types';
 import { Link } from 'react-router-dom';
-import { FileText, Plus, ArrowRight } from 'lucide-react';
+import { FileText, Plus, ArrowRight, RefreshCw } from 'lucide-react';
 import { ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
 import { pluralize } from '../../lib/text/pluralize';
 import { buttonStyles } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { Button } from '../../components/ui/Button';
 import { SearchInput } from '../../components/ui/FormField';
-import { EmptyState, LoadingState } from '../../components/ui/States';
+import { Alert, EmptyState, LoadingState } from '../../components/ui/States';
 import { DEV_PREVIEW_ESSAYS, isDevStudentPreview } from '../../lib/devPreview';
 
 type FilterStatus = 'all' | EssayStatus;
@@ -27,6 +28,8 @@ export default function EssaysHistory() {
   const { userProfile } = useAuth();
   const [essays, setEssays] = useState<Essay[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [filter, setFilter] = useState<FilterStatus>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -35,10 +38,12 @@ export default function EssaysHistory() {
 
     if (import.meta.env.DEV && isDevStudentPreview()) {
       setEssays(DEV_PREVIEW_ESSAYS);
+      setLoadError(null);
       setLoading(false);
       return;
     }
 
+    setLoadError(null);
     const q = query(
       collection(db, 'essays'),
       where('studentId', '==', userProfile.uid),
@@ -53,13 +58,19 @@ export default function EssaysHistory() {
           ...(d.data() as Omit<Essay, 'id'>),
         }));
         setEssays(essaysData);
+        setLoadError(null);
         setLoading(false);
       },
-      () => setLoading(false)
+      () => {
+        setLoadError(
+          'Não foi possível carregar suas redações agora. Verifique sua conexão e tente novamente.'
+        );
+        setLoading(false);
+      }
     );
 
     return () => unsubscribe();
-  }, [userProfile]);
+  }, [userProfile, retryKey]);
 
   const searchMatchingEssays = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -172,10 +183,27 @@ export default function EssaysHistory() {
         />
       </PageHeader>
 
-      <PageContainer>
+      <PageContainer className="space-y-4">
+        {loadError && (
+          <Alert variant="error" title="Erro ao carregar redações">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span>{loadError}</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                iconLeft={<RefreshCw className="w-3.5 h-3.5" />}
+                onClick={() => setRetryKey((k) => k + 1)}
+                className="shrink-0"
+              >
+                Tentar novamente
+              </Button>
+            </div>
+          </Alert>
+        )}
         {loading ? (
           <LoadingState label="Carregando suas redações..." />
-        ) : filteredEssays.length === 0 ? (
+        ) : filteredEssays.length === 0 && loadError ? null : filteredEssays.length === 0 ? (
           <EmptyState
             icon={<FileText className="w-6 h-6" />}
             title={

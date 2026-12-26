@@ -8,6 +8,7 @@ import {
   isStepCompleted,
   loadTrailsProgress,
   markStepCompleted,
+  mergeTrailsProgress,
   toggleStepCompleted,
 } from '../progress';
 
@@ -36,69 +37,80 @@ function createMemoryStorage(): Storage {
 }
 
 describe('diagnoseCompetencies', () => {
-  it('identifica a menor competência quando C5 é a mais baixa (exactMatch = true)', () => {
-    const res = diagnoseCompetencies({ c1: 160, c2: 160, c3: 160, c4: 160, c5: 120 });
-    expect(res.weakestKey).toBe('c5');
-    expect(res.weakestScore).toBe(120);
-    expect(res.recommendedTrailId).toBe('c5-intervencao');
-    expect(res.exactMatch).toBe(true);
-    expect(res.headline).toContain('C5');
-  });
+  it('retorna trilha exata (exactMatch = true) para todas as 5 competências C1–C5', () => {
+    const cases: Array<{
+      scores: { c1: number; c2: number; c3: number; c4: number; c5: number };
+      expectedKey: 'c1' | 'c2' | 'c3' | 'c4' | 'c5';
+      expectedTrail: string;
+      expectedScore: number;
+    }> = [
+      {
+        scores: { c1: 80, c2: 160, c3: 160, c4: 160, c5: 160 },
+        expectedKey: 'c1',
+        expectedTrail: 'c1-norma',
+        expectedScore: 80,
+      },
+      {
+        scores: { c1: 160, c2: 80, c3: 160, c4: 160, c5: 160 },
+        expectedKey: 'c2',
+        expectedTrail: 'c2-repertorio',
+        expectedScore: 80,
+      },
+      {
+        scores: { c1: 160, c2: 160, c3: 100, c4: 160, c5: 160 },
+        expectedKey: 'c3',
+        expectedTrail: 'c3-argumentacao',
+        expectedScore: 100,
+      },
+      {
+        scores: { c1: 160, c2: 160, c3: 160, c4: 120, c5: 160 },
+        expectedKey: 'c4',
+        expectedTrail: 'c4-coesao',
+        expectedScore: 120,
+      },
+      {
+        scores: { c1: 160, c2: 160, c3: 160, c4: 160, c5: 120 },
+        expectedKey: 'c5',
+        expectedTrail: 'c5-intervencao',
+        expectedScore: 120,
+      },
+    ];
 
-  it('identifica a menor competência quando C2 é a mais baixa (exactMatch = true)', () => {
-    const res = diagnoseCompetencies({ c1: 160, c2: 80, c3: 160, c4: 160, c5: 160 });
-    expect(res.weakestKey).toBe('c2');
-    expect(res.weakestScore).toBe(80);
-    expect(res.recommendedTrailId).toBe('c2-repertorio');
-    expect(res.exactMatch).toBe(true);
-    expect(res.headline).toContain('C2');
+    for (const c of cases) {
+      const res = diagnoseCompetencies(c.scores);
+      expect(res.weakestKey).toBe(c.expectedKey);
+      expect(res.weakestScore).toBe(c.expectedScore);
+      expect(res.recommendedTrailId).toBe(c.expectedTrail);
+      expect(res.exactMatch).toBe(true);
+      expect(res.headline).toContain(c.expectedKey.toUpperCase());
+    }
   });
 
   it('aplica desempate estrito na ordem C5 > C2 > C3 > C4 > C1', () => {
-    // Empate geral -> prioriza C5
     const tieAll = diagnoseCompetencies({ c1: 120, c2: 120, c3: 120, c4: 120, c5: 120 });
     expect(tieAll.weakestKey).toBe('c5');
     expect(tieAll.recommendedTrailId).toBe('c5-intervencao');
     expect(tieAll.exactMatch).toBe(true);
 
-    // Empate entre C2, C3, C4, C1 -> prioriza C2
     const tieNoC5 = diagnoseCompetencies({ c1: 120, c2: 120, c3: 120, c4: 120, c5: 160 });
     expect(tieNoC5.weakestKey).toBe('c2');
     expect(tieNoC5.recommendedTrailId).toBe('c2-repertorio');
     expect(tieNoC5.exactMatch).toBe(true);
 
-    // Empate entre C3, C4, C1 -> prioriza C3
     const tieC3C4C1 = diagnoseCompetencies({ c1: 120, c2: 160, c3: 120, c4: 120, c5: 160 });
     expect(tieC3C4C1.weakestKey).toBe('c3');
-    expect(tieC3C4C1.exactMatch).toBe(false);
+    expect(tieC3C4C1.recommendedTrailId).toBe('c3-argumentacao');
+    expect(tieC3C4C1.exactMatch).toBe(true);
 
-    // Empate entre C4 e C1 -> prioriza C4
     const tieC4C1 = diagnoseCompetencies({ c1: 120, c2: 160, c3: 160, c4: 120, c5: 160 });
     expect(tieC4C1.weakestKey).toBe('c4');
-    expect(tieC4C1.exactMatch).toBe(false);
+    expect(tieC4C1.recommendedTrailId).toBe('c4-coesao');
+    expect(tieC4C1.exactMatch).toBe(true);
 
-    // Apenas C1 é menor -> C1
     const onlyC1 = diagnoseCompetencies({ c1: 80, c2: 160, c3: 160, c4: 160, c5: 160 });
     expect(onlyC1.weakestKey).toBe('c1');
-    expect(onlyC1.exactMatch).toBe(false);
-  });
-
-  it('para C1, C3 ou C4 (exactMatch = false), recomenda C5 se c5 <= c2, senão C2', () => {
-    const preferC5OnTie = diagnoseCompetencies({ c1: 160, c2: 160, c3: 80, c4: 160, c5: 160 });
-    expect(preferC5OnTie.weakestKey).toBe('c3');
-    expect(preferC5OnTie.exactMatch).toBe(false);
-    expect(preferC5OnTie.recommendedTrailId).toBe('c5-intervencao');
-    expect(preferC5OnTie.reason).toContain('C3');
-
-    const preferC5WhenLower = diagnoseCompetencies({ c1: 160, c2: 200, c3: 120, c4: 160, c5: 160 });
-    expect(preferC5WhenLower.recommendedTrailId).toBe('c5-intervencao');
-    expect(preferC5WhenLower.exactMatch).toBe(false);
-
-    const preferC2WhenLower = diagnoseCompetencies({ c1: 80, c2: 120, c3: 160, c4: 160, c5: 200 });
-    expect(preferC2WhenLower.weakestKey).toBe('c1');
-    expect(preferC2WhenLower.recommendedTrailId).toBe('c2-repertorio');
-    expect(preferC2WhenLower.exactMatch).toBe(false);
-    expect(preferC2WhenLower.reason).toContain('C1');
+    expect(onlyC1.recommendedTrailId).toBe('c1-norma');
+    expect(onlyC1.exactMatch).toBe(true);
   });
 
   it('lida com notas vazias ou todas em 200/200 de forma segura', () => {
@@ -110,6 +122,23 @@ describe('diagnoseCompetencies', () => {
     expect(maxed.weakestScore).toBe(200);
     expect(maxed.recommendedTrailId).toBe('c5-intervencao');
     expect(maxed.exactMatch).toBe(true);
+  });
+});
+
+describe('trails catalog order and structure', () => {
+  it('mantém as 5 trilhas na ordem esperada C5, C2, C3, C4, C1', () => {
+    expect(TRAILS.map((t) => t.id)).toEqual([
+      'c5-intervencao',
+      'c2-repertorio',
+      'c3-argumentacao',
+      'c4-coesao',
+      'c1-norma',
+    ]);
+    expect(getTrailById('c1-norma')?.steps).toHaveLength(4);
+    expect(getTrailById('c3-argumentacao')?.steps).toHaveLength(4);
+    expect(getTrailById('c4-coesao')?.steps).toHaveLength(4);
+    expect(getTrailById('c5-intervencao')?.steps).toHaveLength(4);
+    expect(getTrailById('c2-repertorio')?.steps).toHaveLength(5);
   });
 });
 
@@ -140,24 +169,19 @@ describe('trails progress persistence (localStorage)', () => {
   it('persiste e alterna conclusão de etapas sem duplicar itens', () => {
     const uid = 'aluno-42';
 
-    // Marca como concluída
     const afterMark = markStepCompleted(uid, 'c5-intervencao', 'c5-5-elementos', memStorage);
     expect(isStepCompleted(afterMark, 'c5-intervencao', 'c5-5-elementos')).toBe(true);
 
-    // Idempotência ao marcar de novo
     const afterDuplicate = markStepCompleted(uid, 'c5-intervencao', 'c5-5-elementos', memStorage);
     expect(afterDuplicate.completed['c5-intervencao']).toHaveLength(1);
 
-    // Toggle desmarca
     const toggledOff = toggleStepCompleted(uid, 'c5-intervencao', 'c5-5-elementos', memStorage);
     expect(toggledOff.completed).toBe(false);
     expect(isStepCompleted(toggledOff.state, 'c5-intervencao', 'c5-5-elementos')).toBe(false);
 
-    // Recarrega do storage e confirma persistência
     const reloaded = loadTrailsProgress(uid, memStorage);
     expect(isStepCompleted(reloaded, 'c5-intervencao', 'c5-5-elementos')).toBe(false);
 
-    // Toggle marca novamente
     const toggledOn = toggleStepCompleted(uid, 'c5-intervencao', 'c5-5-elementos', memStorage);
     expect(toggledOn.completed).toBe(true);
     expect(
@@ -165,7 +189,36 @@ describe('trails progress persistence (localStorage)', () => {
     ).toBe(true);
   });
 
-  it('calcula estatísticas de progresso por trilha e geral', () => {
+  it('mergeTrailsProgress faz união sem duplicatas sem mutar os objetos originais', () => {
+    const local = {
+      version: 1 as const,
+      completed: {
+        'c5-intervencao': ['c5-5-elementos', 'c5-agente-especifico'],
+        'c1-norma': ['c1-crase-regencia'],
+      },
+    };
+    const remote = {
+      version: 1 as const,
+      completed: {
+        'c5-intervencao': ['c5-agente-especifico', 'c5-detalhamento'],
+        'c4-coesao': ['c4-interparagrafos'],
+      },
+    };
+
+    const merged = mergeTrailsProgress(remote, local);
+    expect(merged).toEqual({
+      version: 1,
+      completed: {
+        'c5-intervencao': ['c5-agente-especifico', 'c5-detalhamento', 'c5-5-elementos'],
+        'c4-coesao': ['c4-interparagrafos'],
+        'c1-norma': ['c1-crase-regencia'],
+      },
+    });
+    expect(remote.completed['c5-intervencao']).toHaveLength(2);
+    expect(local.completed['c5-intervencao']).toHaveLength(2);
+  });
+
+  it('calcula estatísticas de progresso por trilha e geral (21 etapas no total)', () => {
     const c5Trail = getTrailById('c5-intervencao')!;
     expect(c5Trail.steps).toHaveLength(4);
 
@@ -181,7 +234,7 @@ describe('trails progress persistence (localStorage)', () => {
 
     const overall = getOverallTrailsStats(state, TRAILS);
     expect(overall.completedSteps).toBe(2);
-    expect(overall.totalSteps).toBe(9);
+    expect(overall.totalSteps).toBe(21);
   });
 
   it('ignora JSON corrompido ou versão desconhecida no storage', () => {
@@ -193,7 +246,38 @@ describe('trails progress persistence (localStorage)', () => {
   });
 });
 
-describe('evaluateTrailPractice (avaliador local das trilhas)', () => {
+describe('evaluateTrailPractice (avaliador local das 5 trilhas)', () => {
+  it('aprova todos os goodExample e reprova todos os commonMistake nas trilhas C1, C3 e C4 (e etapas de mesmo tema)', () => {
+    // Em algumas etapas de C5/C2 o goodExample ilustra um tema diferente do enunciado do exercício
+    const differentThemeExamples = new Set([
+      'c5-intervencao/c5-conexao-desenvolvimento',
+      'c2-repertorio/c2-tres-criterios',
+      'c2-repertorio/c2-alerta-bolso',
+      'c2-repertorio/c2-escolher-especifico',
+      'c2-repertorio/c2-produtivo-paragrafo',
+      'c2-repertorio/c2-substituir-citacao',
+    ]);
+
+    for (const trail of TRAILS) {
+      for (const step of trail.steps) {
+        const key = `${trail.id}/${step.id}`;
+        if (differentThemeExamples.has(key)) continue;
+
+        const goodResult = evaluateTrailPractice(step, step.understand.goodExample.text);
+        expect(
+          goodResult.passed,
+          `goodExample deveria passar em ${key}: ${JSON.stringify(goodResult.checks)}`
+        ).toBe(true);
+
+        const badResult = evaluateTrailPractice(step, step.understand.commonMistake.text);
+        expect(
+          badResult.passed,
+          `commonMistake deveria reprovar em ${key}`
+        ).toBe(false);
+      }
+    }
+  });
+
   it('aprova uma proposta C5 com os 5 elementos completos e reprova agente nulo/genérico', () => {
     const c5Trail = getTrailById('c5-intervencao')!;
     const step1 = c5Trail.steps[0];
@@ -228,5 +312,63 @@ describe('evaluateTrailPractice (avaliador local das trilhas)', () => {
     );
     expect(authorial.passed).toBe(true);
     expect(authorial.pocketAlerts).toHaveLength(0);
+  });
+
+  it('valida avaliadores específicos de C3 (tese e causa-consequência), C4 (operadores e referenciação) e C1 (crase e vírgula)', () => {
+    const c3Thesis = getTrailById('c3-argumentacao')!.steps[0];
+    expect(
+      evaluateTrailPractice(
+        c3Thesis,
+        'Nesse cenário, a evasão escolar evidencia um grave impasse social, impulsionado não apenas pela precariedade socioeconômica das famílias, mas também pela baixa atratividade pedagógica do ensino médio.'
+      ).passed
+    ).toBe(true);
+    expect(
+      evaluateTrailPractice(
+        c3Thesis,
+        'A evasão escolar é um problema muito grave na sociedade brasileira e precisa ser resolvida com urgência por todos.'
+      ).passed
+    ).toBe(false);
+
+    const c4Operators = getTrailById('c4-coesao')!.steps[0];
+    expect(
+      evaluateTrailPractice(
+        c4Operators,
+        'Em primeiro plano, a falta de letramento digital favorece boatos. Ademais, algoritmos amplificam conteúdos alarmistas. Portanto, cabe ao Ministério da Educação promover oficinas escolares.'
+      ).passed
+    ).toBe(true);
+    expect(
+      evaluateTrailPractice(
+        c4Operators,
+        'A falta de educação é um problema grave. As redes sociais pioram tudo. O governo precisa criar projetos urgentes agora.'
+      ).passed
+    ).toBe(false);
+
+    const c4Ref = getTrailById('c4-coesao')!.steps[2];
+    expect(
+      evaluateTrailPractice(
+        c4Ref,
+        'As redes sociais moldam a opinião dos jovens. Contudo, essas plataformas expõem a juventude a boatos, fortalecendo esse cenário de vulnerabilidade.'
+      ).passed
+    ).toBe(true);
+    expect(
+      evaluateTrailPractice(
+        c4Ref,
+        'As redes sociais moldam os jovens e as redes sociais expõem os jovens a boatos e as redes sociais afetam os jovens.'
+      ).passed
+    ).toBe(false);
+
+    const c1Comma = getTrailById('c1-norma')!.steps[2];
+    expect(
+      evaluateTrailPractice(
+        c1Comma,
+        'Atualmente, a falta de saneamento básico nas periferias compromete a saúde pública e agrava a desigualdade social.'
+      ).passed
+    ).toBe(true);
+    expect(
+      evaluateTrailPractice(
+        c1Comma,
+        'Atualmente a falta de saneamento básico nas periferias, compromete a saúde pública e agrava a desigualdade social.'
+      ).passed
+    ).toBe(false);
   });
 });

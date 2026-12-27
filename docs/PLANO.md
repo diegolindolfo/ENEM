@@ -1,17 +1,17 @@
 # Plano Disserte — O que já foi e o que falta
 
-**Última atualização:** 25 de dezembro de 2026  
+**Última atualização:** 27 de dezembro de 2026  
 **Produção:** [https://enem-delta.vercel.app](https://enem-delta.vercel.app)  
 **Repositório:** [diegolindolfo/ENEM](https://github.com/diegolindolfo/ENEM)  
-**Último commit publicado:** `76ea3a4` (`feat(ux): simplify student writing flow, onboarding, lead handoff, and conversion copy`)
+**Último commit de código publicado:** `945292f` (`feat(ux): focus traps, clarified submit & free copy, autosave badge, priority feedback, plan table`)
 
 ---
 
 ## Status atual de produção
 
-- **GitHub Actions CI:** run `51821145583` (`quality-and-build`) aprovado (`Typecheck`, `Lint`, `Run tests`, `Build production bundle`).
-- **Vercel Production:** deploy de `76ea3a4` em produção (`https://enem-delta.vercel.app`).
-- **Smoke test em produção (`/`, `/planos`, `/planos?cupom=TESTE`, `/login`, `/student/new-essay`):** `0` erros de console nas rotas normais, `0` jargões técnicos visíveis e sem extravasamento horizontal em desktop (`1440x900`) e mobile (`390x844`).
+- **Qualidade e build (`945292f`):** `npm run typecheck` (0 erros), `npm run lint` (`--max-warnings 0`, 0 warnings), `npm test` (15/15 suítes, 105/105 testes), `npm run build` + `prerender` (27 HTMLs estáticos + `sitemap.xml` de 29 URLs em ~133 ms) e `functions build` (`254.0kb`).
+- **Vercel Production:** deploy de `945292f` em produção (`https://enem-delta.vercel.app`).
+- **QA Playwright (`390×844` e `1440×900`):** `0` erros de console/pageerror, `0` overflow horizontal, header mobile sem CTA duplicado, alvos do scanner com `44px`, comparativo *"Compare em 10 segundos"* em `/planos`, acesso Google explícito em `/login` e **`0 KB` de Firebase baixado no boot de `/`**.
 
 ---
 
@@ -62,11 +62,47 @@
 - **Primeiro acesso sem tela vazia (`Dashboard.tsx`):** card de boas-vindas para novos alunos com saldo gratuito e 3 temas clicáveis direto para o editor.
 - **Copy acessível orientada ao aluno (`LandingPage.tsx`, `Login.tsx`, `Pricing.tsx`, `catalog.ts`, `SmartEditorAssistant.tsx`):** removidos jargões técnicos (`LanguageTool`, `Gemini Decision 2`, `OCR`, `auditoria determinística`), adicionado guia rápido *"Como escolher seu plano"* e cupom discreto/expansível (com auto-abertura via `?cupom=`).
 
+### 10. Rebrand Disserte, Releases 1–3 e Auditoria de UX (Codex CLI)
+- **`2256177` (Rebrand Disserte + Home mobile-first):** identidade **Disserte** aplicada em toda a UI, SEO/OG, PWA/favicon e e-mails; homepage enxugada para 5 seções (~5.400 px mobile) com testador recolhido no celular e visuais leves em `public/assets/home/`.
+- **`b61d934` (Release 1 — Pronto para vender):** tema livre (`?custom=1`), paywall nas trilhas (etapa 1 grátis, etapas 2+ pagas), rótulo `Com Professor (30 dias)`, controle de 30 vagas/mês com lista de espera (`/api/billing/availability`), cota em `/api/ai/rewrite-plan`, nova `og-image.png`, suporte público e boot zero-Firebase em rotas públicas leves.
+- **`b1953ac` (Release 2 — Retenção, Confiança e Segurança):** 5 trilhas completas C1–C5 (21 etapas) com sync no Firestore (`users/{uid}/learning/state`), painel somente leitura para responsáveis (`/evolucao/:token`), bottom nav com 5 itens, `Lições | Banco de Repertórios`, banners de erro com retry, `zod` + descadastro LGPD em leads, CSP e `firestore.rules` deployadas.
+- **`a0a20d9` (Release 3 — SEO Programático):** 22 páginas públicas `/temas` e `/temas/:slug` (0 KB Firebase), `usePageMeta`/canonical por rota, prerender estático Node puro (`scripts/prerender.mjs`, 27 HTMLs) e `sitemap.xml` com 29 URLs.
+- **`945292f` (Correções da Auditoria Independente de UX — Codex CLI):** hook reutilizável `useDialogFocusTrap` (+ teste) em `UpgradeModal`, `ConfirmModal` e modais/Tutor IA de `ViewEssay` (`aria-modal="true"`); acesso Google e copy unificada das *"2 correções completas com IA grátis (a 1ª já entrega diagnóstico C1–C5)"*; remoção do CTA duplicado no header mobile da landing; escopo parcial C2/C4 e alvos `44px` no scanner; indicador de auto-save no editor + cartões claros de IA vs Prof. Diego no envio; quadro *"Priorize estes ajustes primeiro"* em `EssayMirror`; affordance de rolagem lateral e preço inicial no paywall de `Trails`; tabela *"Compare em 10 segundos"* em `/planos`.
+
+---
+
+## Diretrizes operacionais do projeto
+- **Marca e posicionamento:** **Disserte** — prática guiada com correção (não é curso em vídeo). Nunca prometer nota garantida (sempre *"matriz oficial do INEP C1–C5"*).
+- **Professor e capacidade:** Prof. Diego Lindolfo (15 anos de experiência), sem foto real por enquanto (monograma `DL`); capacidade operacional de **30 alunos ativos/mês** no *Com Professor* (4–5 correções/dia, SLA 48h úteis, áudio 90s).
+- **Suporte e analytics atuais:** `diegolindolfo100@gmail.com` / WhatsApp `5588998263356` (provisórios até domínio próprio); GA4 `G-5PEP3KRHPN`.
+- **Restrições técnicas:** preservar chaves `localStorage` (`enem_*`, `disserte_has_auth`), caminhos do Firestore, rotas públicas leves sem Firebase (`/`, `/temas`, `/termos`, `/privacidade`, `/evolucao/*`) e `VITE_GA4_ID`.
+- **Artefatos de referência (conversa anterior):** `implementation_plan.md` (migração Firebase dedicada), `auditoria_prd.md` e `auditoria_ux_codex.md` em `/home/diego/.gemini/antigravity-cli/brain/018d9ee1-afd1-4a56-9e52-43327a681b72/`.
+
 ---
 
 ## ⏳ O que ainda falta
 
-### A. Visual / Design
+### 1. Pré-requisitos comerciais (dependem do Prof. Diego)
+- [ ] **Teste real ponta a ponta de pagamento Pix** (`R$ 19,90` ou passe): confirmar webhook Mercado Pago, liberação de créditos e estorno.
+- [ ] **Domínio `disserte.com.br` + INPI (classes 41/42) + Resend:** verificar domínio no Resend (SPF/DKIM), atualizar `EMAIL_FROM`, `APP_URL`, `VITE_SUPPORT_EMAIL` e canonicals, confirmar entrega fora de spam e enviar `sitemap.xml` no **Google Search Console**.
+- [ ] **Provas reais na home (`src/lib/brand/professor.ts`):** 1 áudio real autorizado (`SAMPLE_CORRECTION_AUDIO_URL`) e 2–3 depoimentos de alunos beta (`TESTIMONIALS`).
+- [ ] **Formalização (quando escalar):** MEI/CNPJ para nota fiscal. *(Foto real do professor segue opcional.)*
+
+### 2. Infraestrutura (opcional / quando decidir sair da conta atual)
+- [ ] **Migração para conta Firebase dedicada (Fase 2 — `implementation_plan.md`):** nova conta Google/Firebase, Blaze + alerta de orçamento, Firestore `(default)` em `southamerica-east1`, nova `GEMINI_API_KEY`, Secret Manager, Hosting + Functions v2, seed dos 22 temas e virada do webhook Mercado Pago.
+
+### 3. Melhorias opcionais de código (P2 / escala — não bloqueiam lançamento)
+- [ ] **Automações de e-mail (cron):** reativação D+3 para quem cadastrou e não escreveu + disparo semanal do *Tema da semana* (preferencialmente após verificar o domínio no Resend).
+- [ ] **Login alternativo além do Google** (caso deseje habilitar e-mail/senha ou link mágico no Firebase Console).
+- [ ] **Hardening de backend para escala:** rate-limit distribuído (Firestore/Redis), reduzir `express.json` global de `6mb` para `100kb` (mantendo `6mb` só nas rotas de mídia/áudio), reforçar idempotência/replay no webhook e reserva transacional de cupons, e migrar `essayAudioFeedback` de base64 no Firestore para Cloud Storage quando o volume crescer.
+- [ ] **Refatoração e upgrades:** fatiar páginas grandes (`NewEssay.tsx`, `ViewEssay.tsx`, `Profile.tsx`) e planejar upgrades major (`firebase@13`, `zod@4`, `vitest@5`).
+
+### 4. Calendário orgânico
+- [ ] Jan/2027 (notas ENEM 2026): campanha "Sua nota de redação veio baixa? Descubra por quê".
+- [ ] Fev–Mar: "Comece o ENEM 2027 com um tema por semana".
+- [ ] Reels/TikTok "corrigindo redação em 90s" + pautas com dados INEP (10 notas mil em 2025, 211 mil zeros, Cartilha 2026).
+
+### Histórico concluído (resumo de verificação)
 - [x] **Alinhar páginas públicas ao Cobalt Editorial** (`/`, `/planos`, `/login`, `/privacidade`, `/termos`):
   - Títulos `<h1>` e `<h2>` principais atualizados para `Source Serif 4` (`font-serif font-semibold tracking-[-0.025em]`).
   - Superfícies `bg-[#f7f8fa]`, destaques Cobalt `#1d4ed8` / `#1e40af` / `#eff6ff` (incluindo `"Nota 1000"`, `"900+"`, `"Voltar ao início"`, banner CTA, destaques de planos e links legais) e tom Cobalt em `Badge` e `StatCard`.

@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Sparkles, GraduationCap, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { BILLING_CATALOG, type BillingSku } from '../lib/billing/catalog';
@@ -6,6 +6,7 @@ import { track } from '../lib/analytics';
 import { createCheckout } from '../services/billing';
 import type { UserBilling } from '../types';
 import { useToast } from './Toast';
+import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { Button } from './ui/Button';
 import { Badge } from './ui/Badge';
 import { buttonStyles } from '../lib/design/styles';
@@ -19,17 +20,16 @@ interface UpgradeModalProps {
 
 export function UpgradeModal({ isOpen, onClose, reason, billing }: UpgradeModalProps) {
   const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const { showToast } = useToast();
   const [loadingSku, setLoadingSku] = useState<BillingSku | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !loadingSku) onClose();
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, onClose, loadingSku]);
+  useDialogFocusTrap({
+    isOpen,
+    containerRef: dialogRef,
+    onClose,
+    canClose: !loadingSku,
+  });
 
   if (!isOpen) return null;
 
@@ -86,7 +86,11 @@ export function UpgradeModal({ isOpen, onClose, reason, billing }: UpgradeModalP
         }}
       />
 
-      <div className="relative bg-white w-full max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative bg-white w-full max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col focus:outline-none"
+      >
         <div className="px-6 py-5 border-b border-slate-100 flex items-start justify-between gap-4 bg-[#f7f8fa]">
           <div className="flex items-start gap-3">
             <div

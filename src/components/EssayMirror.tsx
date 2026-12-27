@@ -53,10 +53,18 @@ export function EssayMirror({
 }: EssayMirrorProps) {
   const instanceId = useId();
   const ev = result.evidencias_auditadas;
+  const priorityComps = COMPETENCIES.filter((comp) => result[comp.id].pontos < 200)
+    .sort((a, b) => result[a.id].pontos - result[b.id].pontos)
+    .slice(0, 2);
   const [openComps, setOpenComps] = useState<Set<CompetencyId>>(
-    () => new Set(COMPETENCIES.filter((comp) => result[comp.id].pontos < 200).map((comp) => comp.id))
+    () => new Set(priorityComps.map((comp) => comp.id))
   );
   const [textTab, setTextTab] = useState<'destaques' | 'paragrafos'>('destaques');
+
+  const allCompsOpen = openComps.size === COMPETENCIES.length;
+  const toggleAllComps = () => {
+    setOpenComps(allCompsOpen ? new Set() : new Set(COMPETENCIES.map((c) => c.id)));
+  };
 
   const toggleComp = (id: CompetencyId) => {
     setOpenComps((prev) => {
@@ -609,6 +617,74 @@ export function EssayMirror({
           </div>
         </section>
       )}
+
+      {/* Prioridade imediata: o que mudar primeiro */}
+      {!result.anulada && priorityComps.length > 0 && (
+        <section
+          aria-labelledby={`${instanceId}-priority-heading`}
+          className="rounded-2xl border border-amber-200/90 bg-amber-50/70 p-4 sm:p-5 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h3
+              id={`${instanceId}-priority-heading`}
+              className="text-sm font-bold text-slate-900 flex items-center gap-2"
+            >
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
+              Priorize estes ajustes primeiro
+            </h3>
+            <span className="text-xs font-medium text-amber-900 tabular-nums">
+              {priorityComps.length === 1 ? '1 foco principal' : `${priorityComps.length} focos principais`}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {priorityComps.map((comp) => {
+              const item = result[comp.id];
+              return (
+                <div
+                  key={comp.id}
+                  className="rounded-xl bg-white border border-amber-200/80 p-3.5 flex flex-col justify-between gap-2.5"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-slate-900">
+                        {comp.code} · {comp.name}
+                      </span>
+                      <span className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 tabular-nums shrink-0">
+                        {item.pontos}/200
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-[13px] text-slate-600 leading-snug">
+                      {resumoComp(comp.id, item)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openAndScrollToComp(comp.id)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1d4ed8] hover:underline self-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] rounded"
+                  >
+                    Ver detalhes
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Cabeçalho de controle do acordeão */}
+      <div className="flex items-center justify-between gap-3 px-1">
+        <p className="text-xs sm:text-[13px] font-semibold text-slate-600">
+          Detalhamento por competência
+        </p>
+        <button
+          type="button"
+          onClick={toggleAllComps}
+          className="text-xs sm:text-[13px] font-semibold text-[#1d4ed8] hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] rounded px-1 py-0.5"
+        >
+          {allCompsOpen ? 'Recolher todas' : 'Expandir todas'}
+        </button>
+      </div>
 
       {/* Acordeão das 5 competências */}
       <Card as="section" padding="none" className="divide-y divide-slate-200/80 overflow-hidden">

@@ -84,7 +84,7 @@ export default function Login() {
   }
 
   const highlights = [
-    '2 correções gratuitas com IA e nota nas 5 competências, como no ENEM',
+    '2 correções completas grátis com IA — a 1ª já gera nota e diagnóstico nas 5 competências',
     'Diagnóstico por competência e plano de estudo personalizado',
     'Digite na hora ou envie foto da sua folha escrita à mão',
   ];
@@ -99,7 +99,7 @@ export default function Login() {
           Entrar na Disserte
         </h1>
         <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-sm mx-auto">
-          Comece grátis: 2 correções com IA + diagnóstico por competência e plano de estudo.
+          Comece grátis com 2 correções completas por IA — a 1ª já entrega seu diagnóstico nas 5 competências e plano de estudo.
         </p>
       </div>
 
@@ -123,9 +123,12 @@ export default function Login() {
           >
             {signingIn ? 'Conectando...' : 'Entrar com Google'}
           </Button>
-          <p className="-mt-3 text-center text-xs text-slate-500">
-            Sem cartão de crédito · entra com Google em 10s
-          </p>
+          <div className="-mt-3 text-center space-y-1 text-xs text-slate-500">
+            <p>Acesso com conta Google · sem senha nova nem cartão de crédito</p>
+            <p className="text-slate-500">
+              Não tem conta Google? Você pode criar uma gratuitamente ao clicar acima.
+            </p>
+          </div>
 
           <div className="border-t border-slate-200/80 pt-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">

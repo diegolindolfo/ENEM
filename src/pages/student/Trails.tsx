@@ -430,6 +430,7 @@ function TrailDetailView({
   const [evaluationsByStep, setEvaluationsByStep] = useState<
     Record<string, PracticeEvaluation | undefined>
   >({});
+  const stepTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     const paramStep = searchParams.get('step');
@@ -450,6 +451,14 @@ function TrailDetailView({
   const isLastStep = activeStepIndex === trail.steps.length - 1;
   const isActiveStepLocked = !canAccessAllSteps && activeStepIndex > 0;
   const stepDone = isStepCompleted(progress, trail.id, activeStep.id);
+
+  useEffect(() => {
+    stepTabRefs.current[activeStep.id]?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    });
+  }, [activeStep.id]);
 
   const currentDraft = draftsByStep[activeStep.id] ?? '';
   const currentEvaluation = evaluationsByStep[activeStep.id];
@@ -525,47 +534,63 @@ function TrailDetailView({
             />
           </div>
 
-          <div
-            role="tablist"
-            aria-label="Etapas da trilha"
-            className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
-          >
-            {trail.steps.map((step, index) => {
-              const selected = step.id === activeStep.id;
-              const done = isStepCompleted(progress, trail.id, step.id);
-              const isLocked = !canAccessAllSteps && index > 0;
-              return (
-                <button
-                  key={step.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => selectStep(step.id)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-[13px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
-                    selected
-                      ? 'bg-[#eff6ff] border-[#1d4ed8] text-[#1d4ed8] font-semibold'
-                      : isLocked
-                      ? 'bg-slate-50 border-slate-200/80 text-slate-500 hover:bg-slate-100 font-medium'
-                      : 'bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50 font-medium'
-                  }`}
-                >
-                  {done && !isLocked ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-                  ) : isLocked ? (
-                    <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <span
-                      className={`w-5 h-5 rounded-full text-[12px] font-semibold inline-flex items-center justify-center tabular-nums shrink-0 ${
-                        selected ? 'bg-[#1d4ed8] text-white' : 'bg-slate-100 text-slate-600'
+          <div className="space-y-1.5">
+            <div className="relative">
+              <div
+                role="tablist"
+                aria-label="Etapas da trilha"
+                className="flex items-center gap-2 overflow-x-auto pb-1 pr-8 sm:pr-0 no-scrollbar"
+              >
+                {trail.steps.map((step, index) => {
+                  const selected = step.id === activeStep.id;
+                  const done = isStepCompleted(progress, trail.id, step.id);
+                  const isLocked = !canAccessAllSteps && index > 0;
+                  return (
+                    <button
+                      key={step.id}
+                      ref={(el) => {
+                        stepTabRefs.current[step.id] = el;
+                      }}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => selectStep(step.id)}
+                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-[13px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                        selected
+                          ? 'bg-[#eff6ff] border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                          : isLocked
+                          ? 'bg-slate-50 border-slate-200/80 text-slate-500 hover:bg-slate-100 font-medium'
+                          : 'bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50 font-medium'
                       }`}
                     >
-                      {step.order}
-                    </span>
-                  )}
-                  <span className="truncate max-w-[200px] sm:max-w-none">{step.title}</span>
-                </button>
-              );
-            })}
+                      {done && !isLocked ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                      ) : isLocked ? (
+                        <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <span
+                          className={`w-5 h-5 rounded-full text-[12px] font-semibold inline-flex items-center justify-center tabular-nums shrink-0 ${
+                            selected ? 'bg-[#1d4ed8] text-white' : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {step.order}
+                        </span>
+                      )}
+                      <span className="truncate max-w-[200px] sm:max-w-none">{step.title}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#f7f8fa] to-transparent sm:hidden"
+              />
+            </div>
+            {trail.steps.length > 2 && (
+              <p className="sm:hidden text-xs text-slate-500">
+                Deslize para o lado para ver todas as {trail.steps.length} etapas
+              </p>
+            )}
           </div>
         </div>
       </PageHeader>
@@ -652,8 +677,8 @@ function TrailDetailView({
             </div>
 
             <p className="text-[13px] text-slate-600">
-              1ª etapa grátis · etapas seguintes inclusas nos planos Prática e Com Professor (ou
-              para quem possui créditos de correção com professor).
+              A partir de R$ 24,90 (plano Prática · 30 dias) — libera as{' '}
+              {trail.steps.length - 1} etapas restantes desta trilha e todas as 5 trilhas C1–C5.
             </p>
           </Card>
         ) : (

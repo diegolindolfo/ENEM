@@ -114,6 +114,8 @@ export default function NewEssay() {
   } | null>(null);
   const [showMotivatorsDrawer, setShowMotivatorsDrawer] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
+  const [draftSaveStatus, setDraftSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [draftSavedTime, setDraftSavedTime] = useState('');
   const [pendingLeadDraft, setPendingLeadDraft] = useState<string>(() => {
     try {
       return (localStorage.getItem('enem_lead_draft') || '').trim();
@@ -275,12 +277,26 @@ export default function NewEssay() {
   useEffect(() => {
     if (!userProfile?.uid || !selectedTheme || step !== 'write') return;
     const key = `enem_draft_${userProfile.uid}_${selectedTheme}`;
-    const timer = setTimeout(() => {
+    if (!text.trim()) {
       try {
-        if (text.trim()) localStorage.setItem(key, text);
-        else localStorage.removeItem(key);
+        localStorage.removeItem(key);
       } catch {
         // Ignore quota errors
+      }
+      setDraftSaveStatus('idle');
+      return;
+    }
+    setDraftSaveStatus('saving');
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(key, text);
+        setDraftSavedTime(
+          new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+        );
+        setDraftSaveStatus('saved');
+      } catch {
+        // Ignore quota errors
+        setDraftSaveStatus('idle');
       }
     }, 600);
     return () => clearTimeout(timer);
@@ -1333,6 +1349,23 @@ export default function NewEssay() {
                       <span className="text-slate-500">
                         {text.length}/{MAX_ESSAY_CHARS}
                       </span>
+                      {draftSaveStatus !== 'idle' && (
+                        <span
+                          aria-live="polite"
+                          className={`inline-flex items-center gap-1 text-xs font-medium ${
+                            draftSaveStatus === 'saved' ? 'text-emerald-700' : 'text-slate-500'
+                          }`}
+                        >
+                          {draftSaveStatus === 'saving' ? (
+                            'Salvando rascunho…'
+                          ) : (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                              Salvo neste dispositivo{draftSavedTime ? ` às ${draftSavedTime}` : ''}
+                            </>
+                          )}
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -1347,6 +1380,7 @@ export default function NewEssay() {
                             setText('');
                             clearDraftStorage();
                             setMediaPreview(null);
+                            setDraftSaveStatus('idle');
                           }}
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -1450,6 +1484,7 @@ export default function NewEssay() {
                   {/* Dual Submit Bar */}
                   {(() => {
                     const isStudent = userProfile?.role === 'student';
+                    const hasHumanCredits = !isStudent || billing.humanCreditsRemaining > 0;
                     const aiIsPrimary =
                       isStudent &&
                       billing.humanCreditsRemaining < 1 &&
@@ -1457,17 +1492,13 @@ export default function NewEssay() {
                     const aiLabel =
                       submittingMode === 'ai_instant'
                         ? 'Corrigindo sua redação...'
-                        : isStudent
-                        ? `Corrigir agora com IA (${billing.aiCreditsRemaining} ${billing.aiCreditsRemaining === 1 ? 'crédito' : 'créditos'})`
                         : 'Corrigir agora com IA';
                     const humanLabel =
                       submittingMode === 'human'
                         ? 'Enviando...'
-                        : isStudent
-                        ? billing.humanCreditsRemaining > 0
-                          ? `Enviar para o Prof. Diego · Áudio 90s (${billing.humanCreditsRemaining})`
-                          : 'Enviar para o Prof. Diego · Ver pacotes'
-                        : 'Enviar para o Prof. Diego · Áudio 90s';
+                        : hasHumanCredits
+                        ? 'Enviar para o Prof. Diego'
+                        : 'Adquirir correção com professor';
 
                     return (
                       <div className="p-4 sm:px-6 border-t border-slate-200/80 bg-[#f7f8fa]/90 space-y-3">
@@ -1492,33 +1523,58 @@ export default function NewEssay() {
                           </div>
                         )}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <Button
-                            variant={aiIsPrimary ? 'primary' : 'secondary'}
-                            size="lg"
-                            fullWidth
-                            loading={submittingMode === 'ai_instant'}
-                            disabled={submittingMode !== null || !text.trim() || isTranscribing}
-                            iconLeft={
-                              <Sparkles
-                                className={`w-4 h-4 ${aiIsPrimary ? 'text-white' : 'text-[#1d4ed8]'}`}
-                              />
-                            }
-                            onClick={() => handleSubmitEssay('ai_instant')}
-                          >
-                            {aiLabel}
-                          </Button>
+                          <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 flex flex-col justify-between gap-3">
+                            <div className="space-y-0.5">
+                              <p className="text-xs font-semibold text-slate-900">
+                                Correção imediata com IA
+                              </p>
+                              <p className="text-xs text-slate-600 leading-snug tabular-nums">
+                                Retorno em ~30s · usa 1 crédito de IA
+                                {isStudent ? ` (saldo: ${billing.aiCreditsRemaining})` : ''}
+                              </p>
+                            </div>
+                            <Button
+                              variant={aiIsPrimary ? 'primary' : 'secondary'}
+                              size="lg"
+                              fullWidth
+                              loading={submittingMode === 'ai_instant'}
+                              disabled={submittingMode !== null || !text.trim() || isTranscribing}
+                              iconLeft={
+                                <Sparkles
+                                  className={`w-4 h-4 ${aiIsPrimary ? 'text-white' : 'text-[#1d4ed8]'}`}
+                                />
+                              }
+                              onClick={() => handleSubmitEssay('ai_instant')}
+                            >
+                              {aiLabel}
+                            </Button>
+                          </div>
 
-                          <Button
-                            variant={aiIsPrimary ? 'secondary' : 'primary'}
-                            size="lg"
-                            fullWidth
-                            loading={submittingMode === 'human'}
-                            disabled={submittingMode !== null || !text.trim() || isTranscribing}
-                            iconLeft={<Send className="w-4 h-4" />}
-                            onClick={() => handleSubmitEssay('human')}
-                          >
-                            {humanLabel}
-                          </Button>
+                          <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 flex flex-col justify-between gap-3">
+                            <div className="space-y-0.5">
+                              <p className="text-xs font-semibold text-slate-900">
+                                Revisão do Prof. Diego
+                              </p>
+                              <p className="text-xs text-slate-600 leading-snug tabular-nums">
+                                {hasHumanCredits
+                                  ? `Até 48h úteis · áudio de 90s · usa 1 crédito de professor${
+                                      isStudent ? ` (saldo: ${billing.humanCreditsRemaining})` : ''
+                                    }`
+                                  : 'Até 48h úteis · áudio de 90s · requer crédito avulso ou plano Com Professor (a partir de R$ 19,90)'}
+                              </p>
+                            </div>
+                            <Button
+                              variant={!aiIsPrimary && hasHumanCredits ? 'primary' : 'secondary'}
+                              size="lg"
+                              fullWidth
+                              loading={submittingMode === 'human'}
+                              disabled={submittingMode !== null || !text.trim() || isTranscribing}
+                              iconLeft={<Send className="w-4 h-4" />}
+                              onClick={() => handleSubmitEssay('human')}
+                            >
+                              {humanLabel}
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     );

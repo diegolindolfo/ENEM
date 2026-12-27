@@ -392,14 +392,13 @@ export default function StudentDashboard() {
                 <div className="space-y-1.5 max-w-2xl">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff6ff] border border-blue-200/80 px-3 py-1 text-xs font-semibold text-[#1d4ed8]">
                     <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                    Você tem {pluralize(studentBilling.aiCreditsRemaining, 'correção grátis', 'correções grátis')} com IA
+                    Você tem {pluralize(studentBilling.aiCreditsRemaining, 'correção completa grátis', 'correções completas grátis')} com IA
                   </span>
                   <h2 className="font-serif text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-slate-950">
-                    Escreva sua 1ª redação e veja sua nota nas 5 competências
+                    Comece pela sua 1ª redação e desbloqueie seu diagnóstico C1–C5
                   </h2>
                   <p className="text-[15px] text-slate-600 leading-relaxed">
-                    Clique em qualquer tema abaixo para abrir o editor na hora — você pode digitar
-                    ou enviar uma foto da sua folha escrita à mão.
+                    Clique em qualquer tema abaixo para abrir o editor na hora. Sua 1ª redação usa 1 crédito grátis e já monta seu plano de estudo — digitando ou enviando foto da folha.
                   </p>
                 </div>
                 <div className="shrink-0">

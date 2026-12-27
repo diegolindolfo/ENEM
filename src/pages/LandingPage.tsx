@@ -256,9 +256,11 @@ export default function LandingPage() {
                 >
                   Entrar
                 </Link>
-                <Button variant="primary" size="sm" onClick={handleCTA}>
-                  Começar grátis
-                </Button>
+                <span className="hidden sm:inline-flex">
+                  <Button variant="primary" size="sm" onClick={handleCTA}>
+                    Começar grátis
+                  </Button>
+                </span>
               </>
             )}
           </div>
@@ -267,7 +269,7 @@ export default function LandingPage() {
 
       <main>
         {/* 1. Hero full-bleed com atmosfera visual sutil da identidade Disserte */}
-        <section className="relative overflow-hidden bg-[#f6f4ef] pt-10 pb-14 sm:pt-14 sm:pb-24 lg:pt-16 lg:pb-28">
+        <section className="relative overflow-hidden bg-[#f6f4ef] pt-7 pb-10 sm:pt-14 sm:pb-24 lg:pt-16 lg:pb-28">
           {/* Ilustração editorial da escrivaninha (mesmo universo visual de /conheca/) */}
           <div className="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
             <picture>
@@ -289,12 +291,12 @@ export default function LandingPage() {
               Redação corrigida pelo mesmo professor, com áudio explicando o que mudar.
             </h1>
 
-            <p className="mt-4 sm:mt-5 text-base text-slate-700 leading-relaxed max-w-[50ch] mx-auto">
+            <p className="mt-3.5 sm:mt-5 text-base text-slate-700 leading-relaxed max-w-[50ch] mx-auto">
               Prática guiada com correção na hora pela IA e versão final revisada pelo{' '}
               {PROFESSOR_PROFILE.shortName} em até 48h úteis.
             </p>
 
-            <div className="mt-6 sm:mt-7 flex flex-col items-center">
+            <div className="mt-5 sm:mt-7 flex flex-col items-center">
               <Button
                 variant="primary"
                 size="lg"
@@ -306,14 +308,14 @@ export default function LandingPage() {
               </Button>
 
               {!isLoggedIn && (
-                <p className="mt-2.5 text-sm text-slate-700">
-                  2 correções com IA + diagnóstico · sem cartão
+                <p className="mt-2.5 text-sm text-slate-700 max-w-md mx-auto">
+                  2 correções completas com IA grátis (a 1ª já entrega seu diagnóstico C1–C5) · acesso com Google em 10s, sem cartão
                 </p>
               )}
             </div>
 
             {/* Testador interativo: recolhido por padrão no mobile, aberto no desktop */}
-            <div className="mt-7 sm:mt-10 max-w-2xl mx-auto">
+            <div className="mt-5 sm:mt-10 max-w-2xl mx-auto">
               <PublicLeadMagnet collapsibleOnMobile />
             </div>
           </div>
@@ -567,14 +569,14 @@ export default function LandingPage() {
                         className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
                         aria-hidden="true"
                       />
-                      <span>2 correções com IA</span>
+                      <span>2 correções completas com IA</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2
                         className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
                         aria-hidden="true"
                       />
-                      <span>Diagnóstico C1–C5 e plano de estudo</span>
+                      <span>Diagnóstico C1–C5 logo na 1ª redação e plano de estudo</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2

@@ -85,10 +85,10 @@ export function PublicLeadMagnet({ collapsibleOnMobile = true }: PublicLeadMagne
         >
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-slate-950 leading-snug">
-              Testar um parágrafo sem criar conta
+              Prévia rápida de parágrafo (C2 e C4)
             </span>
             <span className="block text-sm text-slate-600 leading-snug mt-0.5">
-              Veja em 5s alertas de citação decorada e conectivos
+              Sem criar conta · alerta em 5s de citação decorada e conectivos
             </span>
           </span>
           <ChevronDown
@@ -113,7 +113,7 @@ export function PublicLeadMagnet({ collapsibleOnMobile = true }: PublicLeadMagne
               collapsibleOnMobile ? 'sr-only md:not-sr-only' : ''
             } text-sm sm:text-base font-semibold text-slate-950 leading-snug`}
           >
-            Cole um parágrafo e veja o que o corretor nota em 5s
+            Prévia rápida (C2 e C4): cole um parágrafo e teste em 5s
           </label>
 
           {/* Controle segmentado para exemplos (sem quebra órfã no mobile) */}
@@ -126,7 +126,7 @@ export function PublicLeadMagnet({ collapsibleOnMobile = true }: PublicLeadMagne
               type="button"
               onClick={() => handleLoadSample('cliche')}
               aria-pressed={activeSample === 'cliche'}
-              className={`px-3 py-1.5 min-h-[36px] text-sm font-medium rounded-[10px] transition-colors cursor-pointer ${
+              className={`px-3 py-2 min-h-[44px] text-sm font-medium rounded-[10px] transition-colors cursor-pointer ${
                 activeSample === 'cliche'
                   ? 'bg-white text-[#1d4ed8] shadow-xs'
                   : 'text-slate-700 hover:text-slate-950'
@@ -138,7 +138,7 @@ export function PublicLeadMagnet({ collapsibleOnMobile = true }: PublicLeadMagne
               type="button"
               onClick={() => handleLoadSample('authorial')}
               aria-pressed={activeSample === 'authorial'}
-              className={`px-3 py-1.5 min-h-[36px] text-sm font-medium rounded-[10px] transition-colors cursor-pointer ${
+              className={`px-3 py-2 min-h-[44px] text-sm font-medium rounded-[10px] transition-colors cursor-pointer ${
                 activeSample === 'authorial'
                   ? 'bg-white text-[#1d4ed8] shadow-xs'
                   : 'text-slate-700 hover:text-slate-950'
@@ -162,8 +162,8 @@ export function PublicLeadMagnet({ collapsibleOnMobile = true }: PublicLeadMagne
         />
 
         <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-sm text-slate-600">
-            Detecta citação decorada (C2) e conectivos (C4).
+          <p className="text-xs sm:text-sm text-slate-600 leading-snug">
+            Análise parcial instantânea: verifica citação decorada (C2) e conectivos (C4). A nota completa nas 5 competências fica na plataforma.
           </p>
           <Button
             type="button"

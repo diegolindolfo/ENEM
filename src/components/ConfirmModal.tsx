@@ -1,6 +1,7 @@
-import React, { useEffect, useId } from 'react';
+import React, { useId, useRef } from 'react';
 import { AlertTriangle, Info, X } from 'lucide-react';
 import { Button } from './ui/Button';
+import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 
 interface ConfirmModalProps {
   open: boolean;
@@ -27,15 +28,14 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
   const titleId = useId();
   const descriptionId = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !loading) onCancel();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, loading, onCancel]);
+  useDialogFocusTrap({
+    isOpen: open,
+    containerRef: dialogRef,
+    onClose: onCancel,
+    canClose: !loading,
+  });
 
   if (!open) return null;
 
@@ -49,7 +49,9 @@ export function ConfirmModal({
       onClick={() => !loading && onCancel()}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 max-h-[90vh] overflow-y-auto"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 max-h-[90vh] overflow-y-auto focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 mb-4">

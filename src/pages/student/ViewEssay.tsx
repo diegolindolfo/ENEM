@@ -27,6 +27,7 @@ import { diagnoseCompetencies } from '../../lib/trails/diagnosis';
 import { getTrailById } from '../../lib/trails/data';
 import { useAuth } from '../../AuthContext';
 import { useToast } from '../../components/Toast';
+import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 import { EssayMirror } from '../../components/EssayMirror';
 import { HighlightedText } from '../../components/HighlightedText';
 import { UpgradeModal } from '../../components/UpgradeModal';
@@ -116,8 +117,11 @@ export default function ViewEssay() {
   const { userProfile } = useAuth();
   const { showToast } = useToast();
   const modalTitleId = useId();
+  const chatTitleId = useId();
   const textTabsId = useId();
   const annotationCommentRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const compModalRef = useRef<HTMLDivElement | null>(null);
+  const chatDialogRef = useRef<HTMLDivElement | null>(null);
 
   const [essay, setEssay] = useState<Essay | null>(null);
   const [originalEssay, setOriginalEssay] = useState<Essay | null>(null);
@@ -149,23 +153,17 @@ export default function ViewEssay() {
     }
   }, [id]);
 
-  useEffect(() => {
-    if (selectedComp === null) return;
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedComp(null);
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [selectedComp]);
+  useDialogFocusTrap({
+    isOpen: selectedComp !== null,
+    containerRef: compModalRef,
+    onClose: () => setSelectedComp(null),
+  });
 
-  useEffect(() => {
-    if (!isChatOpen) return;
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsChatOpen(false);
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [isChatOpen]);
+  useDialogFocusTrap({
+    isOpen: isChatOpen,
+    containerRef: chatDialogRef,
+    onClose: () => setIsChatOpen(false),
+  });
 
   useEffect(() => {
     const fetchEssayAndCorrection = async () => {
@@ -1108,7 +1106,11 @@ export default function ViewEssay() {
             className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"
             onClick={() => setSelectedComp(null)}
           />
-          <div className="relative bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col">
+          <div
+            ref={compModalRef}
+            tabIndex={-1}
+            className="relative bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col focus:outline-none"
+          >
             <div className="bg-[#1d4ed8] p-6 text-white shrink-0">
               <div className="flex justify-between items-start gap-3">
                 <div>
@@ -1188,14 +1190,17 @@ export default function ViewEssay() {
       {/* Chat Window */}
       {isChatOpen && (
         <div
+          ref={chatDialogRef}
+          tabIndex={-1}
           role="dialog"
-          aria-label="Tutor IA"
-          className="fixed bottom-0 right-0 w-full sm:w-96 sm:bottom-6 sm:right-6 bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 flex flex-col z-[60] h-[80vh] sm:h-[520px] overflow-hidden print:hidden"
+          aria-modal="true"
+          aria-labelledby={chatTitleId}
+          className="fixed bottom-0 right-0 w-full sm:w-96 sm:bottom-6 sm:right-6 bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 flex flex-col z-[60] h-[80vh] sm:h-[520px] overflow-hidden print:hidden focus:outline-none"
         >
           <div className="bg-[#1d4ed8] px-4 py-3.5 flex justify-between items-center text-white">
             <div className="flex items-center gap-2">
               <MessageCircle className="w-5 h-5" aria-hidden="true" />
-              <h2 className="font-bold text-sm">Tutor IA ENEM</h2>
+              <h2 id={chatTitleId} className="font-bold text-sm">Tutor IA ENEM</h2>
             </div>
             <button
               type="button"

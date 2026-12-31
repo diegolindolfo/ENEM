@@ -37,6 +37,7 @@ import { buttonStyles, inputClassName } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { Alert, EmptyState } from '../../components/ui/States';
+import { Mascot } from '../../components/ui/Mascot';
 import { DEV_PREVIEW_ESSAYS, DEV_PREVIEW_THEMES, isDevStudentPreview } from '../../lib/devPreview';
 
 export default function StudentDashboard() {
@@ -392,17 +393,20 @@ export default function StudentDashboard() {
           ) : essays.length === 0 && essaysError ? null : essays.length === 0 ? (
             <div className="rounded-2xl bg-white border border-[#1d4ed8]/25 ring-1 ring-blue-100 p-6 sm:p-7 space-y-5">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1.5 max-w-2xl">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff6ff] border border-blue-200/80 px-3 py-1 text-xs font-semibold text-[#1d4ed8]">
-                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                    Você tem {pluralize(studentBilling.aiCreditsRemaining, 'correção completa grátis', 'correções completas grátis')} com IA
-                  </span>
-                  <h2 className="font-serif text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-slate-950">
-                    Comece pela sua 1ª redação e desbloqueie seu diagnóstico C1–C5
-                  </h2>
-                  <p className="text-[15px] text-slate-600 leading-relaxed">
-                    Clique em qualquer tema abaixo para abrir o editor na hora. Sua 1ª redação usa 1 crédito grátis e já monta seu plano de estudo — digitando ou enviando foto da folha.
-                  </p>
+                <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-2xl">
+                  <Mascot size="lg" mood="welcome" priority className="w-20 h-20 sm:w-24 sm:h-24" />
+                  <div className="space-y-1.5 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff6ff] border border-blue-200/80 px-3 py-1 text-xs font-semibold text-[#1d4ed8]">
+                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                      Você tem {pluralize(studentBilling.aiCreditsRemaining, 'correção completa grátis', 'correções completas grátis')} com IA
+                    </span>
+                    <h2 className="font-serif text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-slate-950">
+                      Comece pela sua 1ª redação e desbloqueie seu diagnóstico C1–C5
+                    </h2>
+                    <p className="text-[15px] text-slate-600 leading-relaxed">
+                      Clique em qualquer tema abaixo para abrir o editor na hora. Sua 1ª redação usa 1 crédito grátis e já monta seu plano de estudo — digitando ou enviando foto da folha.
+                    </p>
+                  </div>
                 </div>
                 <div className="shrink-0">
                   <Link
@@ -540,21 +544,24 @@ export default function StudentDashboard() {
           <section aria-labelledby="next-step-heading">
             {gradedEssays.length === 0 ? (
               <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1 max-w-[65ch]">
-                  <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
-                    <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    Seu próximo passo
-                  </p>
-                  <h2
-                    id="next-step-heading"
-                    className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
-                  >
-                    Faça seu diagnóstico grátis
-                  </h2>
-                  <p className="text-[15px] text-slate-600 leading-relaxed">
-                    Envie uma redação para receber sua nota nas 5 competências e descobrir qual
-                    trilha de prática gera mais pontos para você.
-                  </p>
+                <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
+                  <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
+                      <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      Seu próximo passo
+                    </p>
+                    <h2
+                      id="next-step-heading"
+                      className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
+                    >
+                      Faça seu diagnóstico grátis
+                    </h2>
+                    <p className="text-[15px] text-slate-600 leading-relaxed">
+                      Envie uma redação para receber sua nota nas 5 competências e descobrir qual
+                      trilha de prática gera mais pontos para você.
+                    </p>
+                  </div>
                 </div>
                 <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-2 shrink-0">
                   <Link
@@ -574,35 +581,38 @@ export default function StudentDashboard() {
               </div>
             ) : dashboardDiagnosis && recommendedTrail && recommendedTrailStats ? (
               <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                <div className="space-y-2 flex-1 max-w-[65ch]">
-                  <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
-                    <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    Seu próximo passo
-                  </p>
-                  <h2
-                    id="next-step-heading"
-                    className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
-                  >
-                    Continue sua trilha: {recommendedTrail.shortTitle}
-                  </h2>
-                  <p className="text-[14px] text-slate-600 leading-relaxed">
-                    {dashboardDiagnosis.reason}
-                  </p>
-                  <div className="pt-1 space-y-1.5 max-w-md">
-                    <div className="flex items-center justify-between text-[13px] font-medium text-slate-700 tabular-nums">
-                      <span>
-                        {recommendedTrailStats.completedCount} de {recommendedTrailStats.totalCount}{' '}
-                        etapas concluídas
-                      </span>
-                      <span className="font-semibold text-[#1d4ed8]">
-                        {recommendedTrailStats.percent}%
-                      </span>
-                    </div>
-                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-[#1d4ed8] transition-[width] duration-300"
-                        style={{ width: `${recommendedTrailStats.percent}%` }}
-                      />
+                <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 flex-1 max-w-[65ch]">
+                  <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                  <div className="space-y-2 flex-1 min-w-0">
+                    <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
+                      <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      Seu próximo passo
+                    </p>
+                    <h2
+                      id="next-step-heading"
+                      className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
+                    >
+                      Continue sua trilha: {recommendedTrail.shortTitle}
+                    </h2>
+                    <p className="text-[14px] text-slate-600 leading-relaxed">
+                      {dashboardDiagnosis.reason}
+                    </p>
+                    <div className="pt-1 space-y-1.5 max-w-md">
+                      <div className="flex items-center justify-between text-[13px] font-medium text-slate-700 tabular-nums">
+                        <span>
+                          {recommendedTrailStats.completedCount} de {recommendedTrailStats.totalCount}{' '}
+                          etapas concluídas
+                        </span>
+                        <span className="font-semibold text-[#1d4ed8]">
+                          {recommendedTrailStats.percent}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-[#1d4ed8] transition-[width] duration-300"
+                          style={{ width: `${recommendedTrailStats.percent}%` }}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>

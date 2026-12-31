@@ -540,7 +540,7 @@ export function EssayMirror({
 
               {isNota1000 ? (
                 <div className="rounded-xl bg-emerald-50/90 border border-emerald-200 px-3.5 py-3 flex items-center gap-3">
-                  <Mascot size="xs" mood="celebrate" />
+                  <Mascot size="md" mood="celebrate" className="w-16 h-16" />
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-emerald-900 flex items-center gap-1">
                       <Award className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
@@ -551,10 +551,27 @@ export function EssayMirror({
                     </p>
                   </div>
                 </div>
+              ) : nota >= 800 ? (
+                <div className="rounded-xl bg-emerald-50/60 border border-emerald-200/80 px-3.5 py-2.5 flex items-center gap-3">
+                  <Mascot size="sm" mood="celebrate" />
+                  <p className="text-[13px] text-emerald-900 leading-snug">
+                    Ótimo desempenho! Veja ao lado onde lapidar os últimos pontos.
+                  </p>
+                </div>
+              ) : nota < 700 ? (
+                <div className="rounded-xl bg-[#f8faff] border border-blue-200/80 px-3.5 py-2.5 flex items-center gap-3">
+                  <Mascot size="sm" mood="encourage" />
+                  <p className="text-[13px] text-slate-700 leading-snug">
+                    Bom ponto de partida — clique nas competências ao lado para ver onde ganhar mais pontos.
+                  </p>
+                </div>
               ) : (
-                <p className="text-[13px] text-slate-600 leading-relaxed">
-                  Clique em qualquer competência ao lado para abrir os detalhes da avaliação.
-                </p>
+                <div className="flex items-center gap-3">
+                  <Mascot size="sm" mood="coach" />
+                  <p className="text-[13px] text-slate-600 leading-snug">
+                    Clique em qualquer competência ao lado para abrir os detalhes da avaliação.
+                  </p>
+                </div>
               )}
             </div>
 

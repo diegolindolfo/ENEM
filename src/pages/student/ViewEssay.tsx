@@ -40,6 +40,7 @@ import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { EmptyState, LoadingState } from '../../components/ui/States';
+import { Mascot } from '../../components/ui/Mascot';
 import {
   DEV_PREVIEW_AUDIO_FEEDBACK,
   DEV_PREVIEW_CORRECTION,
@@ -596,12 +597,14 @@ export default function ViewEssay() {
             return (
               <Card padding="md" className="border-emerald-200/90 bg-emerald-50/35">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                  <div className="space-y-1">
-                    <h2 className="inline-flex items-center gap-2 text-base font-semibold text-slate-900">
-                      <TrendingUp className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                      Evolução na reescrita
-                    </h2>
-                    <div className="flex flex-wrap items-center gap-2.5 text-[15px] text-slate-600">
+                  <div className="flex items-center gap-3.5">
+                    <Mascot size="sm" mood={delta > 0 ? 'celebrate' : 'encourage'} />
+                    <div className="space-y-1">
+                      <h2 className="inline-flex items-center gap-2 text-base font-semibold text-slate-900">
+                        <TrendingUp className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                        Evolução na reescrita
+                      </h2>
+                      <div className="flex flex-wrap items-center gap-2.5 text-[15px] text-slate-600">
                       <span>
                         1ª versão:{' '}
                         <strong className="font-semibold text-slate-900 tabular-nums">
@@ -626,6 +629,7 @@ export default function ViewEssay() {
                       >
                         ({deltaLabel})
                       </span>
+                      </div>
                     </div>
                   </div>
 
@@ -689,18 +693,21 @@ export default function ViewEssay() {
             aria-labelledby="post-correction-diagnosis"
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="space-y-1.5 max-w-[65ch]">
-                <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
-                  <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  Seu diagnóstico
-                </p>
-                <h2
-                  id="post-correction-diagnosis"
-                  className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
-                >
-                  {diagnosis.headline}
-                </h2>
-                <p className="text-[15px] text-slate-600 leading-relaxed">{diagnosis.reason}</p>
+              <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
+                <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                <div className="space-y-1.5 min-w-0">
+                  <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
+                    <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    Seu diagnóstico
+                  </p>
+                  <h2
+                    id="post-correction-diagnosis"
+                    className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
+                  >
+                    {diagnosis.headline}
+                  </h2>
+                  <p className="text-[15px] text-slate-600 leading-relaxed">{diagnosis.reason}</p>
+                </div>
               </div>
               <div className="shrink-0">
                 <Link
@@ -900,11 +907,14 @@ export default function ViewEssay() {
                 )}
               </>
             ) : (
-              <Card padding="md" className="space-y-2">
-                <h2 className="text-[15px] font-semibold text-slate-900">Próximo passo</h2>
-                <p className="text-[14px] text-slate-600 leading-relaxed">
-                  {statusMeta.description} Assim que a correção for concluída, você poderá gerar o plano de reescrita e enviar uma nova versão.
-                </p>
+              <Card padding="md" className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
+                <Mascot size="md" mood="thinking" className="w-16 h-16 sm:w-20 sm:h-20" />
+                <div className="space-y-1.5 min-w-0">
+                  <h2 className="text-[15px] font-semibold text-slate-900">Próximo passo</h2>
+                  <p className="text-[14px] text-slate-600 leading-relaxed">
+                    {statusMeta.description} Assim que a correção for concluída, você poderá gerar o plano de reescrita e enviar uma nova versão.
+                  </p>
+                </div>
               </Card>
             )}
           </div>

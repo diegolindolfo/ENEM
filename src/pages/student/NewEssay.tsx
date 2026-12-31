@@ -57,6 +57,7 @@ import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Alert, EmptyState, LoadingState } from '../../components/ui/States';
+import { Mascot } from '../../components/ui/Mascot';
 import { SearchInput } from '../../components/ui/FormField';
 import {
   DEV_PREVIEW_CORRECTION,
@@ -764,12 +765,7 @@ export default function NewEssay() {
     return (
       <PageContainer className="flex items-center justify-center py-16">
         <Card padding="lg" className="max-w-md w-full text-center">
-          <div
-            className="bg-emerald-50 text-emerald-600 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5"
-            aria-hidden="true"
-          >
-            <CheckCircle2 className="w-8 h-8" />
-          </div>
+          <Mascot size="xl" mood="celebrate" priority className="mx-auto mb-4" />
           <h1 className="font-serif text-2xl font-semibold tracking-tight text-slate-900 mb-2">
             Redação enviada para o professor!
           </h1>

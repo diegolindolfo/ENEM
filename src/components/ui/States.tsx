@@ -23,7 +23,7 @@ export function LoadingState({
         fullScreen ? 'min-h-screen bg-slate-50 p-6' : 'py-14 px-4'
       } ${className}`}
     >
-      {showMascot && <Mascot size="sm" mood="loading" />}
+      {showMascot && <Mascot size="md" mood="thinking" className={label ? '' : 'w-14 h-14'} />}
       <div className="flex items-center gap-2 text-slate-600">
         <Loader2 className="w-4 h-4 animate-spin text-[#1d4ed8]" aria-hidden="true" />
         <p className="text-sm font-medium">{label}</p>
@@ -55,8 +55,8 @@ export function EmptyState({
     >
       {showMascot ? (
         <div className="relative inline-flex items-center justify-center mx-auto mb-4" aria-hidden="true">
-          <Mascot size="md" mood="default" />
-          <span className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center shadow-xs">
+          <Mascot size="lg" mood="thinking" />
+          <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-xl bg-white border border-slate-200 text-slate-600 flex items-center justify-center shadow-xs">
             {icon}
           </span>
         </div>

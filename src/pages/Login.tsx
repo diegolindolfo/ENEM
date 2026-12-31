@@ -5,14 +5,14 @@ import { signInWithGoogle } from '../firebase';
 import { track } from '../lib/analytics';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useToast } from '../components/Toast';
-import { BrandLogo } from '../components/ui/BrandLogo';
+import { Mascot } from '../components/ui/Mascot';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Alert, LoadingState } from '../components/ui/States';
 
 function GoogleGlyph() {
   return (
-    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="currentColor"
         d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"
@@ -84,27 +84,33 @@ export default function Login() {
   }
 
   const highlights = [
-    '2 correções completas grátis com IA — a 1ª já gera nota e diagnóstico nas 5 competências',
-    'Diagnóstico por competência e plano de estudo personalizado',
-    'Digite na hora ou envie foto da sua folha escrita à mão',
+    'Nota nas 5 competências do ENEM',
+    'Plano de estudo personalizado',
+    'Digite ou envie foto da folha',
   ];
 
   return (
-    <main className="min-h-screen bg-[#f7f8fa] flex flex-col justify-center px-4 py-12 sm:px-6 lg:px-8">
+    <main className="min-h-dvh bg-[#f7f8fa] flex flex-col justify-center px-5 py-8 sm:px-6 sm:py-12">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="flex justify-center mb-5">
-          <BrandLogo to="/" size="lg" showWordmark={false} />
+        <div className="flex justify-center mb-3">
+          <Mascot
+            size="lg"
+            mood="welcome"
+            priority
+            decorative={false}
+            alt="Mascote Escritor da Disserte"
+          />
         </div>
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-slate-950 tracking-tight">
+        <h1 className="font-serif text-[32px] sm:text-4xl font-semibold text-slate-950 tracking-tight leading-tight">
           Entrar na Disserte
         </h1>
-        <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-sm mx-auto">
-          Comece grátis com 2 correções completas por IA — a 1ª já entrega seu diagnóstico nas 5 competências e plano de estudo.
+        <p className="mt-2.5 text-base text-slate-600 leading-snug max-w-[30ch] mx-auto">
+          2 correções completas grátis com IA, sem cartão.
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <Card padding="lg" className="shadow-sm space-y-6">
+      <div className="mt-7 sm:mx-auto sm:w-full sm:max-w-md">
+        <Card padding="lg" className="shadow-sm space-y-5">
           {authError && <Alert variant="error">{authError}</Alert>}
           {refParam && (
             <Alert variant="success">
@@ -118,58 +124,54 @@ export default function Login() {
             fullWidth
             loading={signingIn}
             onClick={handleLogin}
+            className="min-h-[52px] text-base font-semibold"
             iconLeft={<GoogleGlyph />}
-            iconRight={<ArrowRight className="w-4 h-4" />}
+            iconRight={<ArrowRight className="w-5 h-5" />}
           >
             {signingIn ? 'Conectando...' : 'Entrar com Google'}
           </Button>
-          <div className="-mt-3 text-center space-y-1 text-xs text-slate-500">
-            <p>Acesso com conta Google · sem senha nova nem cartão de crédito</p>
-            <p className="text-slate-500">
-              Não tem conta Google? Você pode criar uma gratuitamente ao clicar acima.
-            </p>
-          </div>
+          <p className="-mt-2 text-center text-sm text-slate-500">
+            Sem senha nova · cria sua conta na hora.
+          </p>
 
-          <div className="border-t border-slate-200/80 pt-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
-              O que você encontra na plataforma
-            </p>
-            <ul className="space-y-2.5">
-              {highlights.map((item) => (
-                <li key={item} className="flex items-start gap-2.5 text-sm text-slate-700">
-                  <CheckCircle2
-                    className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="border-t border-slate-200/80 pt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <Link
-              to="/"
-              className="font-semibold text-[#1d4ed8] hover:text-[#1e40af] rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
-            >
-              Voltar ao início
-            </Link>
-            <div className="flex items-center gap-3">
-              <Link
-                to="/termos"
-                className="hover:text-slate-900 rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+          <ul className="border-t border-slate-200/80 pt-5 space-y-3">
+            {highlights.map((item) => (
+              <li
+                key={item}
+                className="flex items-center gap-3 text-[15px] sm:text-base text-slate-700 leading-snug"
               >
-                Termos
-              </Link>
-              <Link
-                to="/privacidade"
-                className="hover:text-slate-900 rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
-              >
-                Privacidade
-              </Link>
-            </div>
-          </div>
+                <CheckCircle2
+                  className="w-5 h-5 text-emerald-600 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
         </Card>
+
+        <div className="mt-5 flex items-center justify-between gap-3 px-1 text-sm text-slate-600">
+          <Link
+            to="/"
+            className="inline-flex items-center min-h-[40px] font-semibold text-[#1d4ed8] hover:text-[#1e40af] rounded-md px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+          >
+            Voltar ao início
+          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              to="/termos"
+              className="inline-flex items-center min-h-[40px] hover:text-slate-900 rounded-md px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+            >
+              Termos
+            </Link>
+            <Link
+              to="/privacidade"
+              className="inline-flex items-center min-h-[40px] hover:text-slate-900 rounded-md px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+            >
+              Privacidade
+            </Link>
+          </div>
+        </div>
       </div>
     </main>
   );

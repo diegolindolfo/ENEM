@@ -47,6 +47,7 @@ import { PageContainer, PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Alert, EmptyState } from '../../components/ui/States';
+import { Mascot } from '../../components/ui/Mascot';
 import { useToast } from '../../components/Toast';
 
 function computeAverageScores(essays: Essay[]) {
@@ -190,14 +191,17 @@ function TrailsIndexView({
             {diagnosis && recommendedTrail ? (
               <Card padding="md" className="border-blue-200/90 bg-[#f8faff]/50">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="space-y-1.5 max-w-[65ch]">
-                    <p className="text-[13px] font-semibold text-[#1d4ed8]">
-                      Recomendada pelo seu histórico
-                    </p>
-                    <h2 className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900">
-                      {diagnosis.headline}
-                    </h2>
-                    <p className="text-[15px] text-slate-600 leading-relaxed">{diagnosis.reason}</p>
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
+                    <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                    <div className="space-y-1.5 min-w-0">
+                      <p className="text-[13px] font-semibold text-[#1d4ed8]">
+                        Recomendada pelo seu histórico
+                      </p>
+                      <h2 className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900">
+                        {diagnosis.headline}
+                      </h2>
+                      <p className="text-[15px] text-slate-600 leading-relaxed">{diagnosis.reason}</p>
+                    </div>
                   </div>
                   <div className="shrink-0">
                     <Link
@@ -213,15 +217,18 @@ function TrailsIndexView({
             ) : (
               <Card padding="md" className="bg-[#f1f4f9] border-slate-200/90">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="space-y-1 max-w-[65ch]">
-                    <h2 className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900">
-                      Quer saber qual trilha priorizar primeiro?
-                    </h2>
-                    <p className="text-[15px] text-slate-600 leading-relaxed">
-                      Envie sua primeira redação grátis para receber a nota nas 5 competências e um
-                      diagnóstico automático. A 1ª etapa de cada trilha é grátis para todos; as
-                      seguintes fazem parte dos planos Prática e Com Professor.
-                    </p>
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
+                    <Mascot size="md" mood="writing" className="w-16 h-16 sm:w-20 sm:h-20" />
+                    <div className="space-y-1 min-w-0">
+                      <h2 className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900">
+                        Quer saber qual trilha priorizar primeiro?
+                      </h2>
+                      <p className="text-[15px] text-slate-600 leading-relaxed">
+                        Envie sua primeira redação grátis para receber a nota nas 5 competências e um
+                        diagnóstico automático. A 1ª etapa de cada trilha é grátis para todos; as
+                        seguintes fazem parte dos planos Prática e Com Professor.
+                      </p>
+                    </div>
                   </div>
                   <div className="shrink-0">
                     <Link

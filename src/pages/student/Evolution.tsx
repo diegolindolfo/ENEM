@@ -506,9 +506,9 @@ export default function Evolution() {
               {competencyStats && (
                 competencyStats.allMaxed ? (
                   <Card padding="md" className="border-emerald-200/90 bg-emerald-50/35 space-y-3">
-                    <div className="flex items-start gap-3.5">
-                      <Mascot size="sm" mood="celebrate" />
-                      <div className="space-y-1.5">
+                    <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
+                      <Mascot size="md" mood="celebrate" />
+                      <div className="space-y-1.5 min-w-0">
                         <h2 className="text-lg font-semibold text-slate-900 leading-snug">
                           Você está no teto: 200/200 em todas as competências
                         </h2>
@@ -528,16 +528,21 @@ export default function Evolution() {
                   </Card>
                 ) : competencyStats.allTied ? (
                   <Card padding="md" className="border-blue-200/90 bg-[#f8faff]/50 space-y-3">
-                    <h2 className="text-lg font-semibold text-slate-900 leading-snug">
-                      Empate geral em {competencyStats.minAvg}/200
-                    </h2>
-                    <p className="text-[15px] text-slate-700 leading-relaxed max-w-[65ch]">
-                      Suas cinco competências estão equilibradas com média de{' '}
-                      <strong className="font-semibold text-slate-900 tabular-nums">
-                        {pluralize(competencyStats.minAvg, 'ponto', 'pontos')}
-                      </strong>
-                      . Escolha uma das competências abaixo para avançar para o próximo nível da matriz.
-                    </p>
+                    <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
+                      <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                      <div className="space-y-1.5 min-w-0">
+                        <h2 className="text-lg font-semibold text-slate-900 leading-snug">
+                          Empate geral em {competencyStats.minAvg}/200
+                        </h2>
+                        <p className="text-[15px] text-slate-700 leading-relaxed max-w-[65ch]">
+                          Suas cinco competências estão equilibradas com média de{' '}
+                          <strong className="font-semibold text-slate-900 tabular-nums">
+                            {pluralize(competencyStats.minAvg, 'ponto', 'pontos')}
+                          </strong>
+                          . Escolha uma das competências abaixo para avançar para o próximo nível da matriz.
+                        </p>
+                      </div>
+                    </div>
                     <div className="pt-1">
                       <Link
                         to="/student/study"
@@ -550,19 +555,24 @@ export default function Evolution() {
                   </Card>
                 ) : competencyStats.weakestList.length > 1 ? (
                   <Card padding="md" className="border-amber-200/90 bg-amber-50/45 space-y-3">
-                    <h2 className="text-lg font-semibold text-slate-900 leading-snug">
-                      Onde você ganha mais pontos:{' '}
-                      {formatListPtBr(
-                        competencyStats.weakestList.map((c) => `${c.code} · ${c.name}`)
-                      )}
-                    </h2>
-                    <p className="text-[15px] text-slate-700 leading-relaxed max-w-[65ch]">
-                      Estas competências estão empatadas com média atual de{' '}
-                      <strong className="font-semibold text-slate-900 tabular-nums">
-                        {pluralize(competencyStats.minAvg, 'ponto', 'pontos')}
-                      </strong>
-                      . Revisar esses critérios traz o ganho mais rápido para sua próxima redação.
-                    </p>
+                    <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
+                      <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                      <div className="space-y-1.5 min-w-0">
+                        <h2 className="text-lg font-semibold text-slate-900 leading-snug">
+                          Onde você ganha mais pontos:{' '}
+                          {formatListPtBr(
+                            competencyStats.weakestList.map((c) => `${c.code} · ${c.name}`)
+                          )}
+                        </h2>
+                        <p className="text-[15px] text-slate-700 leading-relaxed max-w-[65ch]">
+                          Estas competências estão empatadas com média atual de{' '}
+                          <strong className="font-semibold text-slate-900 tabular-nums">
+                            {pluralize(competencyStats.minAvg, 'ponto', 'pontos')}
+                          </strong>
+                          . Revisar esses critérios traz o ganho mais rápido para sua próxima redação.
+                        </p>
+                      </div>
+                    </div>
                     <div className="pt-1">
                       <Link
                         to="/student/study"
@@ -575,17 +585,22 @@ export default function Evolution() {
                   </Card>
                 ) : (
                   <Card padding="md" className="border-amber-200/90 bg-amber-50/45 space-y-3">
-                    <h2 className="text-lg font-semibold text-slate-900 leading-snug">
-                      Onde você ganha mais pontos: {competencyStats.weakestList[0].code} ·{' '}
-                      {competencyStats.weakestList[0].name}
-                    </h2>
-                    <p className="text-[15px] text-slate-700 leading-relaxed max-w-[65ch]">
-                      Sua média atual nesta competência é de{' '}
-                      <strong className="font-semibold text-slate-900 tabular-nums">
-                        {pluralize(competencyStats.weakestList[0].avg, 'ponto', 'pontos')}
-                      </strong>
-                      . Revisar essa matriz traz o ganho mais rápido para sua próxima redação.
-                    </p>
+                    <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
+                      <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                      <div className="space-y-1.5 min-w-0">
+                        <h2 className="text-lg font-semibold text-slate-900 leading-snug">
+                          Onde você ganha mais pontos: {competencyStats.weakestList[0].code} ·{' '}
+                          {competencyStats.weakestList[0].name}
+                        </h2>
+                        <p className="text-[15px] text-slate-700 leading-relaxed max-w-[65ch]">
+                          Sua média atual nesta competência é de{' '}
+                          <strong className="font-semibold text-slate-900 tabular-nums">
+                            {pluralize(competencyStats.weakestList[0].avg, 'ponto', 'pontos')}
+                          </strong>
+                          . Revisar essa matriz traz o ganho mais rápido para sua próxima redação.
+                        </p>
+                      </div>
+                    </div>
                     <div className="pt-1">
                       <Link
                         to="/student/study"

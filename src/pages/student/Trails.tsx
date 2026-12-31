@@ -30,6 +30,8 @@ import {
   type TrailStep,
 } from '../../lib/trails/data';
 import { diagnoseCompetencies } from '../../lib/trails/diagnosis';
+import { TRAIL_ENRICHMENTS } from '../../lib/trails/enrichments';
+import { TrailVisualStage } from '../../components/trails/TrailVisualStage';
 import { pushTrailsProgress, syncLearningState } from '../../lib/learningSync';
 import {
   getOverallTrailsStats,
@@ -186,7 +188,7 @@ function TrailsIndexView({
         {!loadingDiagnosis && !loadError && (
           <section aria-label="Recomendação de trilha">
             {diagnosis && recommendedTrail ? (
-              <Card padding="md" className="border-l-4 border-l-[#1d4ed8]">
+              <Card padding="md" className="border-blue-200/90 bg-[#f8faff]/50">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-1.5 max-w-[65ch]">
                     <p className="text-[13px] font-semibold text-[#1d4ed8]">
@@ -513,6 +515,9 @@ function TrailDetailView({
   const applyUrl = `/student/new-essay?trail=${encodeURIComponent(trail.id)}&focus=${encodeURIComponent(trail.competency)}`;
   const checkpointUrl = `${applyUrl}&checkpoint=professor`;
 
+  const enrichment = TRAIL_ENRICHMENTS[trail.competency];
+  const stepVisual = enrichment?.stepVisuals[activeStep.id];
+
   return (
     <div>
       <PageHeader
@@ -716,8 +721,33 @@ function TrailDetailView({
             ))}
           </ul>
 
+          {stepVisual && (
+            <TrailVisualStage competency={trail.competency} meta={stepVisual} />
+          )}
+
+          {enrichment && (
+            <div className="space-y-2 pt-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-[13px] font-semibold text-slate-900">
+                  Escada oficial INEP: 120 → 160 → 200
+                </p>
+                <span className="text-xs text-slate-500">{enrichment.sourceLabel}</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 border-t border-b border-slate-200/80">
+                {enrichment.rubricLadder.map((lvl) => (
+                  <div key={lvl.score} className="py-3 md:px-4 first:md:pl-0 last:md:pr-0 space-y-1">
+                    <p className="text-[13px] font-semibold text-slate-900 tabular-nums">
+                      {lvl.score} pts · {lvl.label}
+                    </p>
+                    <p className="text-[13px] text-slate-600 leading-relaxed">{lvl.criteria}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-            <div className="rounded-xl bg-emerald-50/50 border border-emerald-200/80 border-l-4 border-l-emerald-600 p-4 space-y-2">
+            <div className="rounded-xl bg-emerald-50/60 border border-emerald-200/90 p-4 space-y-2">
               <p className="text-[13px] font-semibold text-emerald-800">
                 {activeStep.understand.goodExample.label}
               </p>
@@ -729,7 +759,7 @@ function TrailDetailView({
               </p>
             </div>
 
-            <div className="rounded-xl bg-rose-50/50 border border-rose-200/80 border-l-4 border-l-rose-500 p-4 space-y-2">
+            <div className="rounded-xl bg-rose-50/60 border border-rose-200/90 p-4 space-y-2">
               <p className="text-[13px] font-semibold text-rose-800">
                 {activeStep.understand.commonMistake.label}
               </p>

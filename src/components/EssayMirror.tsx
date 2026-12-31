@@ -21,7 +21,6 @@ import type { Scores } from '../types';
 import { HighlightedText } from './HighlightedText';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
-import { Mascot } from './ui/Mascot';
 import { Alert } from './ui/States';
 
 const TIPO_DESVIO: Record<string, string> = {
@@ -61,6 +60,7 @@ export function EssayMirror({
       return PRIORITY_ORDER.indexOf(a.id) - PRIORITY_ORDER.indexOf(b.id);
     })
     .slice(0, 2);
+  const priorityIdSet = new Set(priorityComps.map((comp) => comp.id));
   const [openComps, setOpenComps] = useState<Set<CompetencyId>>(
     () => new Set(priorityComps.map((comp) => comp.id))
   );
@@ -433,16 +433,16 @@ export function EssayMirror({
             } flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200/80`}
           >
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">
-                Nota nas 5 competências, como no ENEM
+              <p className="text-[13px] font-semibold text-slate-600">
+                Nota nas 5 competências
               </p>
-              {result.copia_percentual !== undefined && result.copia_percentual > 0 && (
+              {result.copia_percentual !== undefined && result.copia_percentual >= 15 && (
                 <span
                   className={`text-[13px] font-medium tabular-nums ${
                     result.copia_percentual >= 25 ? 'text-amber-700' : 'text-slate-600'
                   }`}
                 >
-                  · {result.copia_percentual}% cópia dos motivadores
+                  · {result.copia_percentual}% cópia
                 </span>
               )}
             </div>
@@ -519,10 +519,10 @@ export function EssayMirror({
             <div className="lg:col-span-4 flex flex-col justify-between gap-4">
               {!(onApplyToGrade || showPrintButton) && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">
-                    Nota nas 5 competências, como no ENEM
+                  <p className="text-[13px] font-semibold text-slate-600">
+                    Nota nas 5 competências
                   </p>
-                  {result.copia_percentual !== undefined && result.copia_percentual > 0 && (
+                  {result.copia_percentual !== undefined && result.copia_percentual >= 15 && (
                     <span
                       className={`text-[13px] font-medium tabular-nums ${
                         result.copia_percentual >= 25 ? 'text-amber-700' : 'text-slate-600'
@@ -535,15 +535,17 @@ export function EssayMirror({
               )}
 
               <div>
-                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-                  <p className="text-xs font-medium text-slate-500">Nota final estimada</p>
-                  {result.copia_percentual !== undefined && result.copia_percentual > 0 && (
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <p className="text-xs font-medium text-slate-500">Nota estimada</p>
+                  {result.copia_percentual !== undefined && result.copia_percentual >= 15 && (
                     <span
-                      className={`sm:hidden text-xs font-medium tabular-nums ${
-                        result.copia_percentual >= 25 ? 'text-amber-700' : 'text-slate-600'
+                      className={`sm:hidden inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums border ${
+                        result.copia_percentual >= 25
+                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          : 'bg-slate-100 text-slate-600 border-slate-200'
                       }`}
                     >
-                      {result.copia_percentual}% de cópia dos motivadores (limite: 25%)
+                      {result.copia_percentual}% cópia
                     </span>
                   )}
                 </div>
@@ -553,39 +555,10 @@ export function EssayMirror({
                 </p>
               </div>
 
-              {isNota1000 ? (
-                <div className="rounded-xl bg-emerald-50/90 border border-emerald-200 px-3.5 py-3 flex items-center gap-3">
-                  <Mascot size="md" mood="celebrate" className="w-16 h-16" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-emerald-900 flex items-center gap-1">
-                      <Award className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
-                      Nota máxima!
-                    </p>
-                    <p className="text-xs text-emerald-800 leading-snug mt-0.5">
-                      Desempenho exemplar nas 5 competências.
-                    </p>
-                  </div>
-                </div>
-              ) : nota >= 800 ? (
-                <div className="rounded-xl bg-emerald-50/60 border border-emerald-200/80 px-3.5 py-2.5 flex items-center gap-3">
-                  <Mascot size="sm" mood="celebrate" />
-                  <p className="text-[13px] text-emerald-900 leading-snug">
-                    Ótimo desempenho! Veja abaixo onde lapidar os últimos pontos.
-                  </p>
-                </div>
-              ) : nota < 700 ? (
-                <div className="rounded-xl bg-[#f8faff] border border-blue-200/80 px-3.5 py-2.5 flex items-center gap-3">
-                  <Mascot size="sm" mood="encourage" />
-                  <p className="text-[13px] text-slate-700 leading-snug">
-                    Bom ponto de partida — veja abaixo onde ganhar mais pontos.
-                  </p>
-                </div>
-              ) : (
-                <div className="flex items-center gap-3">
-                  <Mascot size="sm" mood="coach" />
-                  <p className="text-[13px] text-slate-600 leading-snug">
-                    Veja abaixo cada competência e toque para abrir os detalhes.
-                  </p>
+              {isNota1000 && (
+                <div className="inline-flex items-center gap-1.5 self-start rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
+                  <Award className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                  Nota máxima
                 </div>
               )}
             </div>
@@ -602,26 +575,26 @@ export function EssayMirror({
                     onClick={() => openAndScrollToComp(comp.id)}
                     className="w-full text-left px-4 py-3 hover:bg-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
                   >
-                    <div className="flex items-center justify-between gap-3 mb-1.5">
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
                       <span className="inline-flex items-center gap-2 min-w-0">
                         <span className={`w-2 h-2 rounded-full shrink-0 ${comp.dotClass}`} aria-hidden="true" />
                         <span className="text-sm font-semibold text-slate-900 truncate">
                           {comp.code} · {comp.name}
                         </span>
                       </span>
-                      <span className="inline-flex items-center gap-2.5 shrink-0 tabular-nums">
-                        {lost > 0 ? (
-                          <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 rounded-full px-2 py-0.5">
+                      <span className="inline-flex items-center gap-1.5 shrink-0 tabular-nums">
+                        {lost > 0 && (
+                          <span className="text-xs font-semibold text-amber-700">
                             -{lost}
-                          </span>
-                        ) : (
-                          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 rounded-full px-2 py-0.5">
-                            Máximo
                           </span>
                         )}
                         <span
-                          className={`text-sm font-bold w-14 text-right ${
-                            pts <= 80 ? 'text-rose-700' : pts < 200 ? 'text-amber-700' : 'text-slate-900'
+                          className={`text-sm font-bold text-right ${
+                            pts === 200
+                              ? 'text-emerald-700'
+                              : pts <= 80
+                              ? 'text-rose-700'
+                              : 'text-amber-700'
                           }`}
                         >
                           {pts}/200
@@ -652,60 +625,6 @@ export function EssayMirror({
               {result.motivo_anulacao?.replace(/_/g, ' ').toLowerCase()}
               {result.justificativa_anulacao && `: ${result.justificativa_anulacao}`}
             </p>
-          </div>
-        </section>
-      )}
-
-      {/* Prioridade imediata: o que mudar primeiro */}
-      {!result.anulada && priorityComps.length > 0 && (
-        <section
-          aria-labelledby={`${instanceId}-priority-heading`}
-          className="rounded-2xl border border-amber-200/90 bg-amber-50/70 p-4 sm:p-5 space-y-3"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <h3
-              id={`${instanceId}-priority-heading`}
-              className="text-sm font-bold text-slate-900 flex items-center gap-2"
-            >
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
-              Priorize estes ajustes primeiro
-            </h3>
-            <span className="text-xs font-medium text-amber-900 tabular-nums">
-              {priorityComps.length === 1 ? '1 foco principal' : `${priorityComps.length} focos principais`}
-            </span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {priorityComps.map((comp) => {
-              const item = result[comp.id];
-              return (
-                <div
-                  key={comp.id}
-                  className="rounded-xl bg-white/95 p-3.5 flex flex-col justify-between gap-2.5"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-slate-900">
-                        {comp.code} · {comp.name}
-                      </span>
-                      <span className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 tabular-nums shrink-0">
-                        {item.pontos}/200
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-[13px] text-slate-600 leading-snug">
-                      {resumoComp(comp.id, item)}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => openAndScrollToComp(comp.id)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1d4ed8] hover:underline self-start cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] rounded"
-                  >
-                    Ver detalhes
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              );
-            })}
           </div>
         </section>
       )}
@@ -746,10 +665,17 @@ export function EssayMirror({
               >
                 <span className={`w-2 h-2 rounded-full shrink-0 ${comp.dotClass}`} aria-hidden="true" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-[15px] font-semibold text-slate-900">
-                    <span className="text-slate-600 font-semibold mr-1.5">{comp.code}</span>
-                    {comp.name}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-[15px] font-semibold text-slate-900 truncate">
+                      <span className="text-slate-600 font-semibold mr-1.5">{comp.code}</span>
+                      {comp.name}
+                    </p>
+                    {!result.anulada && priorityIdSet.has(comp.id) && (
+                      <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200/80 px-2 py-0.5 text-[11px] font-semibold text-amber-800 shrink-0">
+                        Foco
+                      </span>
+                    )}
+                  </div>
                   <p className="text-[13px] text-slate-600 truncate">{resumoComp(comp.id, item)}</p>
                 </div>
                 {perdeu > 0 && (

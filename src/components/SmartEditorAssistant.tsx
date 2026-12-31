@@ -96,15 +96,10 @@ export function SmartEditorAssistant({
       className="border-t md:border-t-0 md:border-l border-slate-200/80 bg-[#f7f8fa]/85 p-4 sm:p-5 md:w-80 lg:w-[340px] shrink-0 space-y-4 overflow-y-auto"
     >
       {/* Top Bar */}
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-semibold text-slate-900 text-[15px] leading-tight">
-            Assistente de escrita
-          </h2>
-          <p className="text-[12px] text-slate-600 mt-0.5 leading-snug">
-            Revisão em tempo real enquanto você escreve
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-semibold text-slate-900 text-[15px] leading-tight">
+          Assistente
+        </h2>
 
         <label
           className="inline-flex items-center gap-1.5 cursor-pointer shrink-0 select-none"

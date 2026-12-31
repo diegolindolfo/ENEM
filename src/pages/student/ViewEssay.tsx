@@ -15,7 +15,6 @@ import {
   Share2,
   ArrowRight,
   TrendingUp,
-  Compass,
   Users,
 } from 'lucide-react';
 import Markdown from 'react-markdown';
@@ -33,6 +32,7 @@ import { HighlightedText } from '../../components/HighlightedText';
 import { UpgradeModal } from '../../components/UpgradeModal';
 import { separarParagrafosTexto } from '../../lib/enem/antiHallucinationValidator';
 import { humanizePedagogicalText, isLegacyEngineFeedback } from '../../lib/text/pedagogicalFeedback';
+import { pluralize } from '../../lib/text/pluralize';
 import type { Correction, Essay, Scores } from '../../types';
 import { ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
 import { buttonStyles, essayReadingClassName, inputClassName } from '../../lib/design/styles';
@@ -382,7 +382,7 @@ export default function ViewEssay() {
       setChatMessages([
         {
           role: 'model',
-          text: 'Olá! Sou seu tutor de redação ENEM. Vi sua correção e posso tirar dúvidas sobre cada competência ou ajudar a planejar sua reescrita!',
+          text: 'Posso explicar cada competência ou ajudar a planejar sua reescrita.',
         },
       ]);
     }
@@ -546,8 +546,8 @@ export default function ViewEssay() {
   return (
     <div>
       <PageHeader
-        title={essay.themeTitle || 'Redação'}
-        subtitle={`Enviada em ${formatDatePtBr(essay.submittedAt)}`}
+        title="Correção"
+        subtitle={essay.themeTitle || undefined}
         backTo="/student/essays"
         backLabel="Voltar para Minhas redações"
         actions={
@@ -557,8 +557,8 @@ export default function ViewEssay() {
                 <Button
                   type="button"
                   variant="primary"
-                  size="md"
-                  className="flex-1 min-h-[44px]"
+                  size="sm"
+                  className="flex-1 min-h-[38px]"
                   iconLeft={<RefreshCw className="w-4 h-4" />}
                   onClick={() =>
                     navigate('/student/new-essay', {
@@ -571,13 +571,14 @@ export default function ViewEssay() {
                 <Button
                   type="button"
                   variant="secondary"
-                  size="md"
-                  className="shrink-0 min-h-[44px]"
+                  size="sm"
+                  className="shrink-0 min-h-[38px] px-2.5"
                   loading={sharingCard}
-                  iconLeft={<Share2 className="w-4 h-4" />}
+                  aria-label="Compartilhar nota"
+                  title="Compartilhar nota"
                   onClick={handleShareScoreCard}
                 >
-                  Compartilhar
+                  <Share2 className="w-4 h-4" aria-hidden="true" />
                 </Button>
               </div>
               <div className="hidden sm:flex flex-wrap items-center gap-2">
@@ -592,7 +593,7 @@ export default function ViewEssay() {
                     })
                   }
                 >
-                  Reescrever redação
+                  Reescrever
                 </Button>
                 <Button
                   type="button"
@@ -601,7 +602,7 @@ export default function ViewEssay() {
                   iconLeft={<ListChecks className="w-4 h-4" />}
                   onClick={handleJumpToRewritePlan}
                 >
-                  Ver plano de reescrita
+                  Plano de reescrita
                 </Button>
                 <Button
                   type="button"
@@ -611,7 +612,7 @@ export default function ViewEssay() {
                   iconLeft={<Share2 className="w-4 h-4" />}
                   onClick={handleShareScoreCard}
                 >
-                  Compartilhar nota
+                  Compartilhar
                 </Button>
               </div>
             </>
@@ -787,12 +788,8 @@ export default function ViewEssay() {
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
-                <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                <Mascot size="md" mood="coach" className="hidden sm:block w-16 h-16 sm:w-20 sm:h-20" />
                 <div className="space-y-1.5 min-w-0">
-                  <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
-                    <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    Seu diagnóstico
-                  </p>
                   <h2
                     id="post-correction-diagnosis"
                     className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
@@ -828,6 +825,7 @@ export default function ViewEssay() {
               essay.status !== 'graded' || mobileTab === 'resumo' ? 'block' : 'hidden lg:block'
             }`}
           >
+            {essay.status !== 'graded' && (
             <Card padding="sm" className="flex flex-wrap justify-between items-center gap-4">
               <div>
                 <p className="text-[13px] font-medium text-slate-600 mb-0.5">
@@ -836,20 +834,13 @@ export default function ViewEssay() {
                 <p className="text-[15px] font-semibold text-slate-900 flex items-center gap-2">
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      essay.status === 'graded'
-                        ? 'bg-emerald-600'
-                        : essay.status === 'grading'
+                      essay.status === 'grading'
                         ? 'bg-sky-600'
                         : 'bg-amber-500'
                     }`}
                     aria-hidden="true"
                   />
                   {statusMeta.label}
-                  {essay.status === 'graded' && (
-                    <span className="font-normal text-slate-600">
-                      · {isInstantAI ? 'Correção com IA (Matriz INEP)' : correction?.correctorName || 'Correção com professor'}
-                    </span>
-                  )}
                 </p>
               </div>
               <div className="text-right">
@@ -861,6 +852,7 @@ export default function ViewEssay() {
                 </p>
               </div>
             </Card>
+            )}
 
             {essay.status === 'graded' &&
               (essay.hasAudioFeedback ||
@@ -927,11 +919,12 @@ export default function ViewEssay() {
                       <p className="text-[15px] text-slate-700 whitespace-pre-wrap leading-relaxed max-w-[65ch]">
                         {effectiveFeedback}
                       </p>
-                      {correction?.correctorName && !isInstantAI && (
-                        <p className="pt-2 border-t border-slate-200/70 text-[13px] text-slate-600 font-medium">
-                          Corrigido por {correction.correctorName}
-                        </p>
-                      )}
+                      <p className="pt-2 border-t border-slate-200/70 text-[13px] text-slate-500 tabular-nums">
+                        {formatDatePtBr(essay.submittedAt)} ·{' '}
+                        {isInstantAI
+                          ? 'Correção com IA'
+                          : correction?.correctorName || 'Prof. Diego'}
+                      </p>
                     </div>
                   )}
                 </div>
@@ -960,9 +953,8 @@ export default function ViewEssay() {
                   <div className="p-5 sm:p-6">
                     {!rewritePlan && !generatingPlan && (
                       <div className="space-y-4">
-                        <p className="text-[15px] text-slate-600 leading-relaxed">
-                          Receba um roteiro objetivo com o que ajustar em cada competência para elevar
-                          sua nota na próxima versão.
+                        <p className="text-[14px] text-slate-600 leading-relaxed">
+                          Roteiro objetivo por competência para subir sua nota na próxima versão.
                         </p>
                         <Button
                           variant="secondary"
@@ -973,8 +965,8 @@ export default function ViewEssay() {
                         >
                           Gerar plano com IA
                         </Button>
-                        <p className="text-center text-xs text-slate-600">
-                          Grátis · não desconta créditos de correção.
+                        <p className="text-center text-xs text-slate-500">
+                          Grátis · não usa créditos
                         </p>
                       </div>
                     )}
@@ -1002,8 +994,7 @@ export default function ViewEssay() {
                       </h3>
                     </div>
                     <p className="text-[13px] text-slate-600 leading-relaxed">
-                      Quem entrar pelo seu link recebe +1 correção grátis na chegada e você ganha
-                      +1 crédito bônus.
+                      Quem entrar pelo seu link ganha +1 correção grátis e você ganha +1 crédito.
                     </p>
                     <Button
                       type="button"
@@ -1039,22 +1030,17 @@ export default function ViewEssay() {
         >
         {hasHumanAnnotations ? (
           <Card padding="none" className="overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  Texto com anotações do corretor
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Clique em um trecho grifado ou em um comentário lateral para navegar entre eles.
-                </p>
-              </div>
-              <span className="text-[13px] font-medium text-slate-600 tabular-nums">
-                {essay.text.length} caracteres
+            <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-3">
+              <h2 className="text-[15px] font-semibold text-slate-900">
+                Texto anotado
+              </h2>
+              <span className="text-[13px] font-medium text-slate-500 tabular-nums shrink-0">
+                {pluralize(annotations.length, 'anotação', 'anotações')}
               </span>
             </div>
 
             <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-7">
+              <div className="lg:col-span-7 rounded-xl bg-[#fcfbf8] border border-stone-200/70 p-4 sm:p-5">
                 <AnnotatedEssayText
                   text={essay.text}
                   annotations={annotations}
@@ -1154,9 +1140,6 @@ export default function ViewEssay() {
                   Parágrafos ({paragrafos.length})
                 </button>
               </div>
-              <span className="text-[13px] font-medium text-slate-600 tabular-nums py-2.5">
-                {essay.text.length} caracteres
-              </span>
             </div>
 
             <div
@@ -1190,11 +1173,8 @@ export default function ViewEssay() {
           </Card>
         ) : (
           <Card padding="none" className="overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-slate-900">Seu texto</h2>
-              <span className="text-[13px] font-medium text-slate-600 tabular-nums">
-                {essay.text.length} caracteres
-              </span>
+            <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-3">
+              <h2 className="text-[15px] font-semibold text-slate-900">Seu texto</h2>
             </div>
             <div className="p-5 sm:p-6">
               <div className={essayReadingClassName}>{essay.text}</div>
@@ -1209,9 +1189,9 @@ export default function ViewEssay() {
             padding="none"
             className="lg:hidden flex flex-col h-[58dvh] min-h-[340px] max-h-[520px] overflow-hidden print:hidden"
           >
-            <div className="bg-[#1d4ed8] px-4 py-3.5 flex items-center gap-2 text-white shrink-0">
-              <MessageCircle className="w-5 h-5" aria-hidden="true" />
-              <h2 className="font-bold text-sm">Tutor IA ENEM</h2>
+            <div className="bg-white border-b border-slate-200/80 px-4 py-3 flex items-center gap-2 text-slate-900 shrink-0">
+              <MessageCircle className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
+              <h2 className="font-semibold text-sm">Tutor IA</h2>
             </div>
 
             <div className="flex-1 p-4 overflow-y-auto bg-[#f7f8fa] flex flex-col space-y-3">

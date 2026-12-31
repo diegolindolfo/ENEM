@@ -42,6 +42,8 @@ import {
   PanelRightOpen,
   Compass,
   PenLine,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { track, trackOnce } from '../../lib/analytics';
 import { getTrailById } from '../../lib/trails/data';
@@ -51,10 +53,11 @@ import { UpgradeModal } from '../../components/UpgradeModal';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { SmartEditorAssistant } from '../../components/SmartEditorAssistant';
 import { buttonStyles } from '../../lib/design/styles';
-import { THEME_AXES, DIFFICULTY_META } from '../../lib/design/tokens';
+import { THEME_AXES } from '../../lib/design/tokens';
 import { pluralize } from '../../lib/text/pluralize';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Alert, EmptyState, LoadingState } from '../../components/ui/States';
 import { Mascot } from '../../components/ui/Mascot';
@@ -70,13 +73,57 @@ import {
 
 const MAX_ESSAY_CHARS = 15000;
 
+interface MotivatingBlock {
+  label: string;
+  body: string;
+}
+
+function parseMotivatingTexts(raw?: string): MotivatingBlock[] {
+  const normalized = String(raw || '').replace(/\r\n/g, '\n').trim();
+  if (!normalized) return [];
+
+  const headingRegex = /^TEXTO\s+[IVXLC\d]+(?:\s*[:\-–—.]|\s*$)/im;
+  if (headingRegex.test(normalized)) {
+    return normalized
+      .split(/(?=^TEXTO\s+[IVXLC\d]+(?:\s*[:\-–—.]|\s*$))/gim)
+      .map((section) => section.trim())
+      .filter(Boolean)
+      .map((section, index) => {
+        const match = section.match(/^(TEXTO\s+[IVXLC\d]+)\s*(?:[:\-–—.]\s*|\n+)([\s\S]*)$/i);
+        if (match && match[2].trim()) {
+          return {
+            label: match[1].toUpperCase(),
+            body: match[2].trim(),
+          };
+        }
+        return {
+          label: `TEXTO ${index + 1}`,
+          body: section,
+        };
+      });
+  }
+
+  const chunks = normalized
+    .split(/\n{2,}/)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+  if (chunks.length === 1) {
+    return [{ label: 'TEXTO MOTIVADOR', body: chunks[0] }];
+  }
+
+  return chunks.map((body, index) => ({
+    label: `TEXTO ${index + 1}`,
+    body,
+  }));
+}
+
 export default function NewEssay() {
   const { userProfile } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const themeSelectId = useId();
   const customThemeInputId = useId();
 
   const state = (location.state || {}) as { themeId?: string; rewriteOf?: string };
@@ -112,18 +159,19 @@ export default function NewEssay() {
   const [upgradeReason, setUpgradeReason] = useState<'ai' | 'human' | 'daily_limit' | null>(null);
   const [confirmClearDraftOpen, setConfirmClearDraftOpen] = useState(false);
   const [confirmOutOfRange, setConfirmOutOfRange] = useState(false);
+  const [showReviewText, setShowReviewText] = useState(false);
 
   const [mediaPreview, setMediaPreview] = useState<{
     dataUrl: string;
     mimeType: string;
     name: string;
   } | null>(null);
-  const [showMotivatorsDrawer, setShowMotivatorsDrawer] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
-  );
+  const [showMotivatorsDrawer, setShowMotivatorsDrawer] = useState(false);
   const [showInspector, setShowInspector] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
+  const [isFocusMode, setIsFocusMode] = useState(false);
+  const [hideFocusTimer, setHideFocusTimer] = useState(false);
   const [draftSaveStatus, setDraftSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [draftSavedTime, setDraftSavedTime] = useState('');
   const [pendingLeadDraft, setPendingLeadDraft] = useState<string>(() => {
@@ -411,6 +459,28 @@ export default function NewEssay() {
     return () => clearInterval(interval);
   }, [isTimerRunning]);
 
+  useEffect(() => {
+    if (step !== 'write' && isFocusMode) {
+      setIsFocusMode(false);
+    }
+  }, [step, isFocusMode]);
+
+  useEffect(() => {
+    if (!isFocusMode) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !confirmClearDraftOpen && upgradeReason === null) {
+        setIsFocusMode(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isFocusMode, confirmClearDraftOpen, upgradeReason]);
+
   const formatTime = (seconds: number) => {
     const h = Math.floor(seconds / 3600);
     const m = Math.floor((seconds % 3600) / 60);
@@ -611,7 +681,7 @@ export default function NewEssay() {
   };
 
   useEffect(() => {
-    if (step !== 'write' || !autoCheckEnabled) return;
+    if (step !== 'write' || !autoCheckEnabled || isFocusMode) return;
     const trimmed = text.trim();
     if (trimmed.length < 120) return;
     if (trimmed === lastAutoCheckedTextRef.current) return;
@@ -625,7 +695,7 @@ export default function NewEssay() {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, step, autoCheckEnabled, selectedTheme]);
+  }, [text, step, autoCheckEnabled, isFocusMode, selectedTheme]);
 
   useEffect(() => {
     return () => {
@@ -799,28 +869,94 @@ export default function NewEssay() {
 
   const inspectorAlertsCount =
     grammarErrors.length + Object.keys(repeatedWords).length + (inappropriateLanguage ? 1 : 0);
+  const inFocusMode = isFocusMode && step === 'write';
 
   return (
-    <div className="flex flex-col min-h-[calc(100vh-5rem)] md:min-h-screen">
+    <div
+      className={
+        inFocusMode
+          ? 'fixed inset-0 z-50 bg-[#fcfbf8] flex flex-col overflow-y-auto'
+          : 'flex flex-col min-h-[calc(100vh-5rem)] md:min-h-screen'
+      }
+    >
+      {inFocusMode ? (
+        <header
+          className={`sticky top-0 z-20 bg-[#fcfbf8]/92 backdrop-blur-xs px-4 sm:px-8 py-3 ${
+            showMotivatorsDrawer ? 'border-b border-stone-200/70' : ''
+          }`}
+        >
+          <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {activeTheme && (
+                <button
+                  type="button"
+                  onClick={() => setShowMotivatorsDrawer((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 min-h-[36px] px-2 -ml-2 rounded-lg text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                    showMotivatorsDrawer
+                      ? 'text-[#1d4ed8] bg-[#eff6ff]/80'
+                      : 'text-slate-500 hover:text-slate-900 hover:bg-stone-200/50'
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Proposta</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${
+                      showMotivatorsDrawer ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+              {draftSaveStatus !== 'idle' && (
+                <span aria-live="polite" className="text-xs text-slate-400 truncate">
+                  {draftSaveStatus === 'saving' ? 'Salvando…' : 'Salvo'}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setHideFocusTimer((v) => !v)}
+                aria-label={hideFocusTimer ? 'Mostrar cronômetro' : 'Ocultar cronômetro'}
+                title={hideFocusTimer ? 'Mostrar cronômetro' : 'Ocultar cronômetro'}
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-2 rounded-lg text-[13px] font-medium tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                  hideFocusTimer
+                    ? 'text-slate-300 hover:text-slate-600 hover:bg-stone-200/50'
+                    : 'text-slate-400 hover:text-slate-700 hover:bg-stone-200/50'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                {!hideFocusTimer && <span>{formatTime(timeElapsed)}</span>}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsFocusMode(false)}
+                aria-label="Sair do modo foco"
+                title="Sair do modo foco (Esc)"
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 -mr-2 rounded-lg text-[13px] font-medium text-slate-500 hover:text-slate-900 hover:bg-stone-200/50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+              >
+                <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Sair</span>
+              </button>
+            </div>
+          </div>
+        </header>
+      ) : (
       <PageHeader
         wide={step === 'write'}
         title={
           step === 'select'
             ? 'Escolher tema'
             : step === 'prompt'
-            ? activeTheme?.title || 'Proposta do tema'
+            ? 'Proposta'
             : step === 'review'
             ? 'Revisar e enviar'
-            : activeTheme?.title || 'Escrevendo redação'
+            : 'Escrever'
         }
         subtitle={
-          step === 'select'
-            ? 'Passo 1 · Escolha um tema para começar'
-            : step === 'prompt'
-            ? 'Passo 2 · Leia a proposta e os textos motivadores'
-            : step === 'review'
-            ? 'Escolha como quer receber sua correção'
-            : 'Escreva na folha ou envie uma foto do rascunho'
+          step === 'write'
+            ? activeTheme?.title
+            : undefined
         }
         onBack={() => {
           if (step === 'review') {
@@ -842,50 +978,58 @@ export default function NewEssay() {
         }}
         actions={
           step === 'write' ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2">
               {activeTheme && (
                 <Button
                   variant={showMotivatorsDrawer ? 'subtle' : 'secondary'}
                   size="sm"
-                  className="min-h-[40px]"
+                  className="min-h-[38px] sm:min-h-[40px] px-2 sm:px-3 gap-1 sm:gap-1.5"
                   onClick={() => setShowMotivatorsDrawer((v) => !v)}
                   iconLeft={<BookOpen className="w-3.5 h-3.5" />}
                   iconRight={
                     <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform ${
+                      className={`hidden sm:block w-3.5 h-3.5 transition-transform ${
                         showMotivatorsDrawer ? 'rotate-180' : ''
                       }`}
                     />
                   }
                 >
-                  <span className="sm:hidden">Proposta</span>
-                  <span className="hidden sm:inline">
-                    {showMotivatorsDrawer ? 'Ocultar proposta' : 'Proposta e motivadores'}
-                  </span>
+                  Proposta
                 </Button>
               )}
               <Button
                 variant={showInspector ? 'subtle' : 'secondary'}
                 size="sm"
-                className="min-h-[40px]"
+                className="min-h-[38px] sm:min-h-[40px] px-2 sm:px-3 gap-1 sm:gap-1.5"
                 onClick={() => setShowInspector((v) => !v)}
                 iconLeft={<PanelRightOpen className="w-3.5 h-3.5" />}
               >
-                Dicas grátis
+                Assistente
                 {inspectorAlertsCount > 0 && (
                   <span className="ml-1 inline-flex items-center justify-center rounded-full bg-amber-100 text-amber-800 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums">
                     {inspectorAlertsCount}
                   </span>
                 )}
               </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 gap-1 sm:gap-1.5"
+                onClick={() => setIsFocusMode(true)}
+                aria-label="Modo foco"
+                title="Modo foco"
+                iconLeft={<Maximize2 className="w-3.5 h-3.5" />}
+              >
+                <span className="hidden sm:inline">Foco</span>
+              </Button>
               <div
                 aria-label={isTimerRunning ? 'Tempo decorrido (em contagem)' : 'Tempo decorrido (pausado)'}
-                className="inline-flex items-center gap-1.5 min-h-[40px] bg-[#eff6ff] text-[#1d4ed8] border border-blue-200/80 px-3 py-1.5 rounded-lg font-semibold text-[13px] tabular-nums"
+                className="inline-flex items-center gap-1 sm:gap-1.5 min-h-[38px] sm:min-h-[40px] bg-[#eff6ff] text-[#1d4ed8] border border-blue-200/80 px-2 sm:px-3 py-1.5 rounded-lg font-semibold text-[13px] tabular-nums shrink-0"
               >
                 {isTimerRunning && (
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
                 )}
-                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                <Clock className="w-3.5 h-3.5 hidden sm:block" aria-hidden="true" />
                 {formatTime(timeElapsed)}
               </div>
             </div>
@@ -916,9 +1060,10 @@ export default function NewEssay() {
           )
         }
       />
+      )}
 
       {/* Faixa discreta de foco da trilha quando veio de /student/trilhas */}
-      {activeTrail && (
+      {activeTrail && !inFocusMode && (
         <div className="bg-[#eff6ff] border-b border-blue-200/80 px-4 sm:px-6 lg:px-8 py-2.5">
           <div
             className={`${
@@ -948,44 +1093,59 @@ export default function NewEssay() {
       )}
 
       {/* Collapsible Proposal & Motivators Drawer during writing */}
-      {step === 'write' && showMotivatorsDrawer && activeTheme && (
-        <div className="bg-[#f1f4f9] border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-4">
-          <div className="max-w-7xl mx-auto space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[13px] font-semibold text-[#1d4ed8]">
-                {activeTheme.id === 'custom'
-                  ? `Tema livre · ${activeTheme.title}`
-                  : `Proposta e textos motivadores · ${activeTheme.title}`}
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowMotivatorsDrawer(false)}
-                className="inline-flex items-center min-h-[40px] px-2 text-[13px] font-semibold text-slate-600 hover:text-slate-900 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
-              >
-                Recolher para focar na escrita ↑
-              </button>
-            </div>
-            <div className="bg-white p-4 rounded-xl border border-slate-200/80 space-y-3 max-h-60 overflow-y-auto">
+      {step === 'write' && showMotivatorsDrawer && activeTheme && (() => {
+        const motivatingBlocks = parseMotivatingTexts(activeTheme.motivatingTexts);
+        const gridColsClass =
+          motivatingBlocks.length === 1
+            ? 'grid-cols-1'
+            : motivatingBlocks.length === 2
+            ? 'grid-cols-1 md:grid-cols-2'
+            : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
+
+        return (
+          <div
+            className={
+              inFocusMode
+                ? 'bg-[#f4f2ec] border-b border-stone-200/80 px-4 sm:px-8 py-4'
+                : 'bg-[#f1f4f9] border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-4'
+            }
+          >
+            <div className={`${inFocusMode ? 'max-w-2xl' : 'max-w-7xl'} mx-auto space-y-3 max-h-72 overflow-y-auto`}>
               {activeTheme.prompt && (
-                <p className="text-[14px] font-medium text-slate-900 leading-relaxed bg-[#eff6ff]/70 border border-blue-200/60 rounded-lg p-3">
+                <p className="border-l-2 border-[#1d4ed8] pl-3.5 text-[14px] text-slate-800 leading-relaxed">
                   {activeTheme.prompt}
                 </p>
               )}
-              {activeTheme.motivatingTexts ? (
-                <div className="text-[14px] text-slate-700 whitespace-pre-wrap leading-relaxed">
-                  {activeTheme.motivatingTexts}
+              {motivatingBlocks.length > 0 && (
+                <div className={`grid ${gridColsClass} gap-3`}>
+                  {motivatingBlocks.map((block) => (
+                    <article
+                      key={block.label}
+                      className="rounded-xl bg-white border border-slate-200/90 p-3.5 space-y-1.5"
+                    >
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#1d4ed8]">
+                        {block.label}
+                      </span>
+                      <p className="text-[13px] text-slate-700 leading-relaxed whitespace-pre-wrap">
+                        {block.body}
+                      </p>
+                    </article>
+                  ))}
                 </div>
-              ) : (
-                <p className="text-[13px] text-slate-500 italic">
-                  Use a proposta acima como guia para construir sua tese e seus argumentos.
-                </p>
               )}
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
-      <PageContainer wide={step === 'write'} className="flex-1 flex flex-col">
+      <PageContainer
+        wide={step === 'write' && !inFocusMode}
+        className={
+          inFocusMode
+            ? 'flex-1 flex flex-col max-w-2xl! px-5! sm:px-8! pt-6! sm:pt-10! pb-0!'
+            : 'flex-1 flex flex-col'
+        }
+      >
         {/* STEP 1: SELECT THEME */}
         {step === 'select' && (() => {
           const availableAxes = ['Todos', ...Array.from(new Set([...THEME_AXES, ...themes.map((t) => t.axis).filter(Boolean) as string[]]))];
@@ -1005,21 +1165,16 @@ export default function NewEssay() {
             return matchesAxis && matchesSearch;
           });
 
-          return (
-            <div className="max-w-3xl mx-auto w-full space-y-5 pb-24 sm:pb-0">
-              <Card padding="lg" className="space-y-5">
-                <div className="space-y-1">
-                  <h2
-                    id={themeSelectId}
-                    className="block text-lg font-semibold text-slate-900"
-                  >
-                    Qual tema você quer treinar hoje?
-                  </h2>
-                  <p className="text-[14px] text-slate-600">
-                    Escolha uma proposta com textos motivadores ou escreva sobre um tema livre.
-                  </p>
-                </div>
+          const selectedThemeObj = themes.find((t) => t.id === selectedTheme);
+          const hasActiveFilters = themeSearch.trim().length > 0 || themeAxisFilter !== 'Todos';
 
+          return (
+            <div
+              className={`mx-auto w-full space-y-5 pb-28 sm:pb-6 ${
+                themeMode === 'platform' ? 'max-w-5xl' : 'max-w-3xl'
+              }`}
+            >
+              <Card padding="md" className="space-y-4">
                 {/* Toggle Temas ENEM | Tema livre */}
                 <div
                   role="tablist"
@@ -1081,7 +1236,7 @@ export default function NewEssay() {
                             setSelectedTheme('custom');
                             setStep('write');
                             setIsTimerRunning(true);
-                            setShowMotivatorsDrawer(true);
+                            setShowMotivatorsDrawer(false);
                           }
                         }}
                         placeholder="Ex.: Desafios para reduzir o sedentarismo entre jovens no Brasil"
@@ -1126,144 +1281,197 @@ export default function NewEssay() {
                         setSelectedTheme('custom');
                         setStep('write');
                         setIsTimerRunning(true);
-                        setShowMotivatorsDrawer(true);
+                        setShowMotivatorsDrawer(false);
                       }}
                     >
                       Continuar para o editor
                     </Button>
                   </div>
                 ) : (
-                  <>
-                    {themesLoading ? (
+                  <div className="space-y-4">
+                    <SearchInput
+                      value={themeSearch}
+                      onChange={setThemeSearch}
+                      placeholder="Buscar tema ou ano..."
+                      ariaLabel="Buscar tema de redação"
+                    />
+
+                    <div className="relative">
+                      <div
+                        role="tablist"
+                        aria-label="Filtrar temas por eixo"
+                        className="flex items-center gap-3 overflow-x-auto border-b border-slate-200/80 no-scrollbar pr-8"
+                      >
+                        {availableAxes.map((ax) => {
+                          const active = themeAxisFilter === ax;
+                          return (
+                            <button
+                              key={ax}
+                              type="button"
+                              role="tab"
+                              aria-selected={active}
+                              onClick={() => setThemeAxisFilter(ax)}
+                              className={`shrink-0 min-h-[44px] min-w-[44px] px-2 py-2 text-[13px] whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                                active
+                                  ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                                  : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
+                              }`}
+                            >
+                              {ax}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-0 top-0 bottom-px w-10 bg-gradient-to-l from-white to-transparent"
+                      />
+                    </div>
+                  </div>
+                )}
+              </Card>
+
+              {themeMode === 'platform' && (
+                <>
+                  {themesLoading ? (
+                    <Card padding="lg">
                       <LoadingState label="Carregando temas disponíveis..." className="py-8" />
-                    ) : themesError ? (
-                      <Alert variant="error" title="Erro ao carregar temas">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <span>{themesError}</span>
-                          <Button
-                            variant="secondary"
-                            size="sm"
+                    </Card>
+                  ) : themesError ? (
+                    <Alert variant="error" title="Erro ao carregar temas">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <span>{themesError}</span>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setThemesLoading(true);
+                            setThemesRetryKey((k) => k + 1);
+                          }}
+                        >
+                          Tentar novamente
+                        </Button>
+                      </div>
+                    </Alert>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-3 px-1">
+                        <p className="text-[13px] text-slate-600 tabular-nums">
+                          {filteredThemes.length === 1
+                            ? '1 tema encontrado'
+                            : `${filteredThemes.length} temas encontrados`}
+                          {themeAxisFilter !== 'Todos' ? ` em ${themeAxisFilter}` : ''}
+                        </p>
+                        {hasActiveFilters && (
+                          <button
+                            type="button"
                             onClick={() => {
-                              setThemesLoading(true);
-                              setThemesRetryKey((k) => k + 1);
+                              setThemeSearch('');
+                              setThemeAxisFilter('Todos');
                             }}
+                            className="text-[13px] font-semibold text-[#1d4ed8] hover:text-[#1e40af] underline underline-offset-4 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                           >
-                            Tentar novamente
-                          </Button>
-                        </div>
-                      </Alert>
-                    ) : (
-                      <>
-                        <SearchInput
-                          value={themeSearch}
-                          onChange={setThemeSearch}
-                          placeholder="Buscar tema ou ano..."
-                          ariaLabel="Buscar tema de redação"
-                        />
+                            Limpar filtros
+                          </button>
+                        )}
+                      </div>
 
-                        <div className="relative">
-                          <div
-                            role="tablist"
-                            aria-label="Filtrar temas por eixo"
-                            className="flex items-center gap-3 overflow-x-auto border-b border-slate-200/80 no-scrollbar pr-8"
-                          >
-                            {availableAxes.map((ax) => {
-                              const active = themeAxisFilter === ax;
-                              return (
-                                <button
-                                  key={ax}
-                                  type="button"
-                                  role="tab"
-                                  aria-selected={active}
-                                  onClick={() => setThemeAxisFilter(ax)}
-                                  className={`shrink-0 min-h-[44px] min-w-[44px] px-2 py-2 text-[13px] whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
-                                    active
-                                      ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
-                                      : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
-                                  }`}
-                                >
-                                  {ax}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute right-0 top-0 bottom-px w-10 bg-gradient-to-l from-white to-transparent"
-                          />
-                        </div>
-
-                        {filteredThemes.length === 0 ? (
+                      {filteredThemes.length === 0 ? (
+                        <Card padding="lg">
                           <EmptyState
                             icon={<BookOpen className="w-5 h-5" />}
                             title="Nenhum tema encontrado"
                             description="Limpe o filtro de eixo ou altere o termo buscado."
                           />
-                        ) : (
-                          <div className="border-t border-b border-slate-200/80 divide-y divide-slate-200/80 bg-white max-h-[26rem] overflow-y-auto">
-                            {filteredThemes.map((theme) => {
-                              const isSelected = selectedTheme === theme.id;
-                              const diffMeta = DIFFICULTY_META[theme.difficulty || 'Média'] || {
-                                label: theme.difficulty || 'Média',
-                                tone: 'slate' as const,
-                              };
-                              return (
-                                <button
-                                  key={theme.id}
-                                  type="button"
-                                  aria-pressed={isSelected}
-                                  onClick={() => setSelectedTheme(theme.id)}
-                                  onDoubleClick={() => {
-                                    setSelectedTheme(theme.id);
-                                    setStep('prompt');
-                                    window.scrollTo(0, 0);
-                                  }}
-                                  className={`w-full text-left px-4 py-3.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8] ${
-                                    isSelected
-                                      ? 'bg-[#eff6ff]/70'
-                                      : 'bg-white hover:bg-slate-50/90'
-                                  }`}
-                                >
-                                  <div className="flex items-start justify-between gap-4">
-                                    <div className="min-w-0 flex-1 space-y-1">
-                                      <p className="text-[13px] text-slate-600">
-                                        {theme.axis || 'Tema atual'}
-                                        {theme.source === 'oficial' && theme.year
-                                          ? ` · ENEM ${theme.year}`
-                                          : theme.source === 'inedito'
-                                          ? ` · Inédito ${theme.year || 2026}`
-                                          : ''}
-                                        {' · '}Dificuldade {diffMeta.label.toLowerCase()}
-                                      </p>
-                                      <p className="text-[15px] font-semibold text-slate-900 leading-snug">
-                                        {theme.title}
-                                      </p>
-                                    </div>
-                                    <span
-                                      aria-hidden="true"
-                                      className={`mt-1 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
-                                        isSelected
-                                          ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
-                                          : 'border-slate-300 bg-white'
-                                      }`}
-                                    >
-                                      {isSelected && <Check className="w-3 h-3" />}
+                        </Card>
+                      ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+                          {filteredThemes.map((theme) => {
+                            const isSelected = selectedTheme === theme.id;
+                            const isOfficial = theme.source === 'oficial';
+                            return (
+                              <button
+                                key={theme.id}
+                                type="button"
+                                aria-pressed={isSelected}
+                                onClick={() => setSelectedTheme(theme.id)}
+                                onDoubleClick={() => {
+                                  setSelectedTheme(theme.id);
+                                  setStep('prompt');
+                                  window.scrollTo(0, 0);
+                                }}
+                                className={`group w-full h-full rounded-2xl border p-4 sm:p-5 text-left flex flex-col gap-3 transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                                  isSelected
+                                    ? 'bg-[#eff6ff]/80 border-[#1d4ed8] ring-1 ring-[#1d4ed8] shadow-xs'
+                                    : 'bg-white border-slate-200/90 shadow-2xs hover:border-blue-300 hover:shadow-sm'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    {theme.source === 'oficial' && theme.year ? (
+                                      <Badge tone="indigo" size="sm">
+                                        ENEM {theme.year}
+                                      </Badge>
+                                    ) : theme.source === 'inedito' ? (
+                                      <Badge tone="slate" size="sm">
+                                        Inédito {theme.year || 2026}
+                                      </Badge>
+                                    ) : isOfficial ? (
+                                      <Badge tone="indigo" size="sm">
+                                        Oficial
+                                      </Badge>
+                                    ) : null}
+                                    <span className="text-[12px] font-medium text-slate-500 truncate">
+                                      {theme.axis || 'Tema atual'}
                                     </span>
                                   </div>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </>
-                    )}
+                                  <span
+                                    aria-hidden="true"
+                                    className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                                      isSelected
+                                        ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
+                                        : 'border-slate-300 bg-white group-hover:border-blue-400'
+                                    }`}
+                                  >
+                                    {isSelected && <Check className="w-3 h-3" />}
+                                  </span>
+                                </div>
 
-                    <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:static sm:border-0 sm:bg-transparent sm:p-0">
+                                <p
+                                  className={`font-serif text-[16px] sm:text-[17px] font-semibold leading-snug transition-colors ${
+                                    isSelected
+                                      ? 'text-[#1d4ed8]'
+                                      : 'text-slate-900 group-hover:text-[#1d4ed8]'
+                                  }`}
+                                >
+                                  {theme.title}
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:sticky sm:bottom-4 sm:border sm:border-slate-200/90 sm:rounded-2xl sm:shadow-md sm:px-5 sm:py-3.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <p className="hidden sm:block text-[14px] text-slate-600 truncate">
+                        {selectedThemeObj ? (
+                          <>
+                            Selecionado:{' '}
+                            <span className="font-semibold text-slate-900">
+                              {selectedThemeObj.title}
+                            </span>
+                          </>
+                        ) : (
+                          'Clique em um card para selecionar o tema.'
+                        )}
+                      </p>
                       <Button
                         variant="primary"
                         size="lg"
-                        fullWidth
-                        className="min-h-[48px]"
+                        className="min-h-[48px] w-full sm:w-auto sm:shrink-0"
                         disabled={!selectedTheme || themesLoading}
                         onClick={() => {
                           setStep('prompt');
@@ -1275,9 +1483,9 @@ export default function NewEssay() {
                           : 'Ler proposta e começar →'}
                       </Button>
                     </div>
-                  </>
-                )}
-              </Card>
+                  </div>
+                </>
+              )}
             </div>
           );
         })()}
@@ -1308,61 +1516,106 @@ export default function NewEssay() {
           </div>
         )}
 
-        {step === 'prompt' && !themesLoading && activeTheme && (
-          <div className="max-w-3xl mx-auto w-full space-y-5 pb-24 sm:pb-6">
-            <Card padding="lg" className="space-y-5">
-              <div className="space-y-2">
-                <p className="text-[13px] font-semibold text-[#1d4ed8]">
-                  {activeTheme.axis || 'Tema ENEM'}
-                  {activeTheme.source === 'oficial' && activeTheme.year
-                    ? ` · ENEM ${activeTheme.year}`
-                    : activeTheme.source === 'inedito'
-                    ? ` · Inédito ${activeTheme.year || 2026}`
-                    : ''}
-                </p>
-                {activeTheme.prompt && (
-                  <div className="rounded-xl bg-[#eff6ff]/80 border border-blue-200/80 p-4">
-                    <p className="text-[15px] font-medium text-slate-900 leading-relaxed">
-                      {activeTheme.prompt}
-                    </p>
-                  </div>
-                )}
-              </div>
+        {step === 'prompt' && !themesLoading && activeTheme && (() => {
+          const motivatingBlocks = parseMotivatingTexts(activeTheme.motivatingTexts);
+          const isOfficial = activeTheme.source === 'oficial';
+          const gridColsClass =
+            motivatingBlocks.length === 1
+              ? 'grid-cols-1'
+              : motivatingBlocks.length === 2
+              ? 'grid-cols-1 md:grid-cols-2'
+              : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
 
-              <div className="space-y-2">
-                <h2 className="text-[14px] font-semibold text-slate-900">
-                  Textos motivadores
+          return (
+            <div className="max-w-5xl mx-auto w-full space-y-5 pb-28 sm:pb-6">
+              <Card padding="md" className="space-y-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  {activeTheme.source === 'oficial' && activeTheme.year ? (
+                    <Badge tone="indigo" size="sm">
+                      ENEM {activeTheme.year}
+                    </Badge>
+                  ) : activeTheme.source === 'inedito' ? (
+                    <Badge tone="slate" size="sm">
+                      Inédito {activeTheme.year || 2026}
+                    </Badge>
+                  ) : isOfficial ? (
+                    <Badge tone="indigo" size="sm">
+                      Oficial
+                    </Badge>
+                  ) : null}
+                  <span className="text-[12px] font-medium text-slate-500 truncate">
+                    {activeTheme.axis || 'Tema atual'}
+                  </span>
+                </div>
+
+                <h2 className="font-serif text-xl sm:text-2xl font-semibold leading-snug text-slate-900">
+                  {activeTheme.title}
                 </h2>
-                {activeTheme.motivatingTexts ? (
-                  <div className="text-[15px] text-slate-700 whitespace-pre-wrap leading-relaxed">
-                    {activeTheme.motivatingTexts}
-                  </div>
-                ) : (
-                  <p className="text-[14px] text-slate-500 italic">
-                    Use a proposta acima como guia para construir sua tese e seus argumentos.
+
+                {activeTheme.prompt && (
+                  <p className="border-l-2 border-[#1d4ed8] pl-3.5 text-[14px] sm:text-[15px] text-slate-700 leading-relaxed">
+                    {activeTheme.prompt}
                   </p>
                 )}
-              </div>
-            </Card>
+              </Card>
 
-            <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:static sm:border-0 sm:bg-transparent sm:p-0">
-              <Button
-                variant="primary"
-                size="lg"
-                fullWidth
-                className="min-h-[48px]"
-                onClick={() => {
-                  setStep('write');
-                  setIsTimerRunning(true);
-                  setShowMotivatorsDrawer(false);
-                  window.scrollTo(0, 0);
-                }}
-              >
-                Abrir folha de escrita →
-              </Button>
+              {motivatingBlocks.length > 0 && (
+                <div className="space-y-3">
+                  <p className="px-1 text-[13px] text-slate-600 tabular-nums">
+                    {motivatingBlocks.length === 1
+                      ? '1 texto motivador'
+                      : `${motivatingBlocks.length} textos motivadores`}
+                  </p>
+                  <div className={`grid ${gridColsClass} gap-3.5 sm:gap-4`}>
+                    {motivatingBlocks.map((block) => (
+                      <article
+                        key={block.label}
+                        className="rounded-2xl bg-white border border-slate-200/90 p-5 shadow-2xs flex flex-col gap-2.5"
+                      >
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#1d4ed8]">
+                          {block.label}
+                        </span>
+                        <p className="text-[14px] sm:text-[15px] text-slate-700 leading-relaxed whitespace-pre-wrap">
+                          {block.body}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:sticky sm:bottom-4 sm:border sm:border-slate-200/90 sm:rounded-2xl sm:shadow-md sm:px-5 sm:py-3.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="hidden sm:block">
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() => {
+                        setStep('select');
+                        window.scrollTo(0, 0);
+                      }}
+                    >
+                      Trocar tema
+                    </Button>
+                  </div>
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    className="min-h-[48px] w-full sm:w-auto sm:shrink-0"
+                    onClick={() => {
+                      setStep('write');
+                      setIsTimerRunning(true);
+                      setShowMotivatorsDrawer(false);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    Abrir folha de escrita →
+                  </Button>
+                </div>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* STEP 2: WRITING */}
         {step === 'write' && themesLoading && selectedTheme !== 'custom' && (
@@ -1391,14 +1644,20 @@ export default function NewEssay() {
         )}
 
         {step === 'write' && (selectedTheme === 'custom' || !themesLoading) && activeTheme && (
-          <div className="flex-1 space-y-4 pb-24 sm:pb-0">
-            {rewriteOf && (
+          <div className={inFocusMode ? 'flex-1 flex flex-col pb-4' : 'flex-1 space-y-4 pb-24 sm:pb-6'}>
+            {inFocusMode && activeTheme.title && (
+              <p className="font-serif text-[15px] sm:text-[16px] font-medium text-slate-400 leading-snug mb-5 select-none">
+                {activeTheme.title}
+              </p>
+            )}
+
+            {rewriteOf && !inFocusMode && (
               <Alert variant="info" title="Modo reescrita de redação">
                 Aplique o feedback recebido na versão anterior para elevar sua nota.
               </Alert>
             )}
 
-            {pendingLeadDraft && !text.trim() && (
+            {pendingLeadDraft && !text.trim() && !inFocusMode && (
               <div className="rounded-2xl bg-[#eff6ff] border border-blue-200/90 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900">
@@ -1449,11 +1708,15 @@ export default function NewEssay() {
             <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
             <Card
               padding="none"
-              className={`overflow-hidden flex flex-col ${
-                rewriteOf ? 'xl:col-span-8' : 'xl:col-span-12'
-              }`}
+              className={
+                inFocusMode
+                  ? 'bg-transparent! border-0! shadow-none! rounded-none! overflow-visible flex flex-col flex-1 xl:col-span-12'
+                  : `overflow-hidden flex flex-col ${
+                      rewriteOf ? 'xl:col-span-8' : 'xl:col-span-12'
+                    }`
+              }
             >
-              {rewriteOf && (
+              {rewriteOf && !inFocusMode && (
                 <div className="flex xl:hidden border-b border-slate-200 bg-[#f7f8fa]">
                   <button
                     type="button"
@@ -1483,53 +1746,64 @@ export default function NewEssay() {
               {activeTab === 'new' && (
                 <div className="flex-1 flex flex-col">
                   {/* Toolbar */}
-                  <div className="px-4 sm:px-6 py-3 border-b border-slate-200/80 flex flex-wrap justify-between items-center gap-2 sm:gap-3 bg-[#f7f8fa]/90">
-                    <div className="hidden sm:flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-medium tabular-nums">
-                      <span className="text-slate-600">{paragraphCount} parágrafos</span>
-                      <span className="text-slate-600">{wordCount} palavras</span>
+                  {!inFocusMode && (
+                  <div className="px-4 sm:px-6 py-2.5 border-b border-slate-200/80 flex flex-wrap justify-between items-center gap-2 sm:gap-3 bg-[#f7f8fa]/90">
+                    <div className="hidden sm:flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-medium tabular-nums text-slate-600">
                       <span
                         className={
                           estimatedLines > 0 && estimatedLines < 8
                             ? 'text-amber-700 font-semibold'
                             : estimatedLines > 30
                             ? 'text-rose-700 font-semibold'
-                            : 'text-slate-600'
+                            : 'text-slate-700'
                         }
                       >
-                        ~{estimatedLines} linhas (ENEM: 8 a 30)
+                        ~{estimatedLines}/30 linhas
                       </span>
-                      <span className="text-slate-500">
-                        {text.length}/{MAX_ESSAY_CHARS}
-                      </span>
+                      <span className="text-slate-300" aria-hidden="true">·</span>
+                      <span>{wordCount} palavras</span>
+                      <span className="text-slate-300" aria-hidden="true">·</span>
+                      <span>{paragraphCount} parágrafos</span>
+                      {text.length > 10000 && (
+                        <>
+                          <span className="text-slate-300" aria-hidden="true">·</span>
+                          <span className="text-slate-500">
+                            {text.length}/{MAX_ESSAY_CHARS}
+                          </span>
+                        </>
+                      )}
                       {draftSaveStatus !== 'idle' && (
-                        <span
-                          aria-live="polite"
-                          className={`inline-flex items-center gap-1 text-xs font-medium ${
-                            draftSaveStatus === 'saved' ? 'text-emerald-700' : 'text-slate-500'
-                          }`}
-                        >
-                          {draftSaveStatus === 'saving' ? (
-                            'Salvando…'
-                          ) : (
-                            <>
-                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                              Salvo neste dispositivo{draftSavedTime ? ` às ${draftSavedTime}` : ''}
-                            </>
-                          )}
-                        </span>
+                        <>
+                          <span className="text-slate-300" aria-hidden="true">·</span>
+                          <span
+                            aria-live="polite"
+                            className={`inline-flex items-center gap-1 text-xs font-medium ${
+                              draftSaveStatus === 'saved' ? 'text-emerald-700' : 'text-slate-500'
+                            }`}
+                          >
+                            {draftSaveStatus === 'saving' ? (
+                              'Salvando…'
+                            ) : (
+                              <>
+                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                Salvo{draftSavedTime ? ` às ${draftSavedTime}` : ''}
+                              </>
+                            )}
+                          </span>
+                        </>
                       )}
                     </div>
 
-                    <div className="sm:hidden flex items-center gap-2 text-xs font-medium text-slate-600 min-w-0">
+                    <div className="sm:hidden flex items-center gap-2 text-xs font-medium text-slate-500 min-w-0">
                       {draftSaveStatus === 'saving' ? (
-                        <span>Salvando rascunho…</span>
+                        <span>Salvando…</span>
                       ) : draftSaveStatus === 'saved' ? (
                         <span className="inline-flex items-center gap-1 text-emerald-700">
                           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           Salvo{draftSavedTime ? ` às ${draftSavedTime}` : ''}
                         </span>
                       ) : (
-                        <span>Salvo automaticamente</span>
+                        <span>Folha de redação</span>
                       )}
                     </div>
 
@@ -1562,17 +1836,11 @@ export default function NewEssay() {
                         iconLeft={<Camera className="w-4 h-4 text-[#1d4ed8]" />}
                         onClick={() => fileInputRef.current?.click()}
                       >
-                        {isTranscribing ? (
-                          'Lendo folha...'
-                        ) : (
-                          <>
-                            <span className="sm:hidden">Foto / PDF</span>
-                            <span className="hidden sm:inline">Foto da folha ou PDF</span>
-                          </>
-                        )}
+                        {isTranscribing ? 'Lendo...' : 'Foto / PDF'}
                       </Button>
                     </div>
                   </div>
+                  )}
 
                   {mediaPreview && (
                     <div className="border-b border-slate-200 bg-[#eff6ff]/60">
@@ -1604,14 +1872,28 @@ export default function NewEssay() {
                   )}
 
                   {/* Editor + Toggleable Real-time Inspector */}
-                  <div className="flex-1 flex flex-col md:flex-row min-h-[440px]">
-                    <div className="relative flex-1 min-h-[400px] bg-white focus-within:ring-2 focus-within:ring-[#1d4ed8]/25 focus-within:ring-inset">
+                  <div
+                    className={`flex-1 flex flex-col md:flex-row ${
+                      inFocusMode ? 'min-h-[calc(100dvh-14rem)]' : 'min-h-[500px]'
+                    }`}
+                  >
+                    <div
+                      className={`relative flex-1 ${
+                        inFocusMode
+                          ? 'bg-transparent min-h-[calc(100dvh-14rem)]'
+                          : 'bg-white min-h-[480px] focus-within:ring-2 focus-within:ring-[#1d4ed8]/25 focus-within:ring-inset'
+                      }`}
+                    >
                       <div
                         ref={backdropRef}
-                        className="absolute inset-0 p-5 sm:p-8 text-[16px] sm:text-[17px] font-serif leading-[1.85] whitespace-pre-wrap break-words text-transparent pointer-events-none overflow-y-auto"
+                        className={`absolute inset-0 font-serif whitespace-pre-wrap break-words text-transparent pointer-events-none overflow-y-auto ${
+                          inFocusMode
+                            ? 'p-0 text-[18px] sm:text-[19px] leading-[1.9]'
+                            : 'p-5 sm:p-8 text-[16px] sm:text-[17px] leading-[1.85]'
+                        }`}
                         aria-hidden="true"
                       >
-                        {renderHighlightedText()}
+                        {!inFocusMode && renderHighlightedText()}
                       </div>
                       <textarea
                         id="essay-editor-textarea"
@@ -1621,12 +1903,16 @@ export default function NewEssay() {
                         onChange={(e) => setText(e.target.value)}
                         onScroll={handleScroll}
                         aria-label="Texto da redação"
-                        className="absolute inset-0 w-full h-full min-h-[400px] p-5 sm:p-8 resize-none focus:outline-none text-slate-900 leading-[1.85] text-[16px] sm:text-[17px] font-serif bg-transparent overflow-y-auto"
+                        className={`absolute inset-0 w-full h-full resize-none focus:outline-none text-slate-900 font-serif bg-transparent overflow-y-auto ${
+                          inFocusMode
+                            ? 'min-h-[calc(100dvh-14rem)] p-0 text-[18px] sm:text-[19px] leading-[1.9] placeholder:text-slate-300'
+                            : 'min-h-[480px] p-5 sm:p-8 text-[16px] sm:text-[17px] leading-[1.85]'
+                        }`}
                         placeholder="Escreva sua redação aqui..."
                       />
                     </div>
 
-                    {showInspector && (
+                    {showInspector && !inFocusMode && (
                       <SmartEditorAssistant
                         text={text}
                         repeatedWords={repeatedWords}
@@ -1648,109 +1934,10 @@ export default function NewEssay() {
                       />
                     )}
                   </div>
-
-                  {/* Dual Submit Bar */}
-                  {(() => {
-                    const isStudent = userProfile?.role === 'student';
-                    const hasHumanCredits = !isStudent || billing.humanCreditsRemaining > 0;
-                    const aiIsPrimary =
-                      isStudent &&
-                      billing.humanCreditsRemaining < 1 &&
-                      billing.aiCreditsRemaining > 0;
-                    const aiLabel =
-                      submittingMode === 'ai_instant'
-                        ? 'Corrigindo sua redação...'
-                        : 'Corrigir agora com IA';
-                    const humanLabel =
-                      submittingMode === 'human'
-                        ? 'Enviando...'
-                        : hasHumanCredits
-                        ? 'Enviar para o Prof. Diego'
-                        : 'Adquirir correção com professor';
-
-                    return (
-                      <div className="hidden sm:block p-4 sm:px-6 border-t border-slate-200/80 bg-[#f7f8fa]/90 space-y-3">
-                        {isStudent && (
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600 px-1">
-                            <span className="tabular-nums">
-                              Seu saldo:{' '}
-                              <strong className="text-[#1d4ed8]">
-                                {billing.aiCreditsRemaining} IA
-                              </strong>{' '}
-                              ·{' '}
-                              <strong className="text-emerald-700">
-                                {billing.humanCreditsRemaining} Professor
-                              </strong>
-                            </span>
-                            <Link
-                              to="/planos"
-                              className="font-semibold text-[#1d4ed8] hover:underline"
-                            >
-                              Ver planos e pacotes (Pix / Cartão) →
-                            </Link>
-                          </div>
-                        )}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 flex flex-col justify-between gap-3">
-                            <div className="space-y-0.5">
-                              <p className="text-xs font-semibold text-slate-900">
-                                Correção imediata com IA
-                              </p>
-                              <p className="text-xs text-slate-600 leading-snug tabular-nums">
-                                Retorno em ~30s · usa 1 crédito de IA
-                                {isStudent ? ` (saldo: ${billing.aiCreditsRemaining})` : ''}
-                              </p>
-                            </div>
-                            <Button
-                              variant={aiIsPrimary ? 'primary' : 'secondary'}
-                              size="lg"
-                              fullWidth
-                              loading={submittingMode === 'ai_instant'}
-                              disabled={submittingMode !== null || !text.trim() || isTranscribing}
-                              iconLeft={
-                                <Sparkles
-                                  className={`w-4 h-4 ${aiIsPrimary ? 'text-white' : 'text-[#1d4ed8]'}`}
-                                />
-                              }
-                              onClick={() => handleSubmitEssay('ai_instant')}
-                            >
-                              {aiLabel}
-                            </Button>
-                          </div>
-
-                          <div className="rounded-xl border border-slate-200/90 bg-white p-3.5 flex flex-col justify-between gap-3">
-                            <div className="space-y-0.5">
-                              <p className="text-xs font-semibold text-slate-900">
-                                Revisão do Prof. Diego
-                              </p>
-                              <p className="text-xs text-slate-600 leading-snug tabular-nums">
-                                {hasHumanCredits
-                                  ? `Até 48h úteis · áudio de 90s · usa 1 crédito de professor${
-                                      isStudent ? ` (saldo: ${billing.humanCreditsRemaining})` : ''
-                                    }`
-                                  : 'Até 48h úteis · áudio de 90s · requer crédito avulso ou plano Com Professor (a partir de R$ 19,90)'}
-                              </p>
-                            </div>
-                            <Button
-                              variant={!aiIsPrimary && hasHumanCredits ? 'primary' : 'secondary'}
-                              size="lg"
-                              fullWidth
-                              loading={submittingMode === 'human'}
-                              disabled={submittingMode !== null || !text.trim() || isTranscribing}
-                              iconLeft={<Send className="w-4 h-4" />}
-                              onClick={() => handleSubmitEssay('human')}
-                            >
-                              {humanLabel}
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
                 </div>
               )}
 
-              {rewriteOf && activeTab === 'old' && (
+              {rewriteOf && !inFocusMode && activeTab === 'old' && (
                 <div className="xl:hidden p-5 space-y-5 bg-[#f7f8fa]">
                   <div>
                     <p className="text-[13px] font-semibold text-slate-600 mb-2">
@@ -1774,29 +1961,7 @@ export default function NewEssay() {
               )}
             </Card>
 
-            {/* Mobile fixed action bar during writing */}
-            <div className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] flex items-center justify-between gap-3">
-              <div className="min-w-0 text-[13px] font-medium text-slate-700 tabular-nums">
-                <p className="truncate">
-                  ~{estimatedLines} linhas · {wordCount} pal.
-                </p>
-              </div>
-              <Button
-                variant="primary"
-                size="md"
-                className="min-h-[44px] shrink-0"
-                disabled={!text.trim() || isTranscribing}
-                onClick={() => {
-                  setConfirmOutOfRange(false);
-                  setStep('review');
-                  window.scrollTo(0, 0);
-                }}
-              >
-                Revisar e enviar →
-              </Button>
-            </div>
-
-            {rewriteOf && (
+            {rewriteOf && !inFocusMode && (
               <Card
                 padding="none"
                 className="hidden xl:flex xl:col-span-4 flex-col overflow-hidden"
@@ -1850,6 +2015,80 @@ export default function NewEssay() {
               </Card>
             )}
           </div>
+
+            {/* Unified bottom action bar */}
+            {inFocusMode ? (
+              <div className="sticky bottom-0 z-20 bg-[#fcfbf8]/92 backdrop-blur-xs py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+                <div className="flex items-center justify-between gap-4">
+                  <span
+                    className={`text-[13px] tabular-nums ${
+                      estimatedLines > 30 ? 'text-rose-600 font-medium' : 'text-slate-400'
+                    }`}
+                  >
+                    ~{estimatedLines}/30 linhas
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!text.trim() || isTranscribing}
+                    onClick={() => {
+                      setIsFocusMode(false);
+                      setConfirmOutOfRange(false);
+                      setShowReviewText(false);
+                      setStep('review');
+                      window.scrollTo(0, 0);
+                    }}
+                    className="inline-flex items-center gap-1 min-h-[36px] px-2.5 -mr-2.5 rounded-lg text-[13px] font-semibold text-slate-600 hover:text-[#1d4ed8] hover:bg-stone-200/50 disabled:text-slate-300 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+                  >
+                    Revisar e enviar →
+                  </button>
+                </div>
+              </div>
+            ) : (
+            <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:sticky sm:bottom-4 sm:border sm:border-slate-200/90 sm:rounded-2xl sm:shadow-md sm:px-5 sm:py-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 text-[13px] font-medium text-slate-600 tabular-nums">
+                  <p className="sm:hidden truncate">
+                    ~{estimatedLines}/30 linhas · {wordCount} pal.
+                  </p>
+                  <div className="hidden sm:flex items-center gap-2.5 truncate">
+                    <span>
+                      ~{estimatedLines}/30 linhas · {wordCount} palavras
+                    </span>
+                    {userProfile?.role === 'student' && (
+                      <>
+                        <span className="text-slate-300" aria-hidden="true">·</span>
+                        <span>
+                          Saldo:{' '}
+                          <strong className="text-[#1d4ed8]">
+                            {billing.aiCreditsRemaining} IA
+                          </strong>{' '}
+                          ·{' '}
+                          <strong className="text-emerald-700">
+                            {billing.humanCreditsRemaining} Prof.
+                          </strong>
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  className="min-h-[44px] sm:min-h-[48px] shrink-0"
+                  disabled={!text.trim() || isTranscribing}
+                  onClick={() => {
+                    setIsFocusMode(false);
+                    setConfirmOutOfRange(false);
+                    setShowReviewText(false);
+                    setStep('review');
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  Revisar e enviar →
+                </Button>
+              </div>
+            </div>
+            )}
           </div>
         )}
         {/* STEP 4: REVIEW & SUBMIT */}
@@ -1869,22 +2108,103 @@ export default function NewEssay() {
               ? 'Enviando...'
               : hasHumanCredits
               ? 'Enviar para o Prof. Diego'
-              : 'Adquirir correção com professor';
+              : 'Adquirir correção';
+          const isOfficial = activeTheme?.source === 'oficial';
 
           return (
-            <div className="max-w-xl mx-auto w-full space-y-5">
-              <Card padding="md" className="space-y-3">
-                <p className="text-[13px] font-semibold text-[#1d4ed8]">Resumo da redação</p>
-                <h2 className="font-serif text-lg font-semibold text-slate-900 leading-snug">
+            <div className="max-w-3xl mx-auto w-full space-y-5 pb-8">
+              <Card padding="md" className="space-y-3.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    {activeTheme?.id === 'custom' ? (
+                      <Badge tone="slate" size="sm">
+                        Tema livre
+                      </Badge>
+                    ) : activeTheme?.source === 'oficial' && activeTheme.year ? (
+                      <Badge tone="indigo" size="sm">
+                        ENEM {activeTheme.year}
+                      </Badge>
+                    ) : activeTheme?.source === 'inedito' ? (
+                      <Badge tone="slate" size="sm">
+                        Inédito {activeTheme.year || 2026}
+                      </Badge>
+                    ) : isOfficial ? (
+                      <Badge tone="indigo" size="sm">
+                        Oficial
+                      </Badge>
+                    ) : null}
+                    {rewriteOf && (
+                      <Badge tone="sky" size="sm">
+                        Reescrita
+                      </Badge>
+                    )}
+                    {activeTheme?.axis && activeTheme.id !== 'custom' && (
+                      <span className="text-[12px] font-medium text-slate-500 truncate">
+                        {activeTheme.axis}
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-expanded={showReviewText}
+                    onClick={() => setShowReviewText((v) => !v)}
+                    className="inline-flex items-center gap-1 min-h-[36px] px-2.5 -mr-2 rounded-lg text-[13px] font-semibold text-[#1d4ed8] hover:bg-[#eff6ff] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+                  >
+                    <span>{showReviewText ? 'Ocultar texto' : 'Ver texto'}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${
+                        showReviewText ? 'rotate-180' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+
+                <h2 className="font-serif text-xl sm:text-2xl font-semibold text-slate-900 leading-snug">
                   {activeTheme?.title || 'Redação'}
                 </h2>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-slate-700 tabular-nums">
-                  <span>~{estimatedLines} linhas</span>
-                  <span>{wordCount} palavras</span>
-                  <span>{paragraphCount} parágrafos</span>
+
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-medium text-slate-600 tabular-nums">
+                  <span
+                    className={
+                      estimatedLines < 8
+                        ? 'text-amber-700 font-semibold'
+                        : estimatedLines > 30
+                        ? 'text-rose-700 font-semibold'
+                        : 'text-slate-700'
+                    }
+                  >
+                    ~{estimatedLines}/30 linhas
+                  </span>
+                  <span className="text-slate-300" aria-hidden="true">·</span>
+                  <span>
+                    {wordCount} <span className="sm:hidden">pal.</span>
+                    <span className="hidden sm:inline">palavras</span>
+                  </span>
+                  <span className="text-slate-300" aria-hidden="true">·</span>
+                  <span>
+                    {paragraphCount} <span className="sm:hidden">par.</span>
+                    <span className="hidden sm:inline">parágrafos</span>
+                  </span>
+                  {timeElapsed > 0 && (
+                    <>
+                      <span className="text-slate-300" aria-hidden="true">·</span>
+                      <span>{formatTime(timeElapsed)}</span>
+                    </>
+                  )}
                 </div>
+
+                {showReviewText && (
+                  <div className="pt-3 border-t border-slate-200/80">
+                    <div className="rounded-xl bg-[#fcfbf8] border border-stone-200/80 p-4 sm:p-5 max-h-72 overflow-y-auto font-serif text-[15px] leading-[1.85] text-slate-800 whitespace-pre-wrap break-words">
+                      {text}
+                    </div>
+                  </div>
+                )}
+
                 {isOutOfRange && (
-                  <div className="space-y-2">
+                  <div className="space-y-2 pt-1">
                     <Alert variant="warning">
                       No ENEM oficial, a folha exige de 8 a 30 linhas (atualmente ~{estimatedLines}).
                     </Alert>
@@ -1901,32 +2221,67 @@ export default function NewEssay() {
                     </label>
                   </div>
                 )}
-                {isStudent && (
-                  <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600 tabular-nums">
-                    <span>
-                      Saldo:{' '}
-                      <strong className="text-[#1d4ed8]">{billing.aiCreditsRemaining} IA</strong> ·{' '}
-                      <strong className="text-emerald-700">
-                        {billing.humanCreditsRemaining} Professor
-                      </strong>
+
+                {inappropriateLanguage ? (
+                  <Alert variant="error">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>Linguagem inadequada detectada. Revise seu texto antes de enviar.</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStep('write');
+                          window.scrollTo(0, 0);
+                        }}
+                        className="font-semibold underline underline-offset-2 cursor-pointer"
+                      >
+                        Voltar ao editor
+                      </button>
+                    </div>
+                  </Alert>
+                ) : grammarErrors.length > 0 ? (
+                  <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-amber-950">
+                    <span className="tabular-nums">
+                      {pluralize(
+                        grammarErrors.length,
+                        'sugestão de português pendente',
+                        'sugestões de português pendentes'
+                      )}
                     </span>
-                    <Link to="/planos" className="font-semibold text-[#1d4ed8] hover:underline">
-                      Ver planos →
-                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStep('write');
+                        setShowInspector(true);
+                        window.scrollTo(0, 0);
+                      }}
+                      className="font-semibold text-amber-900 hover:underline cursor-pointer"
+                    >
+                      Revisar no editor
+                    </button>
                   </div>
-                )}
+                ) : null}
               </Card>
 
-              <div className="space-y-3">
-                <Card padding="md" className="space-y-3">
-                  <div className="space-y-1">
-                    <h3 className="text-[15px] font-semibold text-slate-900">
-                      Correção imediata com IA
-                    </h3>
-                    <p className="text-[14px] text-slate-600 leading-snug tabular-nums">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Card padding="md" className="flex flex-col justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-[15px] font-semibold text-slate-900">
+                        Correção com IA
+                      </h3>
+                      {isStudent && (
+                        <Badge
+                          tone={billing.aiCreditsRemaining > 0 ? 'indigo' : 'slate'}
+                          size="sm"
+                        >
+                          {pluralize(billing.aiCreditsRemaining, 'crédito', 'créditos')}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-[13px] text-slate-600 leading-snug">
                       {isStudent
-                        ? `Gasta 1 crédito de IA · você tem ${billing.aiCreditsRemaining} · retorno em ~30s`
-                        : 'Retorno em ~30s na matriz oficial INEP'}
+                        ? 'Nota C1–C5 e parecer em ~30s · 1 crédito'
+                        : 'Nota C1–C5 e parecer em ~30s'}
                     </p>
                   </div>
                   <Button
@@ -1947,17 +2302,27 @@ export default function NewEssay() {
                   </Button>
                 </Card>
 
-                <Card padding="md" className="space-y-3">
-                  <div className="space-y-1">
-                    <h3 className="text-[15px] font-semibold text-slate-900">
-                      Revisão do Prof. Diego
-                    </h3>
-                    <p className="text-[14px] text-slate-600 leading-snug tabular-nums">
+                <Card padding="md" className="flex flex-col justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-[15px] font-semibold text-slate-900">
+                        Prof. Diego
+                      </h3>
+                      {isStudent && (
+                        <Badge
+                          tone={billing.humanCreditsRemaining > 0 ? 'emerald' : 'slate'}
+                          size="sm"
+                        >
+                          {pluralize(billing.humanCreditsRemaining, 'crédito', 'créditos')}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-[13px] text-slate-600 leading-snug">
                       {hasHumanCredits
                         ? isStudent
-                          ? `Gasta 1 crédito de professor · você tem ${billing.humanCreditsRemaining} · áudio de 90s em até 48h úteis`
-                          : 'Áudio de 90s em até 48h úteis'
-                        : 'Áudio de 90s em até 48h úteis · requer crédito avulso ou plano Com Professor (a partir de R$ 19,90)'}
+                          ? 'Parecer e áudio de 90s em até 48h úteis · 1 crédito'
+                          : 'Parecer e áudio de 90s em até 48h úteis'
+                        : 'Áudio de 90s em até 48h úteis · a partir de R$ 19,90'}
                     </p>
                   </div>
                   <Button
@@ -1975,18 +2340,15 @@ export default function NewEssay() {
                 </Card>
               </div>
 
-              <Button
-                variant="ghost"
-                fullWidth
-                className="min-h-[44px]"
-                disabled={submittingMode !== null}
-                onClick={() => {
-                  setStep('write');
-                  window.scrollTo(0, 0);
-                }}
-              >
-                ← Voltar para editar
-              </Button>
+              {isStudent &&
+                (billing.aiCreditsRemaining < 1 || billing.humanCreditsRemaining < 1) && (
+                  <p className="text-center text-[13px] text-slate-500">
+                    Precisa de créditos?{' '}
+                    <Link to="/planos" className="font-semibold text-[#1d4ed8] hover:underline">
+                      Ver planos →
+                    </Link>
+                  </p>
+                )}
             </div>
           );
         })()}

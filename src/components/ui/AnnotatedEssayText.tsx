@@ -61,7 +61,7 @@ export function AnnotatedEssayText({
               toggle();
             }
           }}
-          className={`rounded-xs px-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+          className={`rounded-xs px-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
             onSelectAnnotation ? 'cursor-pointer' : ''
           } ${
             isSelected

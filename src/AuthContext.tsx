@@ -114,6 +114,15 @@ function getBootstrapAdmins(): string[] {
   return [];
 }
 
+function createDevPreviewUser(): User {
+  return {
+    uid: DEV_PREVIEW_PROFILE.uid,
+    displayName: DEV_PREVIEW_PROFILE.name,
+    email: DEV_PREVIEW_PROFILE.email,
+    emailVerified: true,
+  } as User;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
   const isDevPreview = import.meta.env.DEV && isDevStudentPreview();
@@ -121,8 +130,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [authStarted, setAuthStarted] = useState<boolean>(needsAuthNow);
   const [authReady, setAuthReady] = useState<boolean>(isDevPreview);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(() =>
+    isDevPreview ? createDevPreviewUser() : null
+  );
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(() =>
+    isDevPreview ? DEV_PREVIEW_PROFILE : null
+  );
   const [loading, setLoading] = useState<boolean>(needsAuthNow);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -130,12 +143,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (isDevPreview) {
-      setCurrentUser({
-        uid: DEV_PREVIEW_PROFILE.uid,
-        displayName: DEV_PREVIEW_PROFILE.name,
-        email: DEV_PREVIEW_PROFILE.email,
-        emailVerified: true,
-      } as User);
+      setCurrentUser(createDevPreviewUser());
       setUserProfile(DEV_PREVIEW_PROFILE);
       setAuthError(null);
       setAuthReady(true);

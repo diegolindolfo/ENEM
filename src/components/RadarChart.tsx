@@ -81,7 +81,7 @@ export function RadarChart({
         const [x, y] = getPoint(i, score);
         return (
           <g key={`score-${i}`}>
-            <circle cx={x} cy={y} r={11} className="fill-white stroke-blue-300" strokeWidth={1.5}>
+            <circle cx={x} cy={y} r={13} className="fill-white stroke-blue-300" strokeWidth={1.5}>
               <title>{`${labels[i] || `C${i + 1}`}: ${score} pontos`}</title>
             </circle>
             <text
@@ -89,7 +89,7 @@ export function RadarChart({
               y={y}
               textAnchor="middle"
               dominantBaseline="central"
-              className="fill-[#1d4ed8] text-[10px] font-bold pointer-events-none tabular-nums"
+              className="fill-[#1d4ed8] text-xs font-bold pointer-events-none tabular-nums"
             >
               {score}
             </text>

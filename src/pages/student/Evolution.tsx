@@ -18,7 +18,7 @@ import {
   PolarRadiusAxis,
   Radar,
 } from 'recharts';
-import { TrendingUp, Plus, Info, Copy, Link2, Lock, MessageCircle, Trash2 } from 'lucide-react';
+import { TrendingUp, Plus, Info, Copy, Check, Link2, Lock, MessageCircle, Trash2 } from 'lucide-react';
 import { useToast } from '../../components/Toast';
 import { COMPETENCIES, formatDatePtBr } from '../../lib/design/tokens';
 import { formatListPtBr, pluralize } from '../../lib/text/pluralize';
@@ -92,6 +92,8 @@ export default function Evolution() {
   );
   const [essays, setEssays] = useState<Essay[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [shareState, setShareState] = useState<ProgressShareState>({
     active: false,
     token: null,
@@ -101,6 +103,7 @@ export default function Evolution() {
   const [shareLoading, setShareLoading] = useState(false);
   const [shareBusy, setShareBusy] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
+  const [shareCopied, setShareCopied] = useState(false);
 
   useEffect(() => {
     if (!canShareProgress) return;
@@ -218,6 +221,8 @@ export default function Evolution() {
     if (!fullShareUrl) return;
     try {
       await navigator.clipboard.writeText(fullShareUrl);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2000);
       showToast('Link copiado! Envie para seu responsável.', 'success');
     } catch {
       showToast('Não foi possível copiar automaticamente. Copie o endereço manualmente.', 'info');
@@ -238,6 +243,7 @@ export default function Evolution() {
         return;
       }
       try {
+        setLoadError(null);
         const q = query(
           collection(db, 'essays'),
           where('studentId', '==', userProfile.uid),
@@ -252,13 +258,14 @@ export default function Evolution() {
         setEssays(data);
       } catch (err) {
         console.error('Error loading evolution data:', err);
+        setLoadError('Não foi possível carregar seu histórico de evolução agora.');
         showToast('Erro ao carregar dados de evolução.', 'error');
       } finally {
         setLoading(false);
       }
     };
     fetchEssays();
-  }, [userProfile, showToast]);
+  }, [userProfile, showToast, retryKey]);
 
   const totalEssays = essays.length;
   const highestScore =
@@ -270,17 +277,20 @@ export default function Evolution() {
         )
       : 0;
 
-  const chartData = essays.map((essay, index) => ({
-    name: `R${index + 1}`,
-    nota: essay.totalScore || 0,
-    date: formatDatePtBr(essay.submittedAt, { day: '2-digit', month: 'short' }),
-    themeTitle: essay.themeTitle || 'Redação',
-    c1: essay.scores?.c1 || 0,
-    c2: essay.scores?.c2 || 0,
-    c3: essay.scores?.c3 || 0,
-    c4: essay.scores?.c4 || 0,
-    c5: essay.scores?.c5 || 0,
-  }));
+  const chartData = essays.map((essay, index) => {
+    const shortDate = formatDatePtBr(essay.submittedAt, { day: '2-digit', month: '2-digit' });
+    return {
+      name: shortDate !== '—' ? shortDate : `R${index + 1}`,
+      nota: essay.totalScore || 0,
+      date: formatDatePtBr(essay.submittedAt, { day: '2-digit', month: 'short' }),
+      themeTitle: essay.themeTitle || 'Redação',
+      c1: essay.scores?.c1 || 0,
+      c2: essay.scores?.c2 || 0,
+      c3: essay.scores?.c3 || 0,
+      c4: essay.scores?.c4 || 0,
+      c5: essay.scores?.c5 || 0,
+    };
+  });
 
   const competencyStats = React.useMemo(() => {
     if (essays.length === 0) return null;
@@ -324,6 +334,22 @@ export default function Evolution() {
       <PageContainer className="space-y-6">
         {loading ? (
           <LoadingState label="Calculando estatísticas de evolução..." />
+        ) : loadError ? (
+          <Alert variant="error" title="Erro ao carregar evolução">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span>{loadError}</span>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setLoading(true);
+                  setRetryKey((k) => k + 1);
+                }}
+              >
+                Tentar novamente
+              </Button>
+            </div>
+          </Alert>
         ) : essays.length === 0 ? (
           <EmptyState
             icon={<TrendingUp className="w-6 h-6" />}
@@ -406,6 +432,7 @@ export default function Evolution() {
                           dataKey="nota"
                           stroke="#1d4ed8"
                           strokeWidth={2.5}
+                          isAnimationActive={false}
                           dot={{ r: 4, strokeWidth: 2, fill: '#ffffff', stroke: '#1d4ed8' }}
                           activeDot={{ r: 6, strokeWidth: 0, fill: '#1d4ed8' }}
                         />
@@ -451,7 +478,7 @@ export default function Evolution() {
                         domain={[0, 200]}
                         ticks={[40, 80, 120, 160, 200]}
                         axisLine={false}
-                        tick={{ fontSize: 10, fill: '#94a3b8' }}
+                        tick={{ fontSize: 12, fill: '#475569' }}
                       />
                       <Radar
                         name="Média"
@@ -459,6 +486,7 @@ export default function Evolution() {
                         stroke="#1d4ed8"
                         fill="#1d4ed8"
                         fillOpacity={0.22}
+                        isAnimationActive={false}
                       />
                       <Tooltip
                         contentStyle={{
@@ -477,7 +505,7 @@ export default function Evolution() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
               {competencyStats && (
                 competencyStats.allMaxed ? (
-                  <Card padding="md" className="border-l-4 border-l-emerald-600 space-y-3">
+                  <Card padding="md" className="border-emerald-200/90 bg-emerald-50/35 space-y-3">
                     <div className="flex items-start gap-3.5">
                       <Mascot size="sm" mood="celebrate" />
                       <div className="space-y-1.5">
@@ -499,7 +527,7 @@ export default function Evolution() {
                     </div>
                   </Card>
                 ) : competencyStats.allTied ? (
-                  <Card padding="md" className="border-l-4 border-l-[#1d4ed8] space-y-3">
+                  <Card padding="md" className="border-blue-200/90 bg-[#f8faff]/50 space-y-3">
                     <h2 className="text-lg font-semibold text-slate-900 leading-snug">
                       Empate geral em {competencyStats.minAvg}/200
                     </h2>
@@ -521,7 +549,7 @@ export default function Evolution() {
                     </div>
                   </Card>
                 ) : competencyStats.weakestList.length > 1 ? (
-                  <Card padding="md" className="border-l-4 border-l-amber-500 space-y-3">
+                  <Card padding="md" className="border-amber-200/90 bg-amber-50/45 space-y-3">
                     <h2 className="text-lg font-semibold text-slate-900 leading-snug">
                       Onde você ganha mais pontos:{' '}
                       {formatListPtBr(
@@ -546,7 +574,7 @@ export default function Evolution() {
                     </div>
                   </Card>
                 ) : (
-                  <Card padding="md" className="border-l-4 border-l-amber-500 space-y-3">
+                  <Card padding="md" className="border-amber-200/90 bg-amber-50/45 space-y-3">
                     <h2 className="text-lg font-semibold text-slate-900 leading-snug">
                       Onde você ganha mais pontos: {competencyStats.weakestList[0].code} ·{' '}
                       {competencyStats.weakestList[0].name}
@@ -648,11 +676,11 @@ export default function Evolution() {
                     type="button"
                     variant="primary"
                     size="sm"
-                    iconLeft={<Copy className="w-3.5 h-3.5" />}
+                    iconLeft={shareCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     onClick={handleCopyShareLink}
                     className="shrink-0"
                   >
-                    Copiar link
+                    {shareCopied ? 'Copiado!' : 'Copiar link'}
                   </Button>
                 </div>
 

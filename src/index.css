@@ -4,6 +4,15 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Source Serif 4", ui-serif, Georgia, Cambria, serif;
+  --color-surface-canvas: #f7f8fa;
+  --color-surface-sheet: #ffffff;
+  --color-surface-subtle: #f1f4f9;
+  --color-ink-primary: #0f172a;
+  --color-ink-muted: #475569;
+  --color-border-hairline: #e2e7ef;
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
+  --color-accent-soft: #eff6ff;
 }
 
 :root {
@@ -58,16 +67,29 @@
   animation: toastIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes toastFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  *,
+  .animate-toast-in {
+    animation-name: toastFadeIn;
+    animation-duration: 140ms;
+  }
+  *:not(.animate-spin):not(.animate-pulse):not(.animate-toast-in),
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    scroll-behavior: auto;
+    transition-duration: 120ms !important;
+    transition-property: opacity, color, background-color, border-color !important;
   }
 }
 

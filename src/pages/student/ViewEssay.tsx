@@ -360,9 +360,6 @@ export default function ViewEssay() {
     document
       .getElementById('rewrite-plan-section')
       ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (!rewritePlan && !generatingPlan) {
-      void handleGenerateRewritePlan();
-    }
   };
 
   const handleOpenChat = () => {
@@ -560,7 +557,7 @@ export default function ViewEssay() {
                 iconLeft={<ListChecks className="w-4 h-4" />}
                 onClick={handleJumpToRewritePlan}
               >
-                Plano de reescrita
+                Ver plano de reescrita
               </Button>
               <Button
                 type="button"
@@ -597,7 +594,7 @@ export default function ViewEssay() {
               delta > 0 ? `+${delta} pts` : delta < 0 ? `${delta} pts` : '0 pts';
 
             return (
-              <Card padding="md" className="border-l-4 border-l-emerald-600">
+              <Card padding="md" className="border-emerald-200/90 bg-emerald-50/35">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <div className="space-y-1">
                     <h2 className="inline-flex items-center gap-2 text-base font-semibold text-slate-900">
@@ -688,7 +685,7 @@ export default function ViewEssay() {
           <Card
             as="section"
             padding="md"
-            className="border-l-4 border-l-[#1d4ed8] print:hidden"
+            className="border-blue-200/90 bg-[#f8faff]/50 print:hidden"
             aria-labelledby="post-correction-diagnosis"
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -878,20 +875,6 @@ export default function ViewEssay() {
                   </div>
                 </Card>
 
-                <Button
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  iconLeft={<RefreshCw className="w-4 h-4" />}
-                  onClick={() =>
-                    navigate('/student/new-essay', {
-                      state: { themeId: essay.themeId, rewriteOf: essay.id },
-                    })
-                  }
-                >
-                  Reescrever esta redação
-                </Button>
-
                 {referralUrl && (
                   <div className="rounded-2xl bg-[#f1f4f9] border border-slate-200/80 p-5 space-y-3">
                     <div className="flex items-center gap-2 text-slate-900">
@@ -983,7 +966,7 @@ export default function ViewEssay() {
                       }}
                       type="button"
                       onClick={() => setSelectedAnnotationId(isSelected ? null : ann.id)}
-                      className={`w-full rounded-xl border p-3.5 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                      className={`w-full rounded-xl border p-3.5 text-left transition-[background-color,border-color,color,box-shadow] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                         isSelected
                           ? 'border-amber-500 bg-amber-50/80 shadow-xs'
                           : 'border-slate-200/80 bg-white hover:bg-slate-50/90'

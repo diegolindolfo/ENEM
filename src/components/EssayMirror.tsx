@@ -16,6 +16,7 @@ import { COMPETENCIES, type CompetencyId } from '../lib/design/tokens';
 import { buttonStyles, essayReadingClassName } from '../lib/design/styles';
 import { pluralize } from '../lib/text/pluralize';
 import { humanizePedagogicalText } from '../lib/text/pedagogicalFeedback';
+import { PRIORITY_ORDER } from '../lib/trails/diagnosis';
 import type { Scores } from '../types';
 import { HighlightedText } from './HighlightedText';
 import { Card } from './ui/Card';
@@ -54,7 +55,11 @@ export function EssayMirror({
   const instanceId = useId();
   const ev = result.evidencias_auditadas;
   const priorityComps = COMPETENCIES.filter((comp) => result[comp.id].pontos < 200)
-    .sort((a, b) => result[a.id].pontos - result[b.id].pontos)
+    .sort((a, b) => {
+      const diff = result[a.id].pontos - result[b.id].pontos;
+      if (diff !== 0) return diff;
+      return PRIORITY_ORDER.indexOf(a.id) - PRIORITY_ORDER.indexOf(b.id);
+    })
     .slice(0, 2);
   const [openComps, setOpenComps] = useState<Set<CompetencyId>>(
     () => new Set(priorityComps.map((comp) => comp.id))
@@ -125,9 +130,10 @@ export function EssayMirror({
         return pluralize(productiveCount, 'repertório produtivo', 'repertórios produtivos');
       }
       case 'c3':
-        return item.pontos === 200
-          ? 'Projeto de texto estratégico'
-          : humanizePedagogicalText(item.justificativa_oficial);
+        if (item.pontos === 200) return 'Projeto de texto estratégico';
+        if (item.pontos >= 160) return 'Projeto de texto nítido · ajuste pontual na argumentação';
+        if (item.pontos >= 120) return 'Argumentação em desenvolvimento · aprofundar defesa da tese';
+        return 'Projeto de texto com lacunas argumentativas';
       case 'c4': {
         const interCount = ev?.conectivos_interparagrafos_contagem ?? 0;
         return `${pluralize(interCount, 'conectivo', 'conectivos')} interparágrafos`;
@@ -642,7 +648,7 @@ export function EssayMirror({
               return (
                 <div
                   key={comp.id}
-                  className="rounded-xl bg-white border border-amber-200/80 p-3.5 flex flex-col justify-between gap-2.5"
+                  className="rounded-xl bg-white/95 p-3.5 flex flex-col justify-between gap-2.5"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2">

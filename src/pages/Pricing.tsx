@@ -500,7 +500,10 @@ export default function Pricing() {
             <h2 id="compare-plans-heading" className="text-sm sm:text-base font-semibold text-slate-950">
               Compare em 10 segundos
             </h2>
-            <p className="text-xs text-slate-500">Sem renovação automática · Pix ou cartão</p>
+            <p className="text-xs text-slate-600">
+              <span className="md:hidden font-medium text-[#1d4ed8]">Deslize para ver todos → · </span>
+              Sem renovação automática · Pix ou cartão
+            </p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-xs sm:text-[13px] border-collapse">
@@ -508,11 +511,11 @@ export default function Pricing() {
                 <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-700">
                   <th className="py-2.5 px-4 font-semibold w-36">Critério</th>
                   <th className="py-2.5 px-4 font-semibold">Grátis</th>
-                  <th className="py-2.5 px-4 font-semibold">
-                    {BILLING_CATALOG.pass_ai_30d.name}
-                  </th>
                   <th className="py-2.5 px-4 font-semibold text-[#1d4ed8] bg-[#eff6ff]/60">
                     {BILLING_CATALOG.combo_hybrid_30d.name}
+                  </th>
+                  <th className="py-2.5 px-4 font-semibold">
+                    {BILLING_CATALOG.pass_ai_30d.name}
                   </th>
                   <th className="py-2.5 px-4 font-semibold">Avulsa</th>
                 </tr>
@@ -523,10 +526,10 @@ export default function Pricing() {
                     Para quem é
                   </th>
                   <td className="py-2.5 px-4">Testar a plataforma</td>
-                  <td className="py-2.5 px-4">Treinar volume gastando pouco</td>
                   <td className="py-2.5 px-4 bg-[#eff6ff]/40 font-medium text-slate-900">
                     Evoluir com IA + Prof. Diego
                   </td>
+                  <td className="py-2.5 px-4">Treinar volume gastando pouco</td>
                   <td className="py-2.5 px-4">Testar o áudio do professor</td>
                 </tr>
                 <tr>
@@ -536,12 +539,12 @@ export default function Pricing() {
                   <td className="py-2.5 px-4 tabular-nums">
                     {FREE_INITIAL_AI_CREDITS} com IA
                   </td>
-                  <td className="py-2.5 px-4 tabular-nums">
-                    {PASS_MONTHLY_AI_CREDITS} com IA + 5 trilhas
-                  </td>
                   <td className="py-2.5 px-4 bg-[#eff6ff]/40 tabular-nums font-medium text-slate-900">
                     {BILLING_CATALOG.combo_hybrid_30d.aiCreditsGrant} com IA +{' '}
                     {BILLING_CATALOG.combo_hybrid_30d.humanCreditsGrant} com professor + 5 trilhas
+                  </td>
+                  <td className="py-2.5 px-4 tabular-nums">
+                    {PASS_MONTHLY_AI_CREDITS} com IA + 5 trilhas
                   </td>
                   <td className="py-2.5 px-4 tabular-nums">
                     {BILLING_CATALOG.human_1.humanCreditsGrant} com professor
@@ -552,10 +555,10 @@ export default function Pricing() {
                     Prazo de retorno
                   </th>
                   <td className="py-2.5 px-4">~30s (IA)</td>
-                  <td className="py-2.5 px-4">~30s (IA)</td>
                   <td className="py-2.5 px-4 bg-[#eff6ff]/40">
                     ~30s (IA) · até 48h úteis (Prof.)
                   </td>
+                  <td className="py-2.5 px-4">~30s (IA)</td>
                   <td className="py-2.5 px-4">Até 48h úteis + áudio 90s</td>
                 </tr>
                 <tr>
@@ -565,17 +568,17 @@ export default function Pricing() {
                   <td className="py-2.5 px-4 tabular-nums font-semibold text-slate-900">
                     R$ 0 · sem cartão
                   </td>
-                  <td className="py-2.5 px-4 tabular-nums">
-                    <span className="font-semibold text-slate-900">
-                      {BILLING_CATALOG.pass_ai_30d.priceFormatted}
-                    </span>{' '}
-                    · passe 30 dias
-                  </td>
                   <td className="py-2.5 px-4 bg-[#eff6ff]/40 tabular-nums">
                     <span className="font-semibold text-[#1d4ed8]">
                       {BILLING_CATALOG.combo_hybrid_30d.priceFormatted}
                     </span>{' '}
                     · passe 30 dias (créd. prof. 12 meses)
+                  </td>
+                  <td className="py-2.5 px-4 tabular-nums">
+                    <span className="font-semibold text-slate-900">
+                      {BILLING_CATALOG.pass_ai_30d.priceFormatted}
+                    </span>{' '}
+                    · passe 30 dias
                   </td>
                   <td className="py-2.5 px-4 tabular-nums">
                     <span className="font-semibold text-slate-900">
@@ -693,7 +696,7 @@ export default function Pricing() {
                   <p className="text-xs text-slate-500 mt-1">{hybridItem.installmentsNote}</p>
                 )}
 
-                <div className="mt-3 rounded-xl bg-[#eff6ff] border border-blue-200/80 px-3.5 py-2.5 space-y-0.5">
+                <div className="mt-3 rounded-xl bg-[#eff6ff] px-3.5 py-2.5 space-y-0.5">
                   <p className="text-xs font-semibold text-[#1d4ed8]">
                     Separados custariam R$ 84,60 — economia de R$ 29,70
                   </p>

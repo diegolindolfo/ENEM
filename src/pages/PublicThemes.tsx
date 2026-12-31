@@ -150,7 +150,7 @@ export default function PublicThemes() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Buscar por tema, palavra-chave ou eixo..."
                   aria-label="Buscar temas de redação"
-                  className="w-full h-11 pl-10 pr-10 rounded-xl bg-white border border-stone-300/90 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#1d4ed8] focus:border-[#1d4ed8] transition"
+                  className="w-full h-11 pl-10 pr-10 rounded-xl bg-white border border-stone-300/90 text-sm text-slate-900 placeholder:text-slate-500 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#1d4ed8] focus:border-[#1d4ed8] transition"
                 />
                 {query && (
                   <button
@@ -244,7 +244,7 @@ export default function PublicThemes() {
                     <Link
                       key={theme.id}
                       to={`/temas/${theme.slug}`}
-                      className="group rounded-2xl bg-white border border-stone-200/90 p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-2xs hover:border-[#1d4ed8]/50 hover:shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+                      className="group rounded-2xl bg-white border border-stone-200/90 p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-2xs hover:border-[#1d4ed8]/50 hover:shadow-md transition-[border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                     >
                       <div className="space-y-3">
                         <div className="flex flex-wrap items-center gap-2">

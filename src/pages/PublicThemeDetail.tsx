@@ -454,7 +454,7 @@ export default function PublicThemeDetail() {
                   <Link
                     key={related.id}
                     to={`/temas/${related.slug}`}
-                    className="group rounded-2xl bg-[#faf9f6] border border-stone-200/90 p-5 flex flex-col justify-between gap-4 hover:border-[#1d4ed8]/50 hover:bg-white transition-all"
+                    className="group rounded-2xl bg-[#faf9f6] border border-stone-200/90 p-5 flex flex-col justify-between gap-4 hover:border-[#1d4ed8]/50 hover:bg-white transition-[background-color,border-color]"
                   >
                     <div className="space-y-2">
                       <span className="inline-flex items-center text-xs font-semibold text-[#1d4ed8]">

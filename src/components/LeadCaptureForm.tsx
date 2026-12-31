@@ -259,7 +259,7 @@ export const LeadCaptureForm: React.FC<LeadCaptureFormProps> = ({
                 placeholder="voce@email.com ou (11) 99999-9999"
                 disabled={status === 'submitting'}
                 aria-invalid={status === 'error' && !consent ? undefined : status === 'error'}
-                className="w-full rounded-xl border border-[#e2e7ef] bg-[#f7f8fa] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:bg-white focus:border-[#1d4ed8] focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/20 disabled:opacity-60"
+                className="w-full rounded-xl border border-[#e2e7ef] bg-[#f7f8fa] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 transition focus:bg-white focus:border-[#1d4ed8] focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/20 disabled:opacity-60"
               />
             </div>
 

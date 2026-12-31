@@ -447,7 +447,7 @@ export default function LandingPage() {
                               <Mic className="w-4 h-4" aria-hidden="true" />
                             </span>
                             <span>
-                              Áudio do {PROFESSOR_PROFILE.shortName}{' '}
+                              Exemplo de transcrição do áudio{' '}
                               <span className="font-normal text-slate-600 tabular-nums">
                                 · 01:18
                               </span>
@@ -599,7 +599,7 @@ export default function LandingPage() {
               <div className="order-1 md:order-2 rounded-2xl border-2 border-[#1d4ed8] bg-[#f8faff] p-5 sm:p-6 flex flex-col justify-between shadow-sm">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-base font-semibold text-slate-950 inline-flex items-center gap-1.5">
+                    <h3 className="text-base font-semibold text-slate-950 inline-flex items-center gap-2">
                       <Star
                         className="w-4 h-4 text-[#1d4ed8] fill-[#1d4ed8]"
                         aria-hidden="true"

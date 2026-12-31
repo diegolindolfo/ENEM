@@ -117,7 +117,7 @@ export default function CorrectorHistory() {
                       Nota {essay.totalScore || 0}
                     </Badge>
                     <ChevronRight
-                      className="w-5 h-5 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-all"
+                      className="w-5 h-5 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-[color,transform]"
                       aria-hidden="true"
                     />
                   </div>

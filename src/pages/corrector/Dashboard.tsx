@@ -254,7 +254,7 @@ export default function CorrectorDashboard() {
                       </div>
 
                       <ChevronRight
-                        className="w-5 h-5 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-all shrink-0"
+                        className="w-5 h-5 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-[color,transform] shrink-0"
                         aria-hidden="true"
                       />
                     </Card>

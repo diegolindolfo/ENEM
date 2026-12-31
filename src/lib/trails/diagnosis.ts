@@ -23,7 +23,7 @@ export interface CompetencyDiagnosis {
   reason: string;
 }
 
-const PRIORITY_ORDER: readonly CompetencyKey[] = ['c5', 'c2', 'c3', 'c4', 'c1'];
+export const PRIORITY_ORDER: readonly CompetencyKey[] = ['c5', 'c2', 'c3', 'c4', 'c1'];
 
 const COMPETENCY_TO_TRAIL: Record<CompetencyKey, TrailId> = {
   c1: 'c1-norma',

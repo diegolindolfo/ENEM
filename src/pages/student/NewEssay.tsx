@@ -48,6 +48,7 @@ import { getTrailById } from '../../lib/trails/data';
 import { useToast } from '../../components/Toast';
 import { PdfPreview } from '../../components/PdfPreview';
 import { UpgradeModal } from '../../components/UpgradeModal';
+import { ConfirmModal } from '../../components/ConfirmModal';
 import { SmartEditorAssistant } from '../../components/SmartEditorAssistant';
 import { buttonStyles } from '../../lib/design/styles';
 import { THEME_AXES, DIFFICULTY_META } from '../../lib/design/tokens';
@@ -90,6 +91,8 @@ export default function NewEssay() {
 
   const [themes, setThemes] = useState<Theme[]>([]);
   const [themesLoading, setThemesLoading] = useState(true);
+  const [themesError, setThemesError] = useState<string | null>(null);
+  const [themesRetryKey, setThemesRetryKey] = useState(0);
   const [selectedTheme, setSelectedTheme] = useState(initialThemeId);
   const [themeMode, setThemeMode] = useState<'platform' | 'custom'>(
     customQueryParam && !initialThemeId ? 'custom' : 'platform'
@@ -106,6 +109,7 @@ export default function NewEssay() {
     resolveClientBilling(userProfile?.billing)
   );
   const [upgradeReason, setUpgradeReason] = useState<'ai' | 'human' | 'daily_limit' | null>(null);
+  const [confirmClearDraftOpen, setConfirmClearDraftOpen] = useState(false);
 
   const [mediaPreview, setMediaPreview] = useState<{
     dataUrl: string;
@@ -189,18 +193,20 @@ export default function NewEssay() {
         return;
       }
       try {
+        setThemesError(null);
         const q = query(collection(db, 'themes'), where('active', '==', true));
         const snapshot = await getDocs(q);
         setThemes(snapshot.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Theme, 'id'>) })));
       } catch (err) {
         console.error('Failed to load themes:', err);
+        setThemesError('Não foi possível carregar os temas agora. Verifique sua conexão e tente novamente.');
         showToast('Erro ao carregar temas ativos.', 'error');
       } finally {
         setThemesLoading(false);
       }
     };
     fetchThemes();
-  }, [showToast]);
+  }, [showToast, themesRetryKey]);
 
   const trimmedCustomTitle = customTitle.trim();
   const customTitleValid = trimmedCustomTitle.length >= 10 && trimmedCustomTitle.length <= 200;
@@ -1048,7 +1054,7 @@ export default function NewEssay() {
                         placeholder="Ex.: Desafios para reduzir o sedentarismo entre jovens no Brasil"
                         aria-invalid={customTitleTouched && !customTitleValid}
                         aria-describedby={`${customThemeInputId}-help`}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-[#1d4ed8] focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/20"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-[15px] text-slate-900 placeholder:text-slate-500 focus:border-[#1d4ed8] focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/20"
                       />
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <p
@@ -1097,6 +1103,22 @@ export default function NewEssay() {
                   <>
                     {themesLoading ? (
                       <LoadingState label="Carregando temas disponíveis..." className="py-8" />
+                    ) : themesError ? (
+                      <Alert variant="error" title="Erro ao carregar temas">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <span>{themesError}</span>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                              setThemesLoading(true);
+                              setThemesRetryKey((k) => k + 1);
+                            }}
+                          >
+                            Tentar novamente
+                          </Button>
+                        </div>
+                      </Alert>
                     ) : (
                       <>
                         <SearchInput
@@ -1106,30 +1128,36 @@ export default function NewEssay() {
                           ariaLabel="Buscar tema de redação"
                         />
 
-                        <div
-                          role="tablist"
-                          aria-label="Filtrar temas por eixo"
-                          className="flex items-center gap-5 overflow-x-auto border-b border-slate-200/80 no-scrollbar"
-                        >
-                          {availableAxes.map((ax) => {
-                            const active = themeAxisFilter === ax;
-                            return (
-                              <button
-                                key={ax}
-                                type="button"
-                                role="tab"
-                                aria-selected={active}
-                                onClick={() => setThemeAxisFilter(ax)}
-                                className={`py-2.5 text-[13px] whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
-                                  active
-                                    ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
-                                    : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
-                                }`}
-                              >
-                                {ax}
-                              </button>
-                            );
-                          })}
+                        <div className="relative">
+                          <div
+                            role="tablist"
+                            aria-label="Filtrar temas por eixo"
+                            className="flex items-center gap-5 overflow-x-auto border-b border-slate-200/80 no-scrollbar pr-8"
+                          >
+                            {availableAxes.map((ax) => {
+                              const active = themeAxisFilter === ax;
+                              return (
+                                <button
+                                  key={ax}
+                                  type="button"
+                                  role="tab"
+                                  aria-selected={active}
+                                  onClick={() => setThemeAxisFilter(ax)}
+                                  className={`py-2.5 text-[13px] whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                                    active
+                                      ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                                      : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
+                                  }`}
+                                >
+                                  {ax}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-0 top-0 bottom-px w-10 bg-gradient-to-l from-white to-transparent"
+                          />
                         </div>
 
                         {filteredThemes.length === 0 ? (
@@ -1139,7 +1167,7 @@ export default function NewEssay() {
                             description="Limpe o filtro de eixo ou altere o termo buscado."
                           />
                         ) : (
-                          <div className="rounded-xl border border-slate-200/90 divide-y divide-slate-200/80 bg-white max-h-[26rem] overflow-y-auto">
+                          <div className="border-t border-b border-slate-200/80 divide-y divide-slate-200/80 bg-white max-h-[26rem] overflow-y-auto">
                             {filteredThemes.map((theme) => {
                               const isSelected = selectedTheme === theme.id;
                               const diffMeta = DIFFICULTY_META[theme.difficulty || 'Média'] || {
@@ -1152,6 +1180,12 @@ export default function NewEssay() {
                                   type="button"
                                   aria-pressed={isSelected}
                                   onClick={() => setSelectedTheme(theme.id)}
+                                  onDoubleClick={() => {
+                                    setSelectedTheme(theme.id);
+                                    setStep('write');
+                                    setIsTimerRunning(true);
+                                    setShowMotivatorsDrawer(true);
+                                  }}
                                   className={`w-full text-left px-4 py-3.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8] ${
                                     isSelected
                                       ? 'bg-[#eff6ff]/70'
@@ -1203,7 +1237,9 @@ export default function NewEssay() {
                         setShowMotivatorsDrawer(true);
                       }}
                     >
-                      Abrir editor e começar a escrever
+                      {!selectedTheme && !themesLoading
+                        ? 'Selecione um tema acima para continuar'
+                        : 'Abrir editor e começar a escrever'}
                     </Button>
                   </>
                 )}
@@ -1376,12 +1412,7 @@ export default function NewEssay() {
                           aria-label="Limpar rascunho"
                           title="Limpar rascunho"
                           className="text-slate-600 hover:text-rose-600 hover:bg-rose-50"
-                          onClick={() => {
-                            setText('');
-                            clearDraftStorage();
-                            setMediaPreview(null);
-                            setDraftSaveStatus('idle');
-                          }}
+                          onClick={() => setConfirmClearDraftOpen(true)}
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </Button>
@@ -1437,7 +1468,7 @@ export default function NewEssay() {
 
                   {/* Editor + Toggleable Real-time Inspector */}
                   <div className="flex-1 flex flex-col md:flex-row min-h-[440px]">
-                    <div className="relative flex-1 min-h-[400px] bg-white">
+                    <div className="relative flex-1 min-h-[400px] bg-white focus-within:ring-2 focus-within:ring-[#1d4ed8]/25 focus-within:ring-inset">
                       <div
                         ref={backdropRef}
                         className="absolute inset-0 p-5 sm:p-8 text-[16px] sm:text-[17px] font-serif leading-[1.85] whitespace-pre-wrap break-words text-transparent pointer-events-none overflow-y-auto"
@@ -1669,6 +1700,23 @@ export default function NewEssay() {
         onClose={() => setUpgradeReason(null)}
         reason={upgradeReason || 'ai'}
         billing={billing}
+      />
+
+      <ConfirmModal
+        open={confirmClearDraftOpen}
+        title="Limpar rascunho atual?"
+        description="Todo o texto digitado e qualquer prévia de folha digitalizada serão apagados deste dispositivo."
+        confirmLabel="Limpar rascunho"
+        variant="danger"
+        onCancel={() => setConfirmClearDraftOpen(false)}
+        onConfirm={() => {
+          setText('');
+          clearDraftStorage();
+          setMediaPreview(null);
+          setDraftSaveStatus('idle');
+          setConfirmClearDraftOpen(false);
+          showToast('Rascunho limpo.', 'info');
+        }}
       />
     </div>
   );

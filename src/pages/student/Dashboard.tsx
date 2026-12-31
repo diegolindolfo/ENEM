@@ -52,6 +52,7 @@ export default function StudentDashboard() {
   const [editingNickname, setEditingNickname] = useState(false);
   const [nicknameInput, setNicknameInput] = useState('');
   const [savingNickname, setSavingNickname] = useState(false);
+  const [referralCopied, setReferralCopied] = useState(false);
 
   useEffect(() => {
     if (
@@ -301,6 +302,8 @@ export default function StudentDashboard() {
     if (!referralUrl) return;
     try {
       await navigator.clipboard.writeText(referralUrl);
+      setReferralCopied(true);
+      window.setTimeout(() => setReferralCopied(false), 2000);
       showToast('Link de convite copiado! Compartilhe com seus amigos.', 'success');
     } catch {
       showToast('Não foi possível copiar automaticamente. Use o botão do WhatsApp.', 'info');
@@ -536,7 +539,7 @@ export default function StudentDashboard() {
         {!loading && !(essays.length === 0 && essaysError) && (
           <section aria-labelledby="next-step-heading">
             {gradedEssays.length === 0 ? (
-              <div className="rounded-2xl bg-white border border-slate-200/90 border-l-4 border-l-[#1d4ed8] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1 max-w-[65ch]">
                   <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
                     <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -570,7 +573,7 @@ export default function StudentDashboard() {
                 </div>
               </div>
             ) : dashboardDiagnosis && recommendedTrail && recommendedTrailStats ? (
-              <div className="rounded-2xl bg-white border border-slate-200/90 border-l-4 border-l-[#1d4ed8] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
                 <div className="space-y-2 flex-1 max-w-[65ch]">
                   <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
                     <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -908,10 +911,10 @@ export default function StudentDashboard() {
                     type="button"
                     variant="primary"
                     size="sm"
-                    iconLeft={<Copy className="w-3.5 h-3.5" />}
+                    iconLeft={referralCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     onClick={handleCopyReferral}
                   >
-                    Copiar link de convite
+                    {referralCopied ? 'Link copiado!' : 'Copiar link de convite'}
                   </Button>
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(
@@ -929,14 +932,6 @@ export default function StudentDashboard() {
           </aside>
         </div>
       </PageContainer>
-
-      <Link
-        to="/student/new-essay"
-        aria-label="Escrever nova redação"
-        className="md:hidden fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] right-5 bg-[#1d4ed8] text-white w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg hover:bg-[#1e40af] transition-colors z-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] focus-visible:ring-offset-2"
-      >
-        <Plus className="w-6 h-6" aria-hidden="true" />
-      </Link>
     </div>
   );
 }

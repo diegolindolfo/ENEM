@@ -288,7 +288,7 @@ export function HighlightedText({ text, gradingResult }: HighlightedTextProps) {
           }}
           className={`${
             isDimmed ? 'bg-slate-100/70 text-slate-700 border-b border-slate-300 rounded-xs px-1' : span.className
-          } cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+          } cursor-pointer transition-[background-color,border-color,color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
             isSelected ? 'ring-2 ring-[#1d4ed8] shadow-xs' : ''
           }`}
         >
@@ -342,7 +342,7 @@ export function HighlightedText({ text, gradingResult }: HighlightedTextProps) {
                   setActiveKind(active ? 'all' : meta.kind);
                   setSelectedSpanId(null);
                 }}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-[opacity,box-shadow] cursor-pointer ${
                   meta.badgeClass
                 } ${active ? 'ring-2 ring-[#1d4ed8] ring-offset-1' : 'opacity-90 hover:opacity-100'}`}
               >
@@ -393,7 +393,7 @@ export function HighlightedText({ text, gradingResult }: HighlightedTextProps) {
                 }}
                 type="button"
                 onClick={() => selectFromComment(span.id)}
-                className={`w-full text-left rounded-xl border p-3.5 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                className={`w-full text-left rounded-xl border p-3.5 transition-[background-color,border-color,color,box-shadow] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                   isSelected
                     ? 'border-[#1d4ed8] bg-[#eff6ff]/70 shadow-xs'
                     : 'border-slate-200/80 bg-white hover:bg-slate-50/90'

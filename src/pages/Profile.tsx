@@ -497,14 +497,14 @@ export default function Profile() {
                       )}
                     </div>
 
-                    <div className="rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3.5">
-                      <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wider">
+                    <div className="rounded-xl bg-[#eff6ff]/80 border border-blue-200/80 p-3.5">
+                      <p className="text-xs font-semibold text-[#1d4ed8] uppercase tracking-wider">
                         Correções IA
                       </p>
-                      <p className="text-2xl font-black text-indigo-700 tabular-nums mt-0.5">
+                      <p className="text-2xl font-black text-[#1d4ed8] tabular-nums mt-0.5">
                         {billing.aiCreditsRemaining}
                       </p>
-                      <p className="text-xs text-indigo-900/80">
+                      <p className="text-xs text-blue-950/80">
                         {billing.aiCreditsRemaining === 1 ? 'crédito disponível' : 'créditos disponíveis'}
                       </p>
                     </div>

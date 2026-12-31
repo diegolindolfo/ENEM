@@ -13,3 +13,5 @@ functions/lib/
 functions/node_modules/
 !functions/.env.example
 service-account-key.json
+.stitch/
+.stitch-reimagined/

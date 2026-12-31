@@ -80,13 +80,31 @@ export default function AppLayout() {
       ? 'Com Professor (30 dias)'
       : getPlanLabel(studentBilling.plan)
     : '';
+  const mobilePlanLabel = studentBilling
+    ? (studentBilling.plan as string) === 'combo_30d' ||
+      (studentBilling.plan === 'ai_30d' && studentBilling.humanCreditsRemaining > 0)
+      ? 'Com Prof.'
+      : studentBilling.plan === 'ai_annual'
+      ? 'Anual'
+      : studentBilling.plan === 'ai_30d'
+      ? 'Prática'
+      : 'Grátis'
+    : '';
+  const roleHomePath =
+    userProfile?.role === 'admin'
+      ? '/admin'
+      : userProfile?.role === 'corrector'
+      ? '/corrector'
+      : userProfile?.role === 'student'
+      ? '/student'
+      : '/';
 
   return (
     <div className="min-h-screen bg-[#f7f8fa] flex flex-col md:flex-row">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-64 bg-white border-r border-slate-200/80 flex-col sticky top-0 h-screen z-30 shrink-0 print:hidden">
         <div className="px-6 py-5 border-b border-slate-200/80">
-          <BrandLogo to="/" />
+          <BrandLogo to={roleHomePath} />
         </div>
 
         <nav aria-label="Navegação principal" className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
@@ -166,28 +184,30 @@ export default function AppLayout() {
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-w-0 relative">
         {studentBilling && (
-          <div className="md:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-4 py-2.5 flex items-center justify-between gap-2 print:hidden">
-            <div className="flex items-center gap-2 min-w-0 flex-1 text-[13px]">
-              <span className="min-w-0 flex items-center gap-1 font-semibold text-[#1d4ed8]">
+          <div className="md:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-3 py-2 flex items-center justify-between gap-2 print:hidden">
+            <BrandLogo to={roleHomePath} size="sm" showWordmark={false} />
+            <div className="flex items-center gap-1.5 min-w-0 flex-1 text-[13px]">
+              <span className="inline-flex items-center gap-1 font-semibold text-[#1d4ed8] whitespace-nowrap shrink-0">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{studentPlanLabel}</span>
+                {mobilePlanLabel}
               </span>
               <span className="text-slate-300 shrink-0" aria-hidden="true">
                 ·
               </span>
-              <span className="font-medium text-slate-700 tabular-nums whitespace-nowrap shrink-0">
+              <span className="font-medium text-slate-700 tabular-nums whitespace-nowrap truncate">
                 IA {studentBilling.aiCreditsRemaining} · Prof. {studentBilling.humanCreditsRemaining}
               </span>
             </div>
             <Link
               to="/planos"
-              className="shrink-0 rounded-lg bg-[#eff6ff] px-2.5 py-1 text-[13px] font-semibold text-[#1d4ed8] hover:bg-blue-100/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+              className="shrink-0 rounded-lg bg-[#eff6ff] px-2.5 py-1.5 text-[13px] font-semibold text-[#1d4ed8] hover:bg-blue-100/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
             >
               Planos
             </Link>
             <Link
               to="/profile"
-              aria-label="Perfil"
+              aria-label="Perfil e sair"
+              title="Perfil e sair"
               className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
             >
               <Avatar

@@ -9,6 +9,7 @@ import { ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
 import { pluralize } from '../../lib/text/pluralize';
 import { buttonStyles } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { SearchInput } from '../../components/ui/FormField';
 import { Alert, EmptyState, LoadingState } from '../../components/ui/States';
@@ -147,7 +148,9 @@ export default function EssaysHistory() {
               aria-label="Filtrar redações por status"
               className="flex items-center gap-4 overflow-x-auto no-scrollbar pr-8"
             >
-              {FILTER_OPTIONS.map((opt) => {
+              {FILTER_OPTIONS.filter(
+                (opt) => opt.value === 'all' || statusCounts[opt.value] > 0 || filter === opt.value
+              ).map((opt) => {
                 const active = filter === opt.value;
                 const count = statusCounts[opt.value];
                 return (
@@ -179,7 +182,7 @@ export default function EssaysHistory() {
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent sm:hidden"
+              className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#f7f8fa] to-transparent sm:hidden"
             />
           </div>
         }
@@ -244,7 +247,7 @@ export default function EssaysHistory() {
             }
           />
         ) : (
-          <div className="rounded-2xl bg-white border border-slate-200/90 divide-y divide-slate-200/80 overflow-hidden">
+          <div className="space-y-3">
             {filteredEssays.map((essay) => {
               const statusMeta = ESSAY_STATUS_META[essay.status] || ESSAY_STATUS_META.pending;
               const dotColor =
@@ -268,22 +271,16 @@ export default function EssaysHistory() {
                 month: 'short',
                 year: 'numeric',
               });
-              const parsedTime = new Date(essay.submittedAt);
-              const submittedTime = !Number.isNaN(parsedTime.getTime())
-                ? parsedTime.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-                : null;
+              const totalScore = essay.totalScore || 0;
 
               return (
                 <Link
                   key={essay.id}
                   to={`/student/essay/${essay.id}`}
-                  className="group flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
+                  className="group block rounded-2xl bg-white border border-slate-200/90 p-4 sm:p-5 shadow-2xs hover:border-blue-300 hover:shadow-sm transition-[border-color,box-shadow] space-y-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                 >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <h2 className="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug group-hover:text-[#1d4ed8] transition-colors line-clamp-2">
-                      {essay.themeTitle || 'Redação sem título'}
-                    </h2>
-                    <div className="text-[13px] text-slate-600 tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="text-[12px] text-slate-600 tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
                       <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 whitespace-nowrap">
                         <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
                         {statusMeta.label}
@@ -293,47 +290,55 @@ export default function EssaysHistory() {
                           · {originLabel}
                         </span>
                       )}
-                      {essay.rewriteOf && (
-                        <span className="text-[#1d4ed8] font-medium whitespace-nowrap">
-                          · Reescrita
-                        </span>
-                      )}
-                      {showAttempt && attemptInfo && (
-                        <span className="hidden sm:inline text-indigo-700 font-medium whitespace-nowrap">
-                          · Tentativa {attemptInfo.attemptNumber}
-                        </span>
-                      )}
                       <span className="text-slate-500 whitespace-nowrap">
                         · {submittedDate}
-                        {submittedTime ? (
-                          <span className="hidden sm:inline">, {submittedTime}</span>
-                        ) : null}
                       </span>
+                      {essay.rewriteOf && (
+                        <Badge tone="indigo" size="sm">
+                          Reescrita
+                        </Badge>
+                      )}
+                      {showAttempt && attemptInfo && (
+                        <Badge tone="slate" size="sm">
+                          Tentativa {attemptInfo.attemptNumber}
+                        </Badge>
+                      )}
+                    </div>
+
+                    <div className="shrink-0 flex items-baseline gap-0.5 tabular-nums">
+                      {essay.status === 'graded' ? (
+                        <>
+                          <span
+                            className={`text-xl sm:text-2xl font-bold leading-none ${
+                              totalScore >= 900 ? 'text-emerald-700' : 'text-slate-900'
+                            }`}
+                          >
+                            {totalScore}
+                          </span>
+                          <span className="text-xs font-medium text-slate-400">/1000</span>
+                        </>
+                      ) : (
+                        <ArrowRight
+                          className="w-4 h-4 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-[transform,color] duration-200 mt-0.5"
+                          aria-hidden="true"
+                        />
+                      )}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4 shrink-0">
-                    {essay.status === 'graded' && essay.scores && (
-                      <div className="hidden lg:flex items-center gap-3 text-[13px] text-slate-600 tabular-nums">
-                        <span>C1 {essay.scores.c1}</span>
-                        <span>C2 {essay.scores.c2}</span>
-                        <span>C3 {essay.scores.c3}</span>
-                        <span>C4 {essay.scores.c4}</span>
-                        <span>C5 {essay.scores.c5}</span>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2">
-                      {essay.status === 'graded' && (
-                        <span className="text-2xl font-semibold text-slate-900 tabular-nums">
-                          {essay.totalScore || 0}
-                        </span>
-                      )}
-                      <ArrowRight
-                        className="w-4 h-4 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-[transform,color] duration-200"
-                        aria-hidden="true"
-                      />
+                  <h2 className="font-serif text-[16px] sm:text-[17px] font-semibold text-slate-900 leading-snug group-hover:text-[#1d4ed8] transition-colors line-clamp-2">
+                    {essay.themeTitle || 'Redação sem título'}
+                  </h2>
+
+                  {essay.status === 'graded' && essay.scores && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 border-t border-slate-100 text-[12px] font-medium text-slate-500 tabular-nums">
+                      <span>C1 {essay.scores.c1}</span>
+                      <span>C2 {essay.scores.c2}</span>
+                      <span>C3 {essay.scores.c3}</span>
+                      <span>C4 {essay.scores.c4}</span>
+                      <span>C5 {essay.scores.c5}</span>
                     </div>
-                  </div>
+                  )}
                 </Link>
               );
             })}

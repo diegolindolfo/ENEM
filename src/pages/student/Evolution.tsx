@@ -327,8 +327,7 @@ export default function Evolution() {
   return (
     <div>
       <PageHeader
-        title="Sua evolução"
-        subtitle="Acompanhe seu histórico de notas e o domínio em cada competência."
+        title="Evolução"
       />
 
       <PageContainer className="space-y-6">
@@ -390,13 +389,10 @@ export default function Evolution() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card padding="md" className="h-full flex flex-col justify-between gap-4">
                 <div>
-                  <div className="mb-5">
+                  <div className="mb-4">
                     <h2 className="text-lg font-semibold text-slate-900">
                       Histórico de notas
                     </h2>
-                    <p className="text-[14px] text-slate-600 mt-0.5">
-                      Progressão da nota total ao longo das redações corrigidas.
-                    </p>
                   </div>
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={256}>
@@ -461,9 +457,6 @@ export default function Evolution() {
                   <h2 className="text-lg font-semibold text-slate-900">
                     Equilíbrio das competências
                   </h2>
-                  <p className="text-[14px] text-slate-600 mt-0.5">
-                    Média acumulada em cada competência (escala 0 a 200).
-                  </p>
                 </div>
                 <div className="h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={288}>
@@ -507,7 +500,9 @@ export default function Evolution() {
                 competencyStats.allMaxed ? (
                   <Card padding="md" className="border-emerald-200/90 bg-emerald-50/35 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
-                      <Mascot size="md" mood="celebrate" />
+                      <div className="hidden sm:block shrink-0">
+                        <Mascot size="md" mood="celebrate" />
+                      </div>
                       <div className="space-y-1.5 min-w-0">
                         <h2 className="text-lg font-semibold text-slate-900 leading-snug">
                           Você está no teto: 200/200 em todas as competências
@@ -529,7 +524,9 @@ export default function Evolution() {
                 ) : competencyStats.allTied ? (
                   <Card padding="md" className="border-blue-200/90 bg-[#f8faff]/50 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
-                      <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                      <div className="hidden sm:block shrink-0">
+                        <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                      </div>
                       <div className="space-y-1.5 min-w-0">
                         <h2 className="text-lg font-semibold text-slate-900 leading-snug">
                           Empate geral em {competencyStats.minAvg}/200
@@ -556,7 +553,9 @@ export default function Evolution() {
                 ) : competencyStats.weakestList.length > 1 ? (
                   <Card padding="md" className="border-amber-200/90 bg-amber-50/45 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
-                      <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                      <div className="hidden sm:block shrink-0">
+                        <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                      </div>
                       <div className="space-y-1.5 min-w-0">
                         <h2 className="text-lg font-semibold text-slate-900 leading-snug">
                           Onde você ganha mais pontos:{' '}
@@ -586,7 +585,9 @@ export default function Evolution() {
                 ) : (
                   <Card padding="md" className="border-amber-200/90 bg-amber-50/45 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
-                      <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                      <div className="hidden sm:block shrink-0">
+                        <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                      </div>
                       <div className="space-y-1.5 min-w-0">
                         <h2 className="text-lg font-semibold text-slate-900 leading-snug">
                           Onde você ganha mais pontos: {competencyStats.weakestList[0].code} ·{' '}

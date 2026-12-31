@@ -788,7 +788,9 @@ export default function ViewEssay() {
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
-                <Mascot size="md" mood="coach" className="hidden sm:block w-16 h-16 sm:w-20 sm:h-20" />
+                <div className="hidden sm:block shrink-0">
+                  <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                </div>
                 <div className="space-y-1.5 min-w-0">
                   <h2
                     id="post-correction-diagnosis"

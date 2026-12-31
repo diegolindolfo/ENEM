@@ -8,6 +8,7 @@ import { buttonStyles } from '../../lib/design/styles';
 import { THEME_AXES } from '../../lib/design/tokens';
 import { useToast } from '../../components/Toast';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { Badge } from '../../components/ui/Badge';
 import { SearchInput } from '../../components/ui/FormField';
 import { EmptyState } from '../../components/ui/States';
 
@@ -458,8 +459,8 @@ export default function Repertoire() {
   return (
     <div>
       <PageHeader
-        title="Banco de repertórios"
-        subtitle={`${repertoires.length} citações, legislações e alusões nos 9 eixos do ENEM para a Competência 2.`}
+        title="Repertórios"
+        subtitle={`${repertoires.length} repertórios`}
       >
         <div className="space-y-3">
           <nav
@@ -518,7 +519,7 @@ export default function Repertoire() {
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute right-0 top-0 bottom-px w-8 bg-gradient-to-l from-white to-transparent md:hidden"
+              className="pointer-events-none absolute right-0 top-0 bottom-px w-8 bg-gradient-to-l from-[#f7f8fa] to-transparent md:hidden"
             />
           </div>
         </div>
@@ -560,9 +561,9 @@ export default function Repertoire() {
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-3">
-                        <p className="text-[13px] font-medium text-[#1d4ed8]">
+                        <Badge tone="indigo" size="sm">
                           {rep.axis}
-                        </p>
+                        </Badge>
 
                         <button
                           type="button"

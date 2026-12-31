@@ -283,8 +283,7 @@ export default function Study() {
   return (
     <div>
       <PageHeader
-        title="Módulo de estudos"
-        subtitle="Guia rápido da matriz do ENEM por tema."
+        title="Estudar"
         tabs={
           <div className="relative">
             <div
@@ -326,7 +325,7 @@ export default function Study() {
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent sm:hidden"
+              className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#f7f8fa] to-transparent sm:hidden"
             />
           </div>
         }
@@ -365,7 +364,7 @@ export default function Study() {
         </div>
 
         <section aria-label="Lições da categoria selecionada">
-          <div className="rounded-2xl bg-white border border-slate-200/90 divide-y divide-slate-200/80 overflow-hidden">
+          <div className="space-y-3">
             {filteredLessons.map((lesson) => {
               const isOpen = openLessonId === lesson.id;
               const isDone = completedSet.has(lesson.id);
@@ -374,13 +373,16 @@ export default function Study() {
               const panelId = `study-lesson-panel-${lesson.id}`;
 
               return (
-                <div key={lesson.id}>
+                <div
+                  key={lesson.id}
+                  className="rounded-2xl bg-white border border-slate-200/90 shadow-2xs overflow-hidden"
+                >
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => setOpenLessonId(isOpen ? null : lesson.id)}
-                    className="w-full px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4 hover:bg-slate-50/90 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
+                    className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-4 hover:bg-slate-50/90 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
                   >
                     <div className="flex items-start gap-3 flex-1 min-w-0">
                       <span className="mt-0.5 shrink-0" aria-hidden="true">
@@ -391,10 +393,10 @@ export default function Study() {
                         )}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h2 className="text-[15px] sm:text-base font-semibold text-slate-900">
+                        <h2 className="font-serif text-[16px] sm:text-[17px] font-semibold text-slate-900 leading-snug">
                           {lesson.title}
                         </h2>
-                        <p className="text-[14px] text-slate-600 mt-0.5 line-clamp-2">{lesson.desc}</p>
+                        <p className="text-[13px] sm:text-[14px] text-slate-600 mt-0.5 line-clamp-2">{lesson.desc}</p>
                       </div>
                     </div>
 
@@ -418,7 +420,7 @@ export default function Study() {
                   </button>
 
                   {isOpen && (
-                    <div id={panelId} className="px-5 sm:px-6 pb-6 border-t border-slate-200/70 pt-4 bg-[#f7f8fa]/50 space-y-4">
+                    <div id={panelId} className="px-4 sm:px-6 pb-5 border-t border-slate-200/70 pt-4 bg-[#fcfbf8] space-y-4">
                       <div className="prose prose-slate max-w-[70ch] text-[15px] leading-relaxed text-slate-700">
                         <Markdown>{content}</Markdown>
                       </div>

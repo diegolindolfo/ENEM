@@ -44,6 +44,7 @@ import {
 import { buttonStyles, textareaClassName } from '../../lib/design/styles';
 import { PageContainer, PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Alert, EmptyState } from '../../components/ui/States';
 import { Mascot } from '../../components/ui/Mascot';
@@ -158,8 +159,7 @@ function TrailsIndexView({
   return (
     <div>
       <PageHeader
-        title="Trilhas de prática"
-        subtitle="Prática guiada por competência com feedback imediato."
+        title="Trilhas"
         sticky={false}
       />
 
@@ -191,11 +191,10 @@ function TrailsIndexView({
               <Card padding="md" className="border-blue-200/90 bg-[#f8faff]/50">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
-                    <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                    <div className="hidden sm:block shrink-0">
+                      <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                    </div>
                     <div className="space-y-1.5 min-w-0">
-                      <p className="text-[13px] font-semibold text-[#1d4ed8]">
-                        Recomendada pelo seu histórico
-                      </p>
                       <h2 className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900">
                         {diagnosis.headline}
                       </h2>
@@ -217,7 +216,9 @@ function TrailsIndexView({
               <Card padding="md" className="bg-[#f1f4f9] border-slate-200/90">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
-                    <Mascot size="md" mood="writing" className="w-16 h-16 sm:w-20 sm:h-20" />
+                    <div className="hidden sm:block shrink-0">
+                      <Mascot size="md" mood="writing" className="w-16 h-16 sm:w-20 sm:h-20" />
+                    </div>
                     <div className="space-y-1 min-w-0">
                       <h2 className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900">
                         Quer saber qual trilha priorizar primeiro?
@@ -269,9 +270,11 @@ function TrailsIndexView({
             >
               Trilhas disponíveis
             </h2>
-            <p className="text-[15px] text-slate-600 mt-0.5">
-              1ª etapa grátis · etapas seguintes inclusas nos planos Prática e Com Professor.
-            </p>
+            {!canAccessAllSteps && (
+              <p className="text-[14px] text-slate-600 mt-0.5">
+                1ª etapa grátis · etapas seguintes nos planos Prática e Com Professor.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -294,27 +297,32 @@ function TrailsIndexView({
               return (
                 <Card
                   key={trail.id}
-                  padding="lg"
-                  className={`flex flex-col justify-between gap-6 ${
+                  padding="md"
+                  className={`flex flex-col justify-between gap-5 ${
                     isRecommended ? 'border-[#1d4ed8]/40 ring-1 ring-blue-100' : ''
                   }`}
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-3 text-[13px] text-slate-600 tabular-nums">
-                      <span className="font-semibold text-[#1d4ed8]">
-                        {trail.competencyCode} · {trail.steps.length} etapas
-                      </span>
-                      <span className="inline-flex items-center gap-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Badge tone="indigo" size="sm">
+                          {trail.competencyCode}
+                        </Badge>
+                        <span className="text-[12px] font-medium text-slate-500">
+                          {trail.steps.length} etapas
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 shrink-0">
                         <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                         {trail.estimatedMinutes} min
                       </span>
                     </div>
 
-                    <div className="space-y-2">
-                      <h3 className="font-serif text-2xl font-semibold tracking-[-0.02em] text-slate-900 leading-snug">
+                    <div className="space-y-1.5">
+                      <h3 className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900 leading-snug">
                         {trail.title}
                       </h3>
-                      <p className="text-[15px] text-slate-600 leading-relaxed">{trail.summary}</p>
+                      <p className="text-[14px] text-slate-600 leading-relaxed">{trail.summary}</p>
                     </div>
 
                     {/* Progresso da trilha */}

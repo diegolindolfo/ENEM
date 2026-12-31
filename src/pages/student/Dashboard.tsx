@@ -23,7 +23,6 @@ import {
   Copy,
   Check,
   Sparkles,
-  Compass,
   RefreshCw,
 } from 'lucide-react';
 import { COMPETENCIES, ESSAY_STATUS_META, formatDatePtBr } from '../../lib/design/tokens';
@@ -35,6 +34,7 @@ import { getTrailCompletionStats, loadTrailsProgress } from '../../lib/trails/pr
 import { useToast } from '../../components/Toast';
 import { buttonStyles, inputClassName } from '../../lib/design/styles';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Alert, EmptyState } from '../../components/ui/States';
 import { Mascot } from '../../components/ui/Mascot';
@@ -315,7 +315,6 @@ export default function StudentDashboard() {
     <div>
       <PageHeader
         title={greeting.isImpersonalHandle ? 'Olá!' : `Olá, ${greeting.firstName}`}
-        subtitle="Acompanhe seu desempenho nas 5 competências e envie sua próxima redação."
         sticky={false}
         actions={
           <Link
@@ -376,21 +375,19 @@ export default function StudentDashboard() {
         {!loading && essays.length > 0 && !(essays.length === 0 && essaysError) && (
           <section aria-labelledby="next-step-heading">
             {gradedEssays.length === 0 ? (
-              <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
-                  <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                  <div className="hidden sm:block shrink-0">
+                    <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                  </div>
                   <div className="space-y-1 min-w-0">
-                    <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
-                      <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      Seu próximo passo
-                    </p>
                     <h2
                       id="next-step-heading"
                       className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
                     >
                       Faça seu diagnóstico grátis
                     </h2>
-                    <p className="text-[15px] text-slate-600 leading-relaxed">
+                    <p className="text-[14px] text-slate-600 leading-relaxed">
                       Envie uma redação para receber sua nota nas 5 competências e descobrir qual
                       trilha gera mais pontos para você.
                     </p>
@@ -413,14 +410,12 @@ export default function StudentDashboard() {
                 </div>
               </div>
             ) : dashboardDiagnosis && recommendedTrail && recommendedTrailStats ? (
-              <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-5">
+              <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-5">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 flex-1 max-w-[65ch]">
-                  <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                  <div className="hidden sm:block shrink-0">
+                    <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                  </div>
                   <div className="space-y-1.5 flex-1 min-w-0">
-                    <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
-                      <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      Seu próximo passo
-                    </p>
                     <h2
                       id="next-step-heading"
                       className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
@@ -602,12 +597,7 @@ export default function StudentDashboard() {
                 <p className="text-lg sm:text-xl font-semibold text-slate-900 tabular-nums leading-tight">
                   {weeklyCount} de 1 na semana
                 </p>
-                <Link
-                  to="/planos"
-                  className="inline-flex items-center min-h-[32px] text-[13px] font-semibold text-[#1d4ed8] hover:underline"
-                >
-                  Ver planos →
-                </Link>
+                <p className="text-xs text-slate-500">meta: 1 por semana</p>
               </div>
             </div>
           )}
@@ -617,32 +607,27 @@ export default function StudentDashboard() {
           {/* Esquerda (7 cols): Competências e Temas */}
           <div className="lg:col-span-7 space-y-8">
             <section aria-labelledby="comp-perf-heading">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 id="comp-perf-heading" className="text-lg font-semibold tracking-tight text-slate-900">
-                      Desempenho por competência
-                    </h2>
-                    {gradedEssays.length > 0 && allMaxed && (
-                      <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                        Você está no teto (200/200) · Mantenha a consistência
-                      </span>
-                    )}
-                    {gradedEssays.length > 0 && allTied && !allMaxed && (
-                      <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                        Todas empatadas em {minAvg}/200
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[15px] text-slate-600">
-                    Média acumulada das suas redações corrigidas.
-                  </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 id="comp-perf-heading" className="text-lg font-semibold tracking-tight text-slate-900">
+                    Desempenho por competência
+                  </h2>
+                  {gradedEssays.length > 0 && allMaxed && (
+                    <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                      Você está no teto (200/200) · Mantenha a consistência
+                    </span>
+                  )}
+                  {gradedEssays.length > 0 && allTied && !allMaxed && (
+                    <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                      Todas empatadas em {minAvg}/200
+                    </span>
+                  )}
                 </div>
                 <Link
                   to="/student/study"
                   className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#1d4ed8] hover:underline rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                 >
-                  Estudar competências
+                  Estudar
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -666,8 +651,8 @@ export default function StudentDashboard() {
                             {comp.code} · {comp.name}
                           </span>
                           {isWeakest && (
-                            <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200/80 px-2 py-0.5 text-[12px] font-semibold text-amber-800 whitespace-nowrap">
-                              Foco prioritário
+                            <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200/80 px-2 py-0.5 text-[11px] font-semibold text-amber-800 whitespace-nowrap">
+                              Foco
                             </span>
                           )}
                         </div>
@@ -691,13 +676,17 @@ export default function StudentDashboard() {
             </section>
 
             <section aria-labelledby="themes-heading">
-              <div className="mb-4">
+              <div className="flex items-center justify-between gap-2 mb-3.5">
                 <h2 id="themes-heading" className="text-lg font-semibold tracking-tight text-slate-900">
                   Temas em alta
                 </h2>
-                <p className="text-[15px] text-slate-600 mt-0.5">
-                  Propostas atualizadas no padrão oficial do ENEM.
-                </p>
+                <Link
+                  to="/student/new-essay"
+                  className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#1d4ed8] hover:underline rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+                >
+                  Ver todos
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
               </div>
 
               {themesError && (
@@ -738,31 +727,31 @@ export default function StudentDashboard() {
                   }
                 />
               ) : (
-                <div className="rounded-2xl bg-white border border-slate-200/90 divide-y divide-slate-200/80 overflow-hidden">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {suggestedThemes.map((theme) => (
                     <Link
                       key={theme.id}
                       to="/student/new-essay"
                       state={{ themeId: theme.id }}
-                      className="group flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
+                      className="group rounded-2xl bg-white border border-slate-200/90 p-4 shadow-2xs hover:border-blue-300 hover:shadow-sm transition-[border-color,box-shadow] flex flex-col gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                     >
-                      <div className="min-w-0 space-y-1">
-                        <p className="text-[13px] text-slate-600">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {theme.source === 'oficial' && theme.year ? (
+                          <Badge tone="indigo" size="sm">
+                            ENEM {theme.year}
+                          </Badge>
+                        ) : theme.source === 'inedito' ? (
+                          <Badge tone="slate" size="sm">
+                            Inédito {theme.year || 2026}
+                          </Badge>
+                        ) : null}
+                        <span className="text-[12px] font-medium text-slate-500 truncate">
                           {theme.axis || 'Tema atual'}
-                          {theme.source === 'oficial' && theme.year
-                            ? ` · ENEM ${theme.year}`
-                            : theme.source === 'inedito'
-                            ? ` · Inédito ${theme.year || 2026}`
-                            : ''}
-                        </p>
-                        <h3 className="text-[15px] font-semibold text-slate-900 leading-snug group-hover:text-[#1d4ed8] transition-colors">
-                          {theme.title}
-                        </h3>
+                        </span>
                       </div>
-                      <ArrowRight
-                        className="w-4 h-4 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-[transform,color] duration-200 shrink-0"
-                        aria-hidden="true"
-                      />
+                      <h3 className="font-serif text-[16px] font-semibold text-slate-900 leading-snug group-hover:text-[#1d4ed8] transition-colors">
+                        {theme.title}
+                      </h3>
                     </Link>
                   ))}
                 </div>
@@ -773,13 +762,10 @@ export default function StudentDashboard() {
           {/* Direita (5 cols): Atividade recente e Indicação */}
           <aside className="lg:col-span-5 lg:sticky lg:top-8 space-y-6" aria-labelledby="activity-heading">
             <section>
-              <div className="flex items-baseline justify-between gap-2 mb-4">
-                <div>
-                  <h2 id="activity-heading" className="text-lg font-semibold tracking-tight text-slate-900">
-                    Atividade recente
-                  </h2>
-                  <p className="text-[15px] text-slate-600 mt-0.5">Suas últimas redações enviadas.</p>
-                </div>
+              <div className="flex items-center justify-between gap-2 mb-3.5">
+                <h2 id="activity-heading" className="text-lg font-semibold tracking-tight text-slate-900">
+                  Atividade recente
+                </h2>
                 <Link
                   to="/student/essays"
                   className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#1d4ed8] hover:underline rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
@@ -844,30 +830,30 @@ export default function StudentDashboard() {
                         className="group flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
                       >
                         <div className="min-w-0 space-y-1.5">
-                          <h3 className="text-[15px] font-semibold text-slate-900 line-clamp-2 leading-snug group-hover:text-[#1d4ed8] transition-colors">
+                          <h3 className="font-serif text-[15px] font-semibold text-slate-900 line-clamp-2 leading-snug group-hover:text-[#1d4ed8] transition-colors">
                             {essay.themeTitle || 'Redação sem título'}
                           </h3>
-                          <div className="text-[12px] text-slate-600 tabular-nums flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 bg-slate-100/90 rounded-md px-2 py-0.5 whitespace-nowrap">
+                          <div className="text-[12px] text-slate-600 tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 whitespace-nowrap">
                               <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
                               {statusMeta.label}
                             </span>
                             {originLabel && (
-                              <span className="inline-flex items-center bg-slate-100/90 rounded-md px-2 py-0.5 text-slate-700 whitespace-nowrap">
-                                {originLabel}
+                              <span className="text-slate-600 whitespace-nowrap">
+                                · {originLabel}
                               </span>
                             )}
-                            {essay.rewriteOf && (
-                              <span className="inline-flex items-center bg-blue-50 text-[#1d4ed8] font-medium rounded-md px-2 py-0.5 whitespace-nowrap">
-                                Reescrita
-                              </span>
-                            )}
-                            <span className="inline-flex items-center text-slate-500 whitespace-nowrap">
-                              {formatDatePtBr(essay.submittedAt, {
+                            <span className="text-slate-500 whitespace-nowrap">
+                              · {formatDatePtBr(essay.submittedAt, {
                                 day: '2-digit',
                                 month: 'short',
                               })}
                             </span>
+                            {essay.rewriteOf && (
+                              <Badge tone="indigo" size="sm">
+                                Reescrita
+                              </Badge>
+                            )}
                           </div>
                         </div>
 

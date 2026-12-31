@@ -7,7 +7,17 @@ import { getAcquisition } from './lib/analytics';
 import { syncAcquisition } from './services/leads';
 
 const HAS_AUTH_STORAGE_KEY = 'disserte_has_auth';
+const DEV_PREVIEW_AVATAR_KEY = 'enem_dev_preview_avatar';
 const LIGHT_PUBLIC_PATHS = new Set(['/', '/termos', '/privacidade']);
+
+function readDevPreviewAvatar(): string {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return '';
+  try {
+    return window.sessionStorage.getItem(DEV_PREVIEW_AVATAR_KEY) || '';
+  } catch {
+    return '';
+  }
+}
 
 function normalizePathname(pathname: string): string {
   if (pathname.length > 1 && pathname.endsWith('/')) {
@@ -133,9 +143,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [currentUser, setCurrentUser] = useState<User | null>(() =>
     isDevPreview ? createDevPreviewUser() : null
   );
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(() =>
-    isDevPreview ? DEV_PREVIEW_PROFILE : null
-  );
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
+    if (!isDevPreview) return null;
+    const savedAvatar = readDevPreviewAvatar();
+    return savedAvatar
+      ? { ...DEV_PREVIEW_PROFILE, avatarUrl: savedAvatar }
+      : DEV_PREVIEW_PROFILE;
+  });
   const [loading, setLoading] = useState<boolean>(needsAuthNow);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -143,12 +157,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (isDevPreview) {
+      const savedAvatar = readDevPreviewAvatar();
       setCurrentUser(createDevPreviewUser());
-      setUserProfile(DEV_PREVIEW_PROFILE);
+      setUserProfile(
+        savedAvatar ? { ...DEV_PREVIEW_PROFILE, avatarUrl: savedAvatar } : DEV_PREVIEW_PROFILE
+      );
       setAuthError(null);
       setAuthReady(true);
       setLoading(false);
-      return;
+
+      const handlePreviewAvatarChange = (event: Event) => {
+        const nextAvatar =
+          event instanceof CustomEvent && typeof event.detail === 'string'
+            ? event.detail
+            : readDevPreviewAvatar();
+        setUserProfile((prev) =>
+          prev ? { ...prev, avatarUrl: nextAvatar } : { ...DEV_PREVIEW_PROFILE, avatarUrl: nextAvatar }
+        );
+      };
+      window.addEventListener('disserte:preview-avatar-change', handlePreviewAvatarChange);
+      return () => {
+        window.removeEventListener('disserte:preview-avatar-change', handlePreviewAvatarChange);
+      };
     }
 
     if (!shouldRunAuth) {

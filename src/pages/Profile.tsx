@@ -46,6 +46,13 @@ import { buttonStyles, inputClassName, selectClassName, textareaClassName } from
 import { PageHeader, PageContainer } from '../components/ui/PageHeader';
 import { Card } from '../components/ui/Card';
 import { Avatar } from '../components/ui/Avatar';
+import { BirdAvatar } from '../components/ui/BirdAvatar';
+import {
+  BIRD_AVATARS,
+  getDefaultBirdAvatarId,
+  parseBirdAvatarId,
+  toBirdAvatarSrc,
+} from '../lib/avatars';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Field } from '../components/ui/FormField';
@@ -83,6 +90,8 @@ export default function Profile() {
   const [goalScore, setGoalScore] = useState('');
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const [savingAvatar, setSavingAvatar] = useState(false);
 
   const [billing, setBilling] = useState<UserBilling>(() =>
     resolveClientBilling(userProfile?.billing)
@@ -256,6 +265,35 @@ export default function Profile() {
     );
   };
 
+  const handleSelectAvatar = async (nextAvatarUrl: string) => {
+    setSavingAvatar(true);
+    try {
+      if (import.meta.env.DEV && isDevStudentPreview()) {
+        try {
+          window.sessionStorage.setItem('enem_dev_preview_avatar', nextAvatarUrl);
+        } catch {
+          // Ignore storage restrictions
+        }
+        window.dispatchEvent(
+          new CustomEvent('disserte:preview-avatar-change', { detail: nextAvatarUrl })
+        );
+        showToast('Avatar atualizado.', 'success');
+        return;
+      }
+      if (!currentUser) return;
+      await updateDoc(doc(db, 'users', currentUser.uid), {
+        avatarUrl: nextAvatarUrl,
+        updatedAt: new Date().toISOString(),
+      });
+      showToast('Avatar atualizado.', 'success');
+    } catch (err) {
+      console.error('Error updating avatar:', err);
+      showToast('Não foi possível atualizar o avatar.', 'error');
+    } finally {
+      setSavingAvatar(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) return;
@@ -352,6 +390,12 @@ export default function Profile() {
       })
     : null;
 
+  const activeAvatarSrc = userProfile?.avatarUrl || currentUser?.photoURL || '';
+  const selectedBirdId =
+    parseBirdAvatarId(activeAvatarSrc) ||
+    (!activeAvatarSrc ? getDefaultBirdAvatarId(greeting.displayName) : null);
+  const hasGooglePhoto = Boolean(currentUser?.photoURL);
+
   const tabs: Array<{ id: ProfileTab; label: string }> = [
     ...(!isCorrectorOnly ? [{ id: 'plano' as const, label: 'Plano' }] : []),
     { id: 'conta', label: 'Metas' },
@@ -393,14 +437,28 @@ export default function Profile() {
 
       <PageContainer className="space-y-6">
         {/* Compact Horizontal Identity Summary Card */}
-        <Card padding="md">
+        <Card padding="md" className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
-              <Avatar
-                src={currentUser?.photoURL || userProfile?.avatarUrl}
-                name={greeting.displayName}
-                size="lg"
-              />
+              <button
+                type="button"
+                onClick={() => setAvatarPickerOpen((prev) => !prev)}
+                aria-expanded={avatarPickerOpen}
+                aria-label="Trocar avatar"
+                className="relative group shrink-0 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] focus-visible:ring-offset-2"
+              >
+                <Avatar
+                  src={activeAvatarSrc}
+                  name={greeting.displayName}
+                  size="lg"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-white border border-slate-200 shadow-xs text-slate-600 group-hover:text-[#1d4ed8] group-hover:border-blue-200 flex items-center justify-center transition-colors"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </span>
+              </button>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-lg font-bold text-slate-900 truncate">
@@ -418,21 +476,83 @@ export default function Profile() {
                   {currentUser?.email || '—'}
                   {memberSince ? ` · Membro desde ${memberSince}` : ''}
                 </p>
-                {greeting.isImpersonalHandle && (
+                <div className="flex flex-wrap items-center gap-3 mt-1.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      setActiveTab('conta');
-                      setEditing(true);
-                    }}
-                    className="mt-1 text-xs font-semibold text-[#1d4ed8] hover:underline cursor-pointer"
+                    onClick={() => setAvatarPickerOpen((prev) => !prev)}
+                    className="text-xs font-semibold text-[#1d4ed8] hover:underline cursor-pointer"
                   >
-                    Definir nome ou apelido →
+                    {avatarPickerOpen ? 'Fechar avatares' : 'Trocar avatar'}
                   </button>
-                )}
+                  {greeting.isImpersonalHandle && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('conta');
+                        setEditing(true);
+                      }}
+                      className="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline cursor-pointer"
+                    >
+                      Definir nome ou apelido →
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
+
+          {avatarPickerOpen && (
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Escolha um avatar
+                </p>
+                {hasGooglePhoto && (
+                  <button
+                    type="button"
+                    disabled={savingAvatar}
+                    onClick={() => handleSelectAvatar(currentUser?.photoURL || '')}
+                    className="text-xs font-semibold text-[#1d4ed8] hover:underline disabled:opacity-50 cursor-pointer"
+                  >
+                    Usar foto do Google
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
+                {BIRD_AVATARS.map((preset) => {
+                  const selected = selectedBirdId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      disabled={savingAvatar}
+                      aria-pressed={selected}
+                      onClick={() => handleSelectAvatar(toBirdAvatarSrc(preset.id))}
+                      className="group flex flex-col items-center gap-1.5 rounded-xl p-1.5 hover:bg-slate-50 transition-colors disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+                    >
+                      <span
+                        className={`w-12 h-12 rounded-full overflow-hidden border transition-all ${
+                          selected
+                            ? 'border-[#1d4ed8] ring-2 ring-[#1d4ed8] ring-offset-2'
+                            : 'border-slate-200/90 group-hover:border-slate-300'
+                        }`}
+                      >
+                        <BirdAvatar id={preset.id} />
+                      </span>
+                      <span
+                        className={`text-[11px] leading-tight text-center ${
+                          selected ? 'font-semibold text-[#1d4ed8]' : 'font-medium text-slate-600'
+                        }`}
+                      >
+                        {preset.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </Card>
 
         {/* Tab 1: Plano & Créditos */}

@@ -160,7 +160,7 @@ export default function AppLayout() {
             className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-slate-100/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
           >
             <Avatar
-              src={currentUser?.photoURL || userProfile?.avatarUrl}
+              src={userProfile?.avatarUrl || currentUser?.photoURL}
               name={userProfile?.name}
               size="md"
             />
@@ -214,7 +214,7 @@ export default function AppLayout() {
                 className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 <Avatar
-                  src={currentUser?.photoURL || userProfile?.avatarUrl}
+                  src={userProfile?.avatarUrl || currentUser?.photoURL}
                   name={userProfile?.name}
                   size="sm"
                 />

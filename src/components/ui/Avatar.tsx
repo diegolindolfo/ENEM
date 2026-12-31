@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { getDefaultBirdAvatarId, resolveAvatarSelection } from '../../lib/avatars';
+import { BirdAvatar } from './BirdAvatar';
 
 interface AvatarProps {
   src?: string | null;
@@ -14,26 +16,37 @@ const SIZE_CLASSES = {
 } as const;
 
 export function Avatar({ src, name, size = 'md', className = '' }: AvatarProps) {
-  const initial = (name?.trim()?.charAt(0) || 'E').toUpperCase();
-  const baseClass = `rounded-full shrink-0 ${SIZE_CLASSES[size]} ${className}`;
+  const [imgError, setImgError] = useState(false);
 
-  if (src) {
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
+
+  const baseClass = `rounded-full shrink-0 overflow-hidden border border-slate-200/90 ${SIZE_CLASSES[size]} ${className}`;
+  const resolved = resolveAvatarSelection(src, name);
+
+  if (resolved.kind === 'image' && !imgError) {
     return (
       <img
-        src={src}
+        src={resolved.url}
         alt={name ? `Foto de ${name}` : 'Foto do usuário'}
         referrerPolicy="no-referrer"
-        className={`${baseClass} object-cover border border-slate-200 bg-slate-100`}
+        onError={() => setImgError(true)}
+        className={`${baseClass} object-cover bg-slate-100`}
       />
     );
   }
 
+  const birdId =
+    resolved.kind === 'bird' ? resolved.birdId : getDefaultBirdAvatarId(name);
+
   return (
     <div
-      aria-hidden="true"
-      className={`${baseClass} bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-bold flex items-center justify-center select-none`}
+      role="img"
+      aria-label={name ? `Avatar de ${name}` : 'Avatar do usuário'}
+      className={`${baseClass} bg-slate-50 select-none`}
     >
-      {initial}
+      <BirdAvatar id={birdId} />
     </div>
   );
 }

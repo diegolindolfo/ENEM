@@ -111,14 +111,19 @@ export default function NewEssay() {
   );
   const [upgradeReason, setUpgradeReason] = useState<'ai' | 'human' | 'daily_limit' | null>(null);
   const [confirmClearDraftOpen, setConfirmClearDraftOpen] = useState(false);
+  const [confirmOutOfRange, setConfirmOutOfRange] = useState(false);
 
   const [mediaPreview, setMediaPreview] = useState<{
     dataUrl: string;
     mimeType: string;
     name: string;
   } | null>(null);
-  const [showMotivatorsDrawer, setShowMotivatorsDrawer] = useState(true);
-  const [showInspector, setShowInspector] = useState(true);
+  const [showMotivatorsDrawer, setShowMotivatorsDrawer] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+  const [showInspector, setShowInspector] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [draftSaveStatus, setDraftSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [draftSavedTime, setDraftSavedTime] = useState('');
   const [pendingLeadDraft, setPendingLeadDraft] = useState<string>(() => {
@@ -129,7 +134,7 @@ export default function NewEssay() {
     }
   });
 
-  const [step, setStep] = useState<'select' | 'write' | 'success'>(
+  const [step, setStep] = useState<'select' | 'prompt' | 'write' | 'review' | 'success'>(
     initialThemeId ? 'write' : 'select'
   );
   const [activeTab, setActiveTab] = useState<'new' | 'old'>('new');
@@ -802,16 +807,38 @@ export default function NewEssay() {
         title={
           step === 'select'
             ? 'Escolher tema'
+            : step === 'prompt'
+            ? activeTheme?.title || 'Proposta do tema'
+            : step === 'review'
+            ? 'Revisar e enviar'
             : activeTheme?.title || 'Escrevendo redação'
         }
         subtitle={
           step === 'select'
-            ? 'Passo 1 de 2 · Escolha um tema para abrir o editor na hora'
-            : 'Passo 2 de 2 · Escreva na folha ou envie uma foto do rascunho'
+            ? 'Passo 1 · Escolha um tema para começar'
+            : step === 'prompt'
+            ? 'Passo 2 · Leia a proposta e os textos motivadores'
+            : step === 'review'
+            ? 'Escolha como quer receber sua correção'
+            : 'Escreva na folha ou envie uma foto do rascunho'
         }
         onBack={() => {
-          if (step === 'write' && !initialThemeId) setStep('select');
-          else navigate('/student');
+          if (step === 'review') {
+            setStep('write');
+            window.scrollTo(0, 0);
+          } else if (step === 'write') {
+            if (activeTheme && activeTheme.id !== 'custom' && !initialThemeId) {
+              setStep('prompt');
+            } else if (!initialThemeId) {
+              setStep('select');
+            } else {
+              navigate('/student');
+            }
+          } else if (step === 'prompt') {
+            setStep('select');
+          } else {
+            navigate('/student');
+          }
         }}
         actions={
           step === 'write' ? (
@@ -820,6 +847,7 @@ export default function NewEssay() {
                 <Button
                   variant={showMotivatorsDrawer ? 'subtle' : 'secondary'}
                   size="sm"
+                  className="min-h-[40px]"
                   onClick={() => setShowMotivatorsDrawer((v) => !v)}
                   iconLeft={<BookOpen className="w-3.5 h-3.5" />}
                   iconRight={
@@ -830,16 +858,20 @@ export default function NewEssay() {
                     />
                   }
                 >
-                  {showMotivatorsDrawer ? 'Ocultar proposta' : 'Proposta e motivadores'}
+                  <span className="sm:hidden">Proposta</span>
+                  <span className="hidden sm:inline">
+                    {showMotivatorsDrawer ? 'Ocultar proposta' : 'Proposta e motivadores'}
+                  </span>
                 </Button>
               )}
               <Button
                 variant={showInspector ? 'subtle' : 'secondary'}
                 size="sm"
+                className="min-h-[40px]"
                 onClick={() => setShowInspector((v) => !v)}
                 iconLeft={<PanelRightOpen className="w-3.5 h-3.5" />}
               >
-                Assistente
+                Dicas grátis
                 {inspectorAlertsCount > 0 && (
                   <span className="ml-1 inline-flex items-center justify-center rounded-full bg-amber-100 text-amber-800 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums">
                     {inspectorAlertsCount}
@@ -847,9 +879,12 @@ export default function NewEssay() {
                 )}
               </Button>
               <div
-                aria-label="Tempo decorrido"
-                className="inline-flex items-center gap-1.5 bg-[#eff6ff] text-[#1d4ed8] border border-blue-200/80 px-3 py-1.5 rounded-lg font-semibold text-[13px] tabular-nums"
+                aria-label={isTimerRunning ? 'Tempo decorrido (em contagem)' : 'Tempo decorrido (pausado)'}
+                className="inline-flex items-center gap-1.5 min-h-[40px] bg-[#eff6ff] text-[#1d4ed8] border border-blue-200/80 px-3 py-1.5 rounded-lg font-semibold text-[13px] tabular-nums"
               >
+                {isTimerRunning && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                )}
                 <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                 {formatTime(timeElapsed)}
               </div>
@@ -861,7 +896,9 @@ export default function NewEssay() {
             >
               {[
                 { key: 'select', label: '1. Tema' },
-                { key: 'write', label: '2. Escrever' },
+                { key: 'prompt', label: '2. Proposta' },
+                { key: 'write', label: '3. Escrever' },
+                { key: 'review', label: '4. Enviar' },
               ].map((item, idx, arr) => {
                 const current = step === item.key;
                 return (
@@ -870,7 +907,7 @@ export default function NewEssay() {
                       {item.label}
                     </span>
                     {idx < arr.length - 1 && (
-                      <span className="w-5 h-px bg-slate-300" aria-hidden="true" />
+                      <span className="w-4 h-px bg-slate-300" aria-hidden="true" />
                     )}
                   </li>
                 );
@@ -923,7 +960,7 @@ export default function NewEssay() {
               <button
                 type="button"
                 onClick={() => setShowMotivatorsDrawer(false)}
-                className="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+                className="inline-flex items-center min-h-[40px] px-2 text-[13px] font-semibold text-slate-600 hover:text-slate-900 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
               >
                 Recolher para focar na escrita ↑
               </button>
@@ -969,7 +1006,7 @@ export default function NewEssay() {
           });
 
           return (
-            <div className="max-w-3xl mx-auto w-full space-y-5">
+            <div className="max-w-3xl mx-auto w-full space-y-5 pb-24 sm:pb-0">
               <Card padding="lg" className="space-y-5">
                 <div className="space-y-1">
                   <h2
@@ -983,7 +1020,7 @@ export default function NewEssay() {
                   </p>
                 </div>
 
-                {/* Toggle Temas da plataforma | Tema livre */}
+                {/* Toggle Temas ENEM | Tema livre */}
                 <div
                   role="tablist"
                   aria-label="Origem do tema"
@@ -997,21 +1034,21 @@ export default function NewEssay() {
                       setThemeMode('platform');
                       if (selectedTheme === 'custom') setSelectedTheme('');
                     }}
-                    className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-[13px] sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                    className={`inline-flex items-center justify-center gap-2 min-h-[44px] rounded-lg px-3 py-2 text-[13px] sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                       themeMode === 'platform'
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>Temas da plataforma</span>
+                    <span>Temas ENEM</span>
                   </button>
                   <button
                     type="button"
                     role="tab"
                     aria-selected={themeMode === 'custom'}
                     onClick={() => setThemeMode('custom')}
-                    className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-[13px] sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                    className={`inline-flex items-center justify-center gap-2 min-h-[44px] rounded-lg px-3 py-2 text-[13px] sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                       themeMode === 'custom'
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1120,7 +1157,7 @@ export default function NewEssay() {
                         <SearchInput
                           value={themeSearch}
                           onChange={setThemeSearch}
-                          placeholder="Buscar por tema, palavra-chave ou ano (ex: 2024, saúde)..."
+                          placeholder="Buscar tema ou ano..."
                           ariaLabel="Buscar tema de redação"
                         />
 
@@ -1128,7 +1165,7 @@ export default function NewEssay() {
                           <div
                             role="tablist"
                             aria-label="Filtrar temas por eixo"
-                            className="flex items-center gap-5 overflow-x-auto border-b border-slate-200/80 no-scrollbar pr-8"
+                            className="flex items-center gap-3 overflow-x-auto border-b border-slate-200/80 no-scrollbar pr-8"
                           >
                             {availableAxes.map((ax) => {
                               const active = themeAxisFilter === ax;
@@ -1139,7 +1176,7 @@ export default function NewEssay() {
                                   role="tab"
                                   aria-selected={active}
                                   onClick={() => setThemeAxisFilter(ax)}
-                                  className={`py-2.5 text-[13px] whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                                  className={`shrink-0 min-h-[44px] min-w-[44px] px-2 py-2 text-[13px] whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                                     active
                                       ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
                                       : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
@@ -1178,9 +1215,8 @@ export default function NewEssay() {
                                   onClick={() => setSelectedTheme(theme.id)}
                                   onDoubleClick={() => {
                                     setSelectedTheme(theme.id);
-                                    setStep('write');
-                                    setIsTimerRunning(true);
-                                    setShowMotivatorsDrawer(true);
+                                    setStep('prompt');
+                                    window.scrollTo(0, 0);
                                   }}
                                   className={`w-full text-left px-4 py-3.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8] ${
                                     isSelected
@@ -1222,27 +1258,111 @@ export default function NewEssay() {
                       </>
                     )}
 
-                    <Button
-                      variant="primary"
-                      size="lg"
-                      fullWidth
-                      disabled={!selectedTheme || themesLoading}
-                      onClick={() => {
-                        setStep('write');
-                        setIsTimerRunning(true);
-                        setShowMotivatorsDrawer(true);
-                      }}
-                    >
-                      {!selectedTheme && !themesLoading
-                        ? 'Selecione um tema acima para continuar'
-                        : 'Abrir editor e começar a escrever'}
-                    </Button>
+                    <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:static sm:border-0 sm:bg-transparent sm:p-0">
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        fullWidth
+                        className="min-h-[48px]"
+                        disabled={!selectedTheme || themesLoading}
+                        onClick={() => {
+                          setStep('prompt');
+                          window.scrollTo(0, 0);
+                        }}
+                      >
+                        {!selectedTheme && !themesLoading
+                          ? 'Selecione um tema para continuar'
+                          : 'Ler proposta e começar →'}
+                      </Button>
+                    </div>
                   </>
                 )}
               </Card>
             </div>
           );
         })()}
+
+        {/* STEP 2: PROMPT & MOTIVATING TEXTS */}
+        {step === 'prompt' && themesLoading && selectedTheme !== 'custom' && (
+          <LoadingState label="Carregando proposta..." />
+        )}
+
+        {step === 'prompt' && !themesLoading && !activeTheme && (
+          <div className="max-w-md mx-auto w-full py-8">
+            <EmptyState
+              icon={<BookOpen className="w-6 h-6" />}
+              title="Tema indisponível ou inativo"
+              description="Selecione outro tema ativo para continuar."
+              action={
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setSelectedTheme('');
+                    setStep('select');
+                  }}
+                >
+                  Escolher outro tema
+                </Button>
+              }
+            />
+          </div>
+        )}
+
+        {step === 'prompt' && !themesLoading && activeTheme && (
+          <div className="max-w-3xl mx-auto w-full space-y-5 pb-24 sm:pb-6">
+            <Card padding="lg" className="space-y-5">
+              <div className="space-y-2">
+                <p className="text-[13px] font-semibold text-[#1d4ed8]">
+                  {activeTheme.axis || 'Tema ENEM'}
+                  {activeTheme.source === 'oficial' && activeTheme.year
+                    ? ` · ENEM ${activeTheme.year}`
+                    : activeTheme.source === 'inedito'
+                    ? ` · Inédito ${activeTheme.year || 2026}`
+                    : ''}
+                </p>
+                {activeTheme.prompt && (
+                  <div className="rounded-xl bg-[#eff6ff]/80 border border-blue-200/80 p-4">
+                    <p className="text-[15px] font-medium text-slate-900 leading-relaxed">
+                      {activeTheme.prompt}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <h2 className="text-[14px] font-semibold text-slate-900">
+                  Textos motivadores
+                </h2>
+                {activeTheme.motivatingTexts ? (
+                  <div className="text-[15px] text-slate-700 whitespace-pre-wrap leading-relaxed">
+                    {activeTheme.motivatingTexts}
+                  </div>
+                ) : (
+                  <p className="text-[14px] text-slate-500 italic">
+                    Use a proposta acima como guia para construir sua tese e seus argumentos.
+                  </p>
+                )}
+              </div>
+            </Card>
+
+            <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:static sm:border-0 sm:bg-transparent sm:p-0">
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                className="min-h-[48px]"
+                onClick={() => {
+                  setStep('write');
+                  setIsTimerRunning(true);
+                  setShowMotivatorsDrawer(false);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                Abrir folha de escrita →
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* STEP 2: WRITING */}
         {step === 'write' && themesLoading && selectedTheme !== 'custom' && (
@@ -1271,7 +1391,7 @@ export default function NewEssay() {
         )}
 
         {step === 'write' && (selectedTheme === 'custom' || !themesLoading) && activeTheme && (
-          <div className="flex-1 space-y-4">
+          <div className="flex-1 space-y-4 pb-24 sm:pb-0">
             {rewriteOf && (
               <Alert variant="info" title="Modo reescrita de redação">
                 Aplique o feedback recebido na versão anterior para elevar sua nota.
@@ -1363,8 +1483,8 @@ export default function NewEssay() {
               {activeTab === 'new' && (
                 <div className="flex-1 flex flex-col">
                   {/* Toolbar */}
-                  <div className="px-4 sm:px-6 py-3 border-b border-slate-200/80 flex flex-wrap justify-between items-center gap-3 bg-[#f7f8fa]/90">
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-medium tabular-nums">
+                  <div className="px-4 sm:px-6 py-3 border-b border-slate-200/80 flex flex-wrap justify-between items-center gap-2 sm:gap-3 bg-[#f7f8fa]/90">
+                    <div className="hidden sm:flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-medium tabular-nums">
                       <span className="text-slate-600">{paragraphCount} parágrafos</span>
                       <span className="text-slate-600">{wordCount} palavras</span>
                       <span
@@ -1389,7 +1509,7 @@ export default function NewEssay() {
                           }`}
                         >
                           {draftSaveStatus === 'saving' ? (
-                            'Salvando rascunho…'
+                            'Salvando…'
                           ) : (
                             <>
                               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1400,6 +1520,19 @@ export default function NewEssay() {
                       )}
                     </div>
 
+                    <div className="sm:hidden flex items-center gap-2 text-xs font-medium text-slate-600 min-w-0">
+                      {draftSaveStatus === 'saving' ? (
+                        <span>Salvando rascunho…</span>
+                      ) : draftSaveStatus === 'saved' ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-700">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          Salvo{draftSavedTime ? ` às ${draftSavedTime}` : ''}
+                        </span>
+                      ) : (
+                        <span>Salvo automaticamente</span>
+                      )}
+                    </div>
+
                     <div className="flex items-center gap-2">
                       {text.length > 0 && (
                         <Button
@@ -1407,7 +1540,7 @@ export default function NewEssay() {
                           size="sm"
                           aria-label="Limpar rascunho"
                           title="Limpar rascunho"
-                          className="text-slate-600 hover:text-rose-600 hover:bg-rose-50"
+                          className="min-w-[40px] min-h-[40px] text-slate-600 hover:text-rose-600 hover:bg-rose-50"
                           onClick={() => setConfirmClearDraftOpen(true)}
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -1423,12 +1556,20 @@ export default function NewEssay() {
                       <Button
                         variant="secondary"
                         size="sm"
+                        className="min-h-[40px]"
                         loading={isTranscribing}
                         disabled={submittingMode !== null}
                         iconLeft={<Camera className="w-4 h-4 text-[#1d4ed8]" />}
                         onClick={() => fileInputRef.current?.click()}
                       >
-                        {isTranscribing ? 'Lendo folha...' : 'Foto da folha ou PDF'}
+                        {isTranscribing ? (
+                          'Lendo folha...'
+                        ) : (
+                          <>
+                            <span className="sm:hidden">Foto / PDF</span>
+                            <span className="hidden sm:inline">Foto da folha ou PDF</span>
+                          </>
+                        )}
                       </Button>
                     </div>
                   </div>
@@ -1481,7 +1622,7 @@ export default function NewEssay() {
                         onScroll={handleScroll}
                         aria-label="Texto da redação"
                         className="absolute inset-0 w-full h-full min-h-[400px] p-5 sm:p-8 resize-none focus:outline-none text-slate-900 leading-[1.85] text-[16px] sm:text-[17px] font-serif bg-transparent overflow-y-auto"
-                        placeholder="Comece a digitar sua redação aqui (ou clique em 'Foto da folha ou PDF' para transcrever sua folha manuscrita)..."
+                        placeholder="Escreva sua redação aqui..."
                       />
                     </div>
 
@@ -1528,7 +1669,7 @@ export default function NewEssay() {
                         : 'Adquirir correção com professor';
 
                     return (
-                      <div className="p-4 sm:px-6 border-t border-slate-200/80 bg-[#f7f8fa]/90 space-y-3">
+                      <div className="hidden sm:block p-4 sm:px-6 border-t border-slate-200/80 bg-[#f7f8fa]/90 space-y-3">
                         {isStudent && (
                           <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600 px-1">
                             <span className="tabular-nums">
@@ -1633,6 +1774,28 @@ export default function NewEssay() {
               )}
             </Card>
 
+            {/* Mobile fixed action bar during writing */}
+            <div className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] flex items-center justify-between gap-3">
+              <div className="min-w-0 text-[13px] font-medium text-slate-700 tabular-nums">
+                <p className="truncate">
+                  ~{estimatedLines} linhas · {wordCount} pal.
+                </p>
+              </div>
+              <Button
+                variant="primary"
+                size="md"
+                className="min-h-[44px] shrink-0"
+                disabled={!text.trim() || isTranscribing}
+                onClick={() => {
+                  setConfirmOutOfRange(false);
+                  setStep('review');
+                  window.scrollTo(0, 0);
+                }}
+              >
+                Revisar e enviar →
+              </Button>
+            </div>
+
             {rewriteOf && (
               <Card
                 padding="none"
@@ -1689,6 +1852,144 @@ export default function NewEssay() {
           </div>
           </div>
         )}
+        {/* STEP 4: REVIEW & SUBMIT */}
+        {step === 'review' && (() => {
+          const isStudent = userProfile?.role === 'student';
+          const hasHumanCredits = !isStudent || billing.humanCreditsRemaining > 0;
+          const isOutOfRange = estimatedLines < 8 || estimatedLines > 30;
+          const needsOutOfRangeAck = isOutOfRange && !confirmOutOfRange;
+          const aiIsPrimary =
+            isStudent && billing.humanCreditsRemaining < 1 && billing.aiCreditsRemaining > 0;
+          const aiLabel =
+            submittingMode === 'ai_instant'
+              ? 'Corrigindo sua redação...'
+              : 'Corrigir agora com IA';
+          const humanLabel =
+            submittingMode === 'human'
+              ? 'Enviando...'
+              : hasHumanCredits
+              ? 'Enviar para o Prof. Diego'
+              : 'Adquirir correção com professor';
+
+          return (
+            <div className="max-w-xl mx-auto w-full space-y-5">
+              <Card padding="md" className="space-y-3">
+                <p className="text-[13px] font-semibold text-[#1d4ed8]">Resumo da redação</p>
+                <h2 className="font-serif text-lg font-semibold text-slate-900 leading-snug">
+                  {activeTheme?.title || 'Redação'}
+                </h2>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-slate-700 tabular-nums">
+                  <span>~{estimatedLines} linhas</span>
+                  <span>{wordCount} palavras</span>
+                  <span>{paragraphCount} parágrafos</span>
+                </div>
+                {isOutOfRange && (
+                  <div className="space-y-2">
+                    <Alert variant="warning">
+                      No ENEM oficial, a folha exige de 8 a 30 linhas (atualmente ~{estimatedLines}).
+                    </Alert>
+                    <label className="flex items-start gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/40 px-3.5 py-2.5 text-[13px] font-medium text-slate-800 cursor-pointer min-h-[44px]">
+                      <input
+                        type="checkbox"
+                        checked={confirmOutOfRange}
+                        onChange={(e) => setConfirmOutOfRange(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[#1d4ed8] shrink-0"
+                      />
+                      <span>
+                        Confirmar envio mesmo fora do padrão de 8 a 30 linhas (~{estimatedLines} linhas)
+                      </span>
+                    </label>
+                  </div>
+                )}
+                {isStudent && (
+                  <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600 tabular-nums">
+                    <span>
+                      Saldo:{' '}
+                      <strong className="text-[#1d4ed8]">{billing.aiCreditsRemaining} IA</strong> ·{' '}
+                      <strong className="text-emerald-700">
+                        {billing.humanCreditsRemaining} Professor
+                      </strong>
+                    </span>
+                    <Link to="/planos" className="font-semibold text-[#1d4ed8] hover:underline">
+                      Ver planos →
+                    </Link>
+                  </div>
+                )}
+              </Card>
+
+              <div className="space-y-3">
+                <Card padding="md" className="space-y-3">
+                  <div className="space-y-1">
+                    <h3 className="text-[15px] font-semibold text-slate-900">
+                      Correção imediata com IA
+                    </h3>
+                    <p className="text-[14px] text-slate-600 leading-snug tabular-nums">
+                      {isStudent
+                        ? `Gasta 1 crédito de IA · você tem ${billing.aiCreditsRemaining} · retorno em ~30s`
+                        : 'Retorno em ~30s na matriz oficial INEP'}
+                    </p>
+                  </div>
+                  <Button
+                    variant={aiIsPrimary ? 'primary' : 'secondary'}
+                    size="lg"
+                    fullWidth
+                    className="min-h-[48px]"
+                    loading={submittingMode === 'ai_instant'}
+                    disabled={submittingMode !== null || !text.trim() || isTranscribing || needsOutOfRangeAck}
+                    iconLeft={
+                      <Sparkles
+                        className={`w-4 h-4 ${aiIsPrimary ? 'text-white' : 'text-[#1d4ed8]'}`}
+                      />
+                    }
+                    onClick={() => handleSubmitEssay('ai_instant')}
+                  >
+                    {aiLabel}
+                  </Button>
+                </Card>
+
+                <Card padding="md" className="space-y-3">
+                  <div className="space-y-1">
+                    <h3 className="text-[15px] font-semibold text-slate-900">
+                      Revisão do Prof. Diego
+                    </h3>
+                    <p className="text-[14px] text-slate-600 leading-snug tabular-nums">
+                      {hasHumanCredits
+                        ? isStudent
+                          ? `Gasta 1 crédito de professor · você tem ${billing.humanCreditsRemaining} · áudio de 90s em até 48h úteis`
+                          : 'Áudio de 90s em até 48h úteis'
+                        : 'Áudio de 90s em até 48h úteis · requer crédito avulso ou plano Com Professor (a partir de R$ 19,90)'}
+                    </p>
+                  </div>
+                  <Button
+                    variant={!aiIsPrimary && hasHumanCredits ? 'primary' : 'secondary'}
+                    size="lg"
+                    fullWidth
+                    className="min-h-[48px]"
+                    loading={submittingMode === 'human'}
+                    disabled={submittingMode !== null || !text.trim() || isTranscribing || needsOutOfRangeAck}
+                    iconLeft={<Send className="w-4 h-4" />}
+                    onClick={() => handleSubmitEssay('human')}
+                  >
+                    {humanLabel}
+                  </Button>
+                </Card>
+              </div>
+
+              <Button
+                variant="ghost"
+                fullWidth
+                className="min-h-[44px]"
+                disabled={submittingMode !== null}
+                onClick={() => {
+                  setStep('write');
+                  window.scrollTo(0, 0);
+                }}
+              >
+                ← Voltar para editar
+              </Button>
+            </div>
+          );
+        })()}
       </PageContainer>
 
       <UpgradeModal

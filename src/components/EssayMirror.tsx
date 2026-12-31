@@ -427,7 +427,11 @@ export function EssayMirror({
       {/* Placar + Barras das 5 Competências */}
       <Card as="section" padding="md">
         {(onApplyToGrade || showPrintButton) && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200/80">
+          <div
+            className={`${
+              onApplyToGrade ? 'flex' : 'hidden sm:flex'
+            } flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200/80`}
+          >
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">
                 Nota nas 5 competências, como no ENEM
@@ -458,7 +462,7 @@ export function EssayMirror({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className={buttonStyles({ variant: 'secondary', size: 'sm' })}
+                  className={`${buttonStyles({ variant: 'secondary', size: 'sm' })} hidden sm:inline-flex`}
                 >
                   <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                   Imprimir / PDF
@@ -531,7 +535,18 @@ export function EssayMirror({
               )}
 
               <div>
-                <p className="text-xs font-medium text-slate-500 mb-1">Nota final estimada</p>
+                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+                  <p className="text-xs font-medium text-slate-500">Nota final estimada</p>
+                  {result.copia_percentual !== undefined && result.copia_percentual > 0 && (
+                    <span
+                      className={`sm:hidden text-xs font-medium tabular-nums ${
+                        result.copia_percentual >= 25 ? 'text-amber-700' : 'text-slate-600'
+                      }`}
+                    >
+                      {result.copia_percentual}% de cópia dos motivadores (limite: 25%)
+                    </span>
+                  )}
+                </div>
                 <p className={`text-5xl sm:text-6xl font-bold tracking-tight leading-none tabular-nums ${corNota}`}>
                   {nota}
                   <span className="text-lg font-medium text-slate-500 ml-1">/1000</span>
@@ -555,21 +570,21 @@ export function EssayMirror({
                 <div className="rounded-xl bg-emerald-50/60 border border-emerald-200/80 px-3.5 py-2.5 flex items-center gap-3">
                   <Mascot size="sm" mood="celebrate" />
                   <p className="text-[13px] text-emerald-900 leading-snug">
-                    Ótimo desempenho! Veja ao lado onde lapidar os últimos pontos.
+                    Ótimo desempenho! Veja abaixo onde lapidar os últimos pontos.
                   </p>
                 </div>
               ) : nota < 700 ? (
                 <div className="rounded-xl bg-[#f8faff] border border-blue-200/80 px-3.5 py-2.5 flex items-center gap-3">
                   <Mascot size="sm" mood="encourage" />
                   <p className="text-[13px] text-slate-700 leading-snug">
-                    Bom ponto de partida — clique nas competências ao lado para ver onde ganhar mais pontos.
+                    Bom ponto de partida — veja abaixo onde ganhar mais pontos.
                   </p>
                 </div>
               ) : (
                 <div className="flex items-center gap-3">
                   <Mascot size="sm" mood="coach" />
                   <p className="text-[13px] text-slate-600 leading-snug">
-                    Clique em qualquer competência ao lado para abrir os detalhes da avaliação.
+                    Veja abaixo cada competência e toque para abrir os detalhes.
                   </p>
                 </div>
               )}

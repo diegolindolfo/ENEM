@@ -135,6 +135,7 @@ export default function ViewEssay() {
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [selectedComp, setSelectedComp] = useState<number | null>(null);
   const [textTab, setTextTab] = useState<'destaques' | 'paragrafos'>('destaques');
+  const [mobileTab, setMobileTab] = useState<'resumo' | 'texto' | 'reescrita' | 'tutor'>('resumo');
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [sharingCard, setSharingCard] = useState(false);
 
@@ -358,16 +359,18 @@ export default function ViewEssay() {
   };
 
   const handleJumpToRewritePlan = () => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setMobileTab('reescrita');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     document
       .getElementById('rewrite-plan-section')
       ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
-  const handleOpenChat = () => {
-    if (!essay || !effectiveScores) {
-      showToast('Aguarde o carregamento da correção para abrir o Tutor IA.', 'info');
-      return;
-    }
+  const ensureChatSession = () => {
+    if (!essay || !effectiveScores) return false;
     if (!chatSession) {
       const session = createTutorChat(
         essay.text,
@@ -383,14 +386,21 @@ export default function ViewEssay() {
         },
       ]);
     }
+    return true;
+  };
+
+  const handleOpenChat = () => {
+    if (!ensureChatSession()) {
+      showToast('Aguarde o carregamento da correção para abrir o Tutor IA.', 'info');
+      return;
+    }
     setIsChatOpen(true);
   };
 
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!chatInput.trim() || !chatSession) return;
+  const sendChatPrompt = async (rawMessage: string) => {
+    const userMsg = rawMessage.trim();
+    if (!userMsg || !chatSession) return;
 
-    const userMsg = chatInput.trim();
     setChatInput('');
     setChatMessages((prev) => [...prev, { role: 'user', text: userMsg }]);
     setIsChatLoading(true);
@@ -416,6 +426,11 @@ export default function ViewEssay() {
     } finally {
       setIsChatLoading(false);
     }
+  };
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await sendChatPrompt(chatInput);
   };
 
   const handleShareScoreCard = async () => {
@@ -538,44 +553,124 @@ export default function ViewEssay() {
         actions={
           essay.status === 'graded' && effectiveScores ? (
             <>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                iconLeft={<RefreshCw className="w-4 h-4" />}
-                onClick={() =>
-                  navigate('/student/new-essay', {
-                    state: { themeId: essay.themeId, rewriteOf: essay.id },
-                  })
-                }
-              >
-                Reescrever redação
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                iconLeft={<ListChecks className="w-4 h-4" />}
-                onClick={handleJumpToRewritePlan}
-              >
-                Ver plano de reescrita
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                loading={sharingCard}
-                iconLeft={<Share2 className="w-4 h-4" />}
-                onClick={handleShareScoreCard}
-              >
-                Compartilhar nota
-              </Button>
+              <div className="flex sm:hidden items-center gap-2 w-full">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  className="flex-1 min-h-[44px]"
+                  iconLeft={<RefreshCw className="w-4 h-4" />}
+                  onClick={() =>
+                    navigate('/student/new-essay', {
+                      state: { themeId: essay.themeId, rewriteOf: essay.id },
+                    })
+                  }
+                >
+                  Reescrever
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  className="shrink-0 min-h-[44px]"
+                  loading={sharingCard}
+                  iconLeft={<Share2 className="w-4 h-4" />}
+                  onClick={handleShareScoreCard}
+                >
+                  Compartilhar
+                </Button>
+              </div>
+              <div className="hidden sm:flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  iconLeft={<RefreshCw className="w-4 h-4" />}
+                  onClick={() =>
+                    navigate('/student/new-essay', {
+                      state: { themeId: essay.themeId, rewriteOf: essay.id },
+                    })
+                  }
+                >
+                  Reescrever redação
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  iconLeft={<ListChecks className="w-4 h-4" />}
+                  onClick={handleJumpToRewritePlan}
+                >
+                  Ver plano de reescrita
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  loading={sharingCard}
+                  iconLeft={<Share2 className="w-4 h-4" />}
+                  onClick={handleShareScoreCard}
+                >
+                  Compartilhar nota
+                </Button>
+              </div>
             </>
           ) : undefined
         }
       />
 
-      <PageContainer className="space-y-6 pb-24 sm:pb-28">
+      {essay.status === 'graded' && effectiveScores && (
+        <div
+          role="tablist"
+          aria-label="Seções da correção"
+          className="lg:hidden sticky top-[53px] z-20 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-2 print:hidden"
+        >
+          <div className="grid grid-cols-4 gap-1">
+            {(
+              [
+                { key: 'resumo', label: 'Resumo' },
+                { key: 'texto', label: 'Texto' },
+                { key: 'reescrita', label: 'Reescrita' },
+                { key: 'tutor', label: 'Tutor IA' },
+              ] as const
+            ).map((tab) => {
+              const active = mobileTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    if (tab.key === 'tutor') ensureChatSession();
+                    setMobileTab(tab.key);
+                  }}
+                  className={`min-h-[44px] px-1 text-[13px] border-b-2 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8] ${
+                    active
+                      ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                      : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <PageContainer className="space-y-5 lg:space-y-6 pb-10 lg:pb-28">
+        {/* 1. Nota nas 5 competências na matriz INEP primeiro (foco imediato no mobile) */}
+        {effectiveGradingResult && (
+          <div className={essay.status !== 'graded' || mobileTab === 'resumo' ? 'block' : 'hidden lg:block'}>
+            <EssayMirror
+              result={effectiveGradingResult}
+              essayText={essay.text}
+              showTextSection={false}
+            />
+          </div>
+        )}
+
         {essay.status === 'graded' &&
           effectiveScores &&
           originalEssay &&
@@ -595,7 +690,12 @@ export default function ViewEssay() {
               delta > 0 ? `+${delta} pts` : delta < 0 ? `${delta} pts` : '0 pts';
 
             return (
-              <Card padding="md" className="border-emerald-200/90 bg-emerald-50/35">
+              <Card
+                padding="md"
+                className={`border-emerald-200/90 bg-emerald-50/35 ${
+                  mobileTab === 'resumo' ? 'block' : 'hidden lg:block'
+                }`}
+              >
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex items-center gap-3.5">
                     <Mascot size="sm" mood={delta > 0 ? 'celebrate' : 'encourage'} />
@@ -675,21 +775,14 @@ export default function ViewEssay() {
             );
           })()}
 
-        {/* 1. Nota nas 5 competências na matriz INEP quando disponível */}
-        {effectiveGradingResult && (
-          <EssayMirror
-            result={effectiveGradingResult}
-            essayText={essay.text}
-            showTextSection={false}
-          />
-        )}
-
         {/* 1.5 Seu diagnóstico pós-correção */}
         {essay.status === 'graded' && diagnosis && recommendedTrail && (
           <Card
             as="section"
             padding="md"
-            className="border-blue-200/90 bg-[#f8faff]/50 print:hidden"
+            className={`border-blue-200/90 bg-[#f8faff]/50 print:hidden ${
+              mobileTab === 'resumo' ? 'block' : 'hidden lg:block'
+            }`}
             aria-labelledby="post-correction-diagnosis"
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -723,8 +816,18 @@ export default function ViewEssay() {
         )}
 
         {/* 2. Parecer + Próximo passo (antes da leitura longa do texto) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 space-y-6">
+        <div
+          className={`grid grid-cols-1 lg:grid-cols-12 gap-6 items-start ${
+            essay.status !== 'graded' || mobileTab === 'resumo' || mobileTab === 'reescrita'
+              ? 'grid'
+              : 'hidden lg:grid'
+          }`}
+        >
+          <div
+            className={`lg:col-span-7 space-y-6 ${
+              essay.status !== 'graded' || mobileTab === 'resumo' ? 'block' : 'hidden lg:block'
+            }`}
+          >
             <Card padding="sm" className="flex flex-wrap justify-between items-center gap-4">
               <div>
                 <p className="text-[13px] font-medium text-slate-600 mb-0.5">
@@ -837,7 +940,11 @@ export default function ViewEssay() {
           </div>
 
           {/* Plano de reescrita e CTA de reescrita em destaque */}
-          <div className="lg:col-span-5 space-y-4 print:hidden">
+          <div
+            className={`lg:col-span-5 space-y-4 print:hidden ${
+              essay.status !== 'graded' || mobileTab === 'reescrita' ? 'block' : 'hidden lg:block'
+            }`}
+          >
             {essay.status === 'graded' ? (
               <>
                 <Card
@@ -860,11 +967,15 @@ export default function ViewEssay() {
                         <Button
                           variant="secondary"
                           fullWidth
+                          className="min-h-[44px]"
                           iconLeft={<Sparkles className="w-4 h-4 text-[#1d4ed8]" />}
                           onClick={handleGenerateRewritePlan}
                         >
                           Gerar plano com IA
                         </Button>
+                        <p className="text-center text-xs text-slate-600">
+                          Grátis · não desconta créditos de correção.
+                        </p>
                       </div>
                     )}
                     {generatingPlan && (
@@ -921,6 +1032,11 @@ export default function ViewEssay() {
         </div>
 
         {/* 3. Texto da redação + Comentários laterais estilo Google Docs */}
+        <div
+          className={
+            essay.status !== 'graded' || mobileTab === 'texto' ? 'block' : 'hidden lg:block'
+          }
+        >
         {hasHumanAnnotations ? (
           <Card padding="none" className="overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
@@ -1085,6 +1201,93 @@ export default function ViewEssay() {
             </div>
           </Card>
         )}
+        </div>
+
+        {/* 4. Mobile inline Tutor IA tab (no floating overlap on phones) */}
+        {essay.status === 'graded' && effectiveScores && mobileTab === 'tutor' && (
+          <Card
+            padding="none"
+            className="lg:hidden flex flex-col h-[58dvh] min-h-[340px] max-h-[520px] overflow-hidden print:hidden"
+          >
+            <div className="bg-[#1d4ed8] px-4 py-3.5 flex items-center gap-2 text-white shrink-0">
+              <MessageCircle className="w-5 h-5" aria-hidden="true" />
+              <h2 className="font-bold text-sm">Tutor IA ENEM</h2>
+            </div>
+
+            <div className="flex-1 p-4 overflow-y-auto bg-[#f7f8fa] flex flex-col space-y-3">
+              {chatMessages.map((msg, idx) => (
+                <div
+                  key={idx}
+                  className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${
+                      msg.role === 'user'
+                        ? 'bg-[#1d4ed8] text-white rounded-br-xs'
+                        : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs shadow-xs'
+                    }`}
+                  >
+                    {msg.role === 'model' ? (
+                      <div className="prose prose-sm prose-slate max-w-none prose-p:my-1 prose-ul:my-1">
+                        <Markdown>{msg.text}</Markdown>
+                      </div>
+                    ) : (
+                      msg.text
+                    )}
+                  </div>
+                </div>
+              ))}
+              {chatMessages.length <= 1 && !isChatLoading && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {[
+                    'Por que perdi pontos na C1?',
+                    'Como melhorar minha C5?',
+                    'Me ajude a planejar a reescrita',
+                  ].map((promptText) => (
+                    <button
+                      key={promptText}
+                      type="button"
+                      onClick={() => void sendChatPrompt(promptText)}
+                      className="rounded-full border border-blue-200 bg-white px-3.5 py-2 text-[13px] font-medium text-[#1d4ed8] hover:bg-[#eff6ff] transition-colors cursor-pointer min-h-[40px]"
+                    >
+                      {promptText}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {isChatLoading && (
+                <div className="flex justify-start">
+                  <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs px-3.5 py-2.5 shadow-xs flex items-center gap-2 text-[13px] text-slate-600">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1d4ed8]" aria-hidden="true" />
+                    <span>Analisando dúvida...</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="p-3 bg-white border-t border-slate-200 shrink-0">
+              <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder="Tire uma dúvida sobre a correção..."
+                  aria-label="Mensagem para o Tutor IA"
+                  className={`${inputClassName} rounded-full py-2.5 min-h-[44px]`}
+                  disabled={isChatLoading}
+                />
+                <button
+                  type="submit"
+                  disabled={!chatInput.trim() || isChatLoading}
+                  aria-label="Enviar mensagem"
+                  className="bg-[#1d4ed8] text-white w-11 h-11 inline-flex items-center justify-center rounded-full hover:bg-[#1e40af] disabled:opacity-50 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] focus-visible:ring-offset-2"
+                >
+                  <SendIcon className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </form>
+            </div>
+          </Card>
+        )}
       </PageContainer>
 
       {/* Competency Detail Modal */}
@@ -1167,16 +1370,16 @@ export default function ViewEssay() {
         </div>
       )}
 
-      {/* Floating Chat Button (acima da nav mobile) */}
+      {/* Floating Chat Button (somente desktop — no mobile vira aba dedicada) */}
       {essay.status === 'graded' && effectiveScores && !isChatOpen && (
         <button
           type="button"
           onClick={handleOpenChat}
           aria-label="Abrir Tutor IA"
-          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-5 bg-[#1d4ed8] text-white p-3.5 rounded-2xl shadow-lg hover:bg-[#1e40af] transition-colors z-[60] flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] focus-visible:ring-offset-2 print:hidden"
+          className="hidden lg:flex fixed bottom-6 right-5 bg-[#1d4ed8] text-white p-3.5 rounded-2xl shadow-lg hover:bg-[#1e40af] transition-colors z-[60] items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] focus-visible:ring-offset-2 print:hidden"
         >
           <MessageCircle className="w-5 h-5" aria-hidden="true" />
-          <span className="text-[13px] font-semibold hidden sm:inline">Tutor IA</span>
+          <span className="text-[13px] font-semibold">Tutor IA</span>
         </button>
       )}
 

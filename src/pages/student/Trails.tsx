@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   CheckCircle2,
   Circle,
   Clock,
@@ -160,7 +159,7 @@ function TrailsIndexView({
     <div>
       <PageHeader
         title="Trilhas de prática"
-        subtitle="Leitura curta, exercício guiado com feedback imediato no navegador e aplicação direto na redação."
+        subtitle="Prática guiada por competência com feedback imediato."
         sticky={false}
       />
 
@@ -334,8 +333,8 @@ function TrailsIndexView({
                       </div>
                     </div>
 
-                    {/* Prévia das etapas */}
-                    <ol className="space-y-2 pt-2 border-t border-slate-200/80">
+                    {/* Prévia das etapas (visível a partir de tablet/desktop) */}
+                    <ol className="hidden sm:block space-y-2 pt-2 border-t border-slate-200/80">
                       {trail.steps.map((step, index) => {
                         const done = isStepCompleted(progress, trail.id, step.id);
                         const isLocked = !canAccessAllSteps && index > 0;
@@ -435,6 +434,7 @@ function TrailDetailView({
   }, [trail.id]);
 
   const [activeStepId, setActiveStepId] = useState<string>(initialStepId);
+  const [stepPhase, setStepPhase] = useState<'entender' | 'praticar' | 'aplicar'>('entender');
   const [draftsByStep, setDraftsByStep] = useState<Record<string, string>>({});
   const [evaluationsByStep, setEvaluationsByStep] = useState<
     Record<string, PracticeEvaluation | undefined>
@@ -443,6 +443,7 @@ function TrailDetailView({
 
   useEffect(() => {
     const paramStep = searchParams.get('step');
+    setStepPhase('entender');
     if (paramStep && trail.steps.some((s) => s.id === paramStep)) {
       setActiveStepId(paramStep);
     } else {
@@ -477,6 +478,7 @@ function TrailDetailView({
 
   const selectStep = (stepId: string) => {
     setActiveStepId(stepId);
+    setStepPhase('entender');
     setSearchParams({ step: stepId }, { replace: true });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -529,11 +531,7 @@ function TrailDetailView({
     <div>
       <PageHeader
         title={trail.title}
-        subtitle={`${stats.completedCount} de ${stats.totalCount} etapas concluídas · ${
-          canAccessAllSteps
-            ? 'Acesso completo liberado'
-            : '1ª etapa grátis · etapas seguintes inclusas nos planos Prática e Com Professor'
-        }`}
+        subtitle={`${stats.completedCount} de ${stats.totalCount} etapas concluídas`}
         backTo="/student/trilhas"
         backLabel="Voltar para Trilhas de prática"
         sticky={false}
@@ -546,63 +544,50 @@ function TrailDetailView({
             />
           </div>
 
-          <div className="space-y-1.5">
-            <div className="relative">
-              <div
-                role="tablist"
-                aria-label="Etapas da trilha"
-                className="flex items-center gap-2 overflow-x-auto pb-1 pr-8 sm:pr-0 no-scrollbar"
-              >
-                {trail.steps.map((step, index) => {
-                  const selected = step.id === activeStep.id;
-                  const done = isStepCompleted(progress, trail.id, step.id);
-                  const isLocked = !canAccessAllSteps && index > 0;
-                  return (
-                    <button
-                      key={step.id}
-                      ref={(el) => {
-                        stepTabRefs.current[step.id] = el;
-                      }}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() => selectStep(step.id)}
-                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-[13px] whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
-                        selected
-                          ? 'bg-[#eff6ff] border-[#1d4ed8] text-[#1d4ed8] font-semibold'
-                          : isLocked
-                          ? 'bg-slate-50 border-slate-200/80 text-slate-500 hover:bg-slate-100 font-medium'
-                          : 'bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50 font-medium'
+          <div
+            role="tablist"
+            aria-label="Etapas da trilha"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"
+          >
+            {trail.steps.map((step, index) => {
+              const selected = step.id === activeStep.id;
+              const done = isStepCompleted(progress, trail.id, step.id);
+              const isLocked = !canAccessAllSteps && index > 0;
+              return (
+                <button
+                  key={step.id}
+                  ref={(el) => {
+                    stepTabRefs.current[step.id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => selectStep(step.id)}
+                  className={`flex items-center gap-2.5 min-h-[44px] px-3 py-2 rounded-xl border text-[13px] text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                    selected
+                      ? 'bg-[#eff6ff] border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                      : isLocked
+                      ? 'bg-slate-50 border-slate-200/80 text-slate-500 hover:bg-slate-100 font-medium'
+                      : 'bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50 font-medium'
+                  }`}
+                >
+                  {done && !isLocked ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                  ) : isLocked ? (
+                    <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <span
+                      className={`w-5 h-5 rounded-full text-[12px] font-semibold inline-flex items-center justify-center tabular-nums shrink-0 ${
+                        selected ? 'bg-[#1d4ed8] text-white' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
-                      {done && !isLocked ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-                      ) : isLocked ? (
-                        <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <span
-                          className={`w-5 h-5 rounded-full text-[12px] font-semibold inline-flex items-center justify-center tabular-nums shrink-0 ${
-                            selected ? 'bg-[#1d4ed8] text-white' : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          {step.order}
-                        </span>
-                      )}
-                      <span className="truncate max-w-[200px] sm:max-w-none">{step.title}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#f7f8fa] to-transparent sm:hidden"
-              />
-            </div>
-            {trail.steps.length > 2 && (
-              <p className="sm:hidden text-xs text-slate-500">
-                Deslize para o lado para ver todas as {trail.steps.length} etapas
-              </p>
-            )}
+                      {step.order}
+                    </span>
+                  )}
+                  <span className="leading-snug">{step.title}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </PageHeader>
@@ -695,19 +680,49 @@ function TrailDetailView({
           </Card>
         ) : (
         <>
-        {/* BLOCO 1: ENTENDER */}
-        <Card as="section" padding="lg" className="space-y-6" aria-labelledby="block-understand">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-200/80">
-            <BookOpen className="w-5 h-5 text-[#1d4ed8] shrink-0" aria-hidden="true" />
-            <h3 id="block-understand" className="text-base font-semibold text-slate-900">
-              1. Entender
-            </h3>
-          </div>
+        {/* 3 fases curtas e focadas: Entender -> Praticar -> Aplicar */}
+        <div
+          role="tablist"
+          aria-label="Fases da etapa"
+          className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-200/70 p-1"
+        >
+          {(
+            [
+              { key: 'entender', label: '1. Entender' },
+              { key: 'praticar', label: '2. Praticar' },
+              { key: 'aplicar', label: '3. Aplicar' },
+            ] as const
+          ).map((phase) => {
+            const active = stepPhase === phase.key;
+            return (
+              <button
+                key={phase.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setStepPhase(phase.key);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`min-h-[44px] rounded-lg px-2 py-2 text-[13px] font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                  active
+                    ? 'bg-white text-[#1d4ed8] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {phase.label}
+              </button>
+            );
+          })}
+        </div>
 
+        {/* BLOCO 1: ENTENDER */}
+        {stepPhase === 'entender' && (
+        <Card as="section" padding="lg" className="space-y-6" aria-labelledby="block-understand">
           <div className="space-y-3 max-w-[65ch]">
-            <h4 className="font-serif text-xl font-semibold text-slate-900">
+            <h3 id="block-understand" className="font-serif text-xl font-semibold text-slate-900">
               {activeStep.understand.conceptTitle}
-            </h4>
+            </h3>
             <p className="text-[15px] text-slate-700 leading-relaxed">
               {activeStep.understand.concept}
             </p>
@@ -778,9 +793,28 @@ function TrailDetailView({
               </p>
             </div>
           </div>
+
+          <div className="pt-2">
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              fullWidth
+              className="min-h-[48px]"
+              iconRight={<ArrowRight className="w-4 h-4" />}
+              onClick={() => {
+                setStepPhase('praticar');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              Ir para o exercício
+            </Button>
+          </div>
         </Card>
+        )}
 
         {/* BLOCO 2: PRATICAR */}
+        {stepPhase === 'praticar' && (
         <Card as="section" padding="lg" className="space-y-5" aria-labelledby="block-practice">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
             <div className="flex items-center gap-2.5">
@@ -906,10 +940,47 @@ function TrailDetailView({
               )}
             </div>
           )}
+
+          <div className="pt-2 flex flex-col sm:flex-row gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-[44px]"
+              iconLeft={<ArrowLeft className="w-4 h-4" />}
+              onClick={() => {
+                setStepPhase('entender');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              Rever conceito
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              className="min-h-[44px] sm:ml-auto"
+              iconRight={<ArrowRight className="w-4 h-4" />}
+              onClick={() => {
+                setStepPhase('aplicar');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              Continuar para aplicar
+            </Button>
+          </div>
         </Card>
+        )}
 
         {/* BLOCO 3: APLICAR */}
+        {stepPhase === 'aplicar' && (
         <Card as="section" padding="lg" className="space-y-5" aria-labelledby="block-apply">
+          {stepDone && (
+            <div className="flex items-center gap-3 rounded-xl bg-emerald-50/70 border border-emerald-200/90 px-4 py-3">
+              <Mascot size="sm" mood="celebrate" />
+              <p className="text-[14px] font-semibold text-emerald-900">
+                Etapa concluída! Agora leve essa técnica para uma redação real.
+              </p>
+            </div>
+          )}
           <div className="flex items-center gap-2.5 pb-3 border-b border-slate-200/80">
             <Compass className="w-5 h-5 text-[#1d4ed8] shrink-0" aria-hidden="true" />
             <h3 id="block-apply" className="text-base font-semibold text-slate-900">
@@ -968,6 +1039,7 @@ function TrailDetailView({
             </div>
           )}
         </Card>
+        )}
         </>
         )}
 

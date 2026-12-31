@@ -99,6 +99,10 @@ export default function AppLayout() {
       ? '/student'
       : '/';
 
+  const isImmersiveMobile =
+    location.pathname.startsWith('/student/new-essay') ||
+    /^\/student\/trilhas\/[^/]+/.test(location.pathname);
+
   return (
     <div className="min-h-screen bg-[#f7f8fa] flex flex-col md:flex-row">
       {/* Desktop Sidebar */}
@@ -183,72 +187,80 @@ export default function AppLayout() {
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-w-0 relative">
-        {studentBilling && (
-          <div className="md:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-3 py-2 flex items-center justify-between gap-2 print:hidden">
-            <BrandLogo to={roleHomePath} size="sm" showWordmark={false} />
-            <div className="flex items-center gap-1.5 min-w-0 flex-1 text-[13px]">
-              <span className="inline-flex items-center gap-1 font-semibold text-[#1d4ed8] whitespace-nowrap shrink-0">
+        {studentBilling && !isImmersiveMobile && (
+          <div className="md:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 px-3 py-1.5 flex items-center justify-between gap-2 print:hidden">
+            <Link
+              to={roleHomePath}
+              aria-label="Disserte · Página inicial"
+              className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+            >
+              <BrandLogo size="sm" showWordmark={false} />
+            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                to="/planos"
+                aria-label={`Plano ${mobilePlanLabel}: ${studentBilling.aiCreditsRemaining} créditos de IA e ${studentBilling.humanCreditsRemaining} com professor. Ver planos`}
+                className="inline-flex items-center gap-1.5 min-h-[40px] rounded-full bg-[#eff6ff] border border-blue-200/80 px-3.5 text-[13px] font-semibold text-[#1d4ed8] tabular-nums hover:bg-blue-100/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+              >
                 <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                {mobilePlanLabel}
-              </span>
-              <span className="text-slate-300 shrink-0" aria-hidden="true">
-                ·
-              </span>
-              <span className="font-medium text-slate-700 tabular-nums whitespace-nowrap truncate">
-                IA {studentBilling.aiCreditsRemaining} · Prof. {studentBilling.humanCreditsRemaining}
-              </span>
+                <span>
+                  IA {studentBilling.aiCreditsRemaining} · Prof. {studentBilling.humanCreditsRemaining}
+                </span>
+              </Link>
+              <Link
+                to="/profile"
+                aria-label="Perfil e sair"
+                title="Perfil e sair"
+                className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+              >
+                <Avatar
+                  src={currentUser?.photoURL || userProfile?.avatarUrl}
+                  name={userProfile?.name}
+                  size="sm"
+                />
+              </Link>
             </div>
-            <Link
-              to="/planos"
-              className="shrink-0 rounded-lg bg-[#eff6ff] px-2.5 py-1.5 text-[13px] font-semibold text-[#1d4ed8] hover:bg-blue-100/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
-            >
-              Planos
-            </Link>
-            <Link
-              to="/profile"
-              aria-label="Perfil e sair"
-              title="Perfil e sair"
-              className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
-            >
-              <Avatar
-                src={currentUser?.photoURL || userProfile?.avatarUrl}
-                name={userProfile?.name}
-                size="sm"
-              />
-            </Link>
           </div>
         )}
-        <div className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+        <div
+          className={`flex-1 ${
+            isImmersiveMobile
+              ? 'pb-6'
+              : 'pb-[calc(5rem+env(safe-area-inset-bottom,0px))]'
+          } md:pb-8`}
+        >
           <Outlet />
         </div>
 
         {/* Mobile Bottom Navigation */}
-        <nav
-          aria-label="Navegação mobile"
-          className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xs border-t border-slate-200/80 z-40 px-1 pb-safe print:hidden"
-        >
-          <div className="flex justify-around items-center h-16">
-            {bottomNavItems.map((item) => {
-              const Icon = item.icon;
-              const active = isActive(item);
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  aria-current={active ? 'page' : undefined}
-                  className={`flex flex-col items-center justify-center flex-1 min-w-0 h-full px-1 gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
-                    active ? 'text-[#1d4ed8] font-semibold' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span className="text-[12px] font-medium truncate max-w-full">
-                    {item.label}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
+        {!isImmersiveMobile && (
+          <nav
+            aria-label="Navegação mobile"
+            className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xs border-t border-slate-200/80 z-40 px-1 pb-safe print:hidden"
+          >
+            <div className="flex justify-around items-center h-16">
+              {bottomNavItems.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item);
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex flex-col items-center justify-center flex-1 min-w-0 h-full px-1 gap-1 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                      active ? 'text-[#1d4ed8] font-semibold' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    <span className="text-[12px] font-medium truncate max-w-full">
+                      {item.label}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        )}
       </main>
     </div>
   );

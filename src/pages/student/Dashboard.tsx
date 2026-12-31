@@ -318,7 +318,10 @@ export default function StudentDashboard() {
         subtitle="Acompanhe seu desempenho nas 5 competências e envie sua próxima redação."
         sticky={false}
         actions={
-          <Link to="/student/new-essay" className={buttonStyles({ variant: 'primary' })}>
+          <Link
+            to="/student/new-essay"
+            className={`${buttonStyles({ variant: 'primary' })} w-full sm:w-auto min-h-[48px] sm:min-h-[42px]`}
+          >
             <Plus className="w-4 h-4" aria-hidden="true" />
             Nova redação
           </Link>
@@ -369,7 +372,100 @@ export default function StudentDashboard() {
       </PageHeader>
 
       <PageContainer className="space-y-8">
-        {/* Boas-vindas para primeiro acesso OU faixa de desempenho */}
+        {/* Seu próximo passo primeiro para alunos recorrentes */}
+        {!loading && essays.length > 0 && !(essays.length === 0 && essaysError) && (
+          <section aria-labelledby="next-step-heading">
+            {gradedEssays.length === 0 ? (
+              <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
+                  <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
+                      <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      Seu próximo passo
+                    </p>
+                    <h2
+                      id="next-step-heading"
+                      className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
+                    >
+                      Faça seu diagnóstico grátis
+                    </h2>
+                    <p className="text-[15px] text-slate-600 leading-relaxed">
+                      Envie uma redação para receber sua nota nas 5 competências e descobrir qual
+                      trilha gera mais pontos para você.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-2 shrink-0">
+                  <Link
+                    to="/student/new-essay"
+                    className={buttonStyles({ variant: 'primary', className: 'w-full sm:w-auto min-h-[44px]' })}
+                  >
+                    Fazer diagnóstico grátis
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to="/student/trilhas"
+                    className="text-[13px] font-semibold text-[#1d4ed8] hover:underline"
+                  >
+                    Ou praticar nas trilhas agora →
+                  </Link>
+                </div>
+              </div>
+            ) : dashboardDiagnosis && recommendedTrail && recommendedTrailStats ? (
+              <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-5">
+                <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 flex-1 max-w-[65ch]">
+                  <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
+                  <div className="space-y-1.5 flex-1 min-w-0">
+                    <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
+                      <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      Seu próximo passo
+                    </p>
+                    <h2
+                      id="next-step-heading"
+                      className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
+                    >
+                      Continue sua trilha: {recommendedTrail.shortTitle}
+                    </h2>
+                    <p className="text-[14px] text-slate-600 leading-relaxed">
+                      {dashboardDiagnosis.reason}
+                    </p>
+                    <div className="pt-1 space-y-1.5 max-w-md">
+                      <div className="flex items-center justify-between text-[13px] font-medium text-slate-700 tabular-nums">
+                        <span>
+                          {recommendedTrailStats.completedCount} de {recommendedTrailStats.totalCount}{' '}
+                          etapas
+                        </span>
+                        <span className="font-semibold text-[#1d4ed8]">
+                          {recommendedTrailStats.percent}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-[#1d4ed8] transition-[width] duration-300"
+                          style={{ width: `${recommendedTrailStats.percent}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="shrink-0 w-full sm:w-auto">
+                  <Link
+                    to={`/student/trilhas/${recommendedTrail.id}`}
+                    className={buttonStyles({ variant: 'primary', className: 'w-full sm:w-auto min-h-[44px]' })}
+                  >
+                    {recommendedTrailStats.completedCount > 0
+                      ? 'Continue sua trilha'
+                      : 'Começar trilha'}
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            ) : null}
+          </section>
+        )}
+
+        {/* Boas-vindas para primeiro acesso OU grade compacta 2x2 / 4x1 */}
         <section aria-label="Resumo de desempenho" className="space-y-4">
           {essaysError && (
             <Alert variant="error" title="Erro ao carregar dados">
@@ -449,188 +545,73 @@ export default function StudentDashboard() {
               )}
             </div>
           ) : (
-            <div className="rounded-2xl bg-white border border-slate-200/90 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 grid grid-cols-1 md:grid-cols-3">
-              <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
-                <p className="text-[13px] font-medium text-slate-600">Desempenho geral</p>
-                <div className="flex items-baseline gap-6">
-                  <div>
-                    <span className="text-[13px] text-slate-600 block">Média</span>
-                    <span className="text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
-                      {averageScore || '—'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[13px] text-slate-600 block">Maior nota</span>
-                    <span className="text-3xl font-semibold tracking-tight text-[#1d4ed8] tabular-nums">
-                      {highestScore || '—'}
-                    </span>
-                  </div>
-                </div>
-                <p className="text-[13px] text-slate-600 tabular-nums">
-                  {pluralize(essays.length, 'redação enviada', 'redações enviadas')} ·{' '}
+            <div className="rounded-2xl bg-white border border-slate-200/90 grid grid-cols-2 md:grid-cols-4 overflow-hidden">
+              <div className="p-4 sm:p-5 border-r border-b md:border-b-0 border-slate-200/80 flex flex-col justify-between gap-1">
+                <p className="text-[13px] font-medium text-slate-600">Média geral</p>
+                <p className="text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                  {averageScore || '—'}
+                </p>
+                <p className="text-xs text-slate-600 tabular-nums">
                   {pluralize(gradedEssays.length, 'corrigida', 'corrigidas')}
                 </p>
               </div>
 
-              <div className="p-5 sm:p-6 flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-medium text-slate-600">
-                    {userProfile?.dreamCourse || 'Sua meta no ENEM'}
-                  </span>
-                  {targetScore > 0 && (
-                    <span className="text-[13px] font-semibold text-[#1d4ed8] tabular-nums">
-                      {highestScore || 0} / {targetScore}
-                    </span>
-                  )}
-                </div>
+              <div className="p-4 sm:p-5 border-b md:border-b-0 md:border-r border-slate-200/80 flex flex-col justify-between gap-1">
+                <p className="text-[13px] font-medium text-slate-600">Maior nota</p>
+                <p className="text-3xl font-semibold tracking-tight text-[#1d4ed8] tabular-nums">
+                  {highestScore || '—'}
+                </p>
+                <p className="text-xs text-slate-600 tabular-nums">
+                  {pluralize(essays.length, 'enviada', 'enviadas')}
+                </p>
+              </div>
+
+              <div className="p-4 sm:p-5 border-r border-slate-200/80 flex flex-col justify-between gap-1">
+                <p className="text-[13px] font-medium text-slate-600">Meta de redação</p>
                 {targetScore > 0 ? (
                   <>
-                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
+                    <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
+                      {highestScore || 0}
+                      <span className="text-sm font-medium text-slate-500">/{targetScore}</span>
+                    </p>
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mt-0.5">
                       <div
                         className="h-full bg-[#1d4ed8] transition-[width] duration-300"
                         style={{ width: `${goalProgress}%` }}
                       />
                     </div>
-                    <p className="text-[13px] text-slate-600 leading-relaxed mt-auto pt-1">
-                      {highestScore >= targetScore
-                        ? 'Meta atingida. Mantenha a constância acima de 900.'
-                        : `Faltam ${Math.max(0, targetScore - highestScore)} pontos na melhor nota para alcançar seu objetivo.`}
-                    </p>
+                    {userProfile?.dreamCourse && (
+                      <p className="text-xs text-slate-600 truncate">{userProfile.dreamCourse}</p>
+                    )}
                   </>
                 ) : (
                   <>
-                    <p className="text-base font-semibold text-slate-900">
-                      Curso e nota ainda não definidos
-                    </p>
-                    <p className="text-[13px] text-slate-600 leading-relaxed">
-                      Defina seu objetivo para acompanhar quantos pontos faltam.
-                    </p>
+                    <p className="text-sm font-semibold text-slate-900">Definir meta</p>
                     <Link
                       to="/profile"
-                      className="mt-auto pt-1 inline-flex items-center gap-1 text-[13px] font-semibold text-[#1d4ed8] hover:underline"
+                      className="text-xs font-semibold text-[#1d4ed8] hover:underline"
                     >
-                      Configurar meta →
+                      Configurar no perfil →
                     </Link>
                   </>
                 )}
               </div>
 
-              <div className="p-5 sm:p-6 flex flex-col justify-between gap-2">
-                <p className="text-[13px] font-medium text-slate-600">Ritmo e créditos</p>
-                <p className="text-lg font-semibold text-slate-900 tabular-nums">
-                  {weeklyCount === 0
-                    ? 'Envie 1 redação esta semana'
-                    : `${pluralize(weeklyCount, 'redação', 'redações')} em 7 dias`}
+              <div className="p-4 sm:p-5 flex flex-col justify-between gap-1">
+                <p className="text-[13px] font-medium text-slate-600">Ritmo semanal</p>
+                <p className="text-lg sm:text-xl font-semibold text-slate-900 tabular-nums leading-tight">
+                  {weeklyCount} de 1 na semana
                 </p>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                  <span className="text-slate-600 tabular-nums">
-                    IA: <strong className="font-semibold text-slate-900">{studentBilling.aiCreditsRemaining}</strong> ·{' '}
-                    Prof.: <strong className="font-semibold text-slate-900">{studentBilling.humanCreditsRemaining}</strong>
-                  </span>
-                  <Link
-                    to="/planos"
-                    className="font-semibold text-[#1d4ed8] hover:underline whitespace-nowrap"
-                  >
-                    Recarregar →
-                  </Link>
-                </div>
+                <Link
+                  to="/planos"
+                  className="inline-flex items-center min-h-[32px] text-[13px] font-semibold text-[#1d4ed8] hover:underline"
+                >
+                  Ver planos →
+                </Link>
               </div>
             </div>
           )}
         </section>
-
-        {/* Seu próximo passo: diagnóstico grátis ou continuidade da trilha */}
-        {!loading && !(essays.length === 0 && essaysError) && (
-          <section aria-labelledby="next-step-heading">
-            {gradedEssays.length === 0 ? (
-              <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
-                  <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
-                  <div className="space-y-1 min-w-0">
-                    <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
-                      <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      Seu próximo passo
-                    </p>
-                    <h2
-                      id="next-step-heading"
-                      className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
-                    >
-                      Faça seu diagnóstico grátis
-                    </h2>
-                    <p className="text-[15px] text-slate-600 leading-relaxed">
-                      Envie uma redação para receber sua nota nas 5 competências e descobrir qual
-                      trilha de prática gera mais pontos para você.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-2 shrink-0">
-                  <Link
-                    to="/student/new-essay"
-                    className={buttonStyles({ variant: 'primary' })}
-                  >
-                    Fazer diagnóstico grátis
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
-                  <Link
-                    to="/student/trilhas"
-                    className="text-[13px] font-semibold text-[#1d4ed8] hover:underline"
-                  >
-                    Ou praticar nas trilhas agora →
-                  </Link>
-                </div>
-              </div>
-            ) : dashboardDiagnosis && recommendedTrail && recommendedTrailStats ? (
-              <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 flex-1 max-w-[65ch]">
-                  <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
-                  <div className="space-y-2 flex-1 min-w-0">
-                    <p className="text-[13px] font-semibold text-[#1d4ed8] flex items-center gap-1.5">
-                      <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      Seu próximo passo
-                    </p>
-                    <h2
-                      id="next-step-heading"
-                      className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900"
-                    >
-                      Continue sua trilha: {recommendedTrail.shortTitle}
-                    </h2>
-                    <p className="text-[14px] text-slate-600 leading-relaxed">
-                      {dashboardDiagnosis.reason}
-                    </p>
-                    <div className="pt-1 space-y-1.5 max-w-md">
-                      <div className="flex items-center justify-between text-[13px] font-medium text-slate-700 tabular-nums">
-                        <span>
-                          {recommendedTrailStats.completedCount} de {recommendedTrailStats.totalCount}{' '}
-                          etapas concluídas
-                        </span>
-                        <span className="font-semibold text-[#1d4ed8]">
-                          {recommendedTrailStats.percent}%
-                        </span>
-                      </div>
-                      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-[#1d4ed8] transition-[width] duration-300"
-                          style={{ width: `${recommendedTrailStats.percent}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="shrink-0">
-                  <Link
-                    to={`/student/trilhas/${recommendedTrail.id}`}
-                    className={buttonStyles({ variant: 'primary' })}
-                  >
-                    {recommendedTrailStats.completedCount > 0
-                      ? 'Continue sua trilha'
-                      : 'Começar trilha'}
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            ) : null}
-          </section>
-        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Esquerda (7 cols): Competências e Temas */}
@@ -908,7 +889,7 @@ export default function StudentDashboard() {
             </section>
 
             {referralUrl && (
-              <div className="rounded-2xl bg-[#f1f4f9] p-5 space-y-3">
+              <div className="hidden md:block rounded-2xl bg-[#f1f4f9] p-5 space-y-3">
                 <h3 className="text-[15px] font-semibold text-slate-900">
                   Indique amigos e ganhe créditos IA
                 </h3>

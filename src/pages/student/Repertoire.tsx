@@ -348,6 +348,8 @@ export default function Repertoire() {
   );
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedAxis, setSelectedAxis] = useState('Todos');
+  const [expandedIds, setExpandedIds] = useState<number[]>([]);
+  const [visibleCount, setVisibleCount] = useState(8);
   const [favorites, setFavorites] = useState<number[]>(() => {
     try {
       const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
@@ -420,11 +422,21 @@ export default function Repertoire() {
     const snippet = `${title}: ${content}`;
     try {
       await navigator.clipboard.writeText(snippet);
-      showToast('Repertório copiado para sua área de transferência!', 'success');
+      showToast('Citação copiada! (apenas autor e frase)', 'success');
     } catch {
       showToast('Não foi possível copiar automaticamente neste navegador.', 'info');
     }
   };
+
+  const toggleExpand = (id: number) => {
+    setExpandedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  useEffect(() => {
+    setVisibleCount(8);
+  }, [searchTerm, selectedAxis]);
 
   const filteredRepertoires = repertoires.filter((rep) => {
     const q = searchTerm.trim().toLowerCase();
@@ -456,52 +468,58 @@ export default function Repertoire() {
           >
             <Link
               to="/student/study"
-              className="flex-1 sm:flex-none text-center rounded-lg px-4 py-1.5 text-[13px] font-medium text-slate-600 hover:text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center min-h-[44px] text-center rounded-lg px-4 py-1.5 text-[13px] font-medium text-slate-600 hover:text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
             >
               Lições
             </Link>
             <Link
               to="/student/repertoire"
               aria-current="page"
-              className="flex-1 sm:flex-none text-center rounded-lg px-4 py-1.5 text-[13px] font-semibold bg-white text-slate-900 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center min-h-[44px] text-center rounded-lg px-4 py-1.5 text-[13px] font-semibold bg-white text-slate-900 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
             >
-              Banco de Repertórios
+              Repertórios
             </Link>
           </nav>
 
           <SearchInput
             value={searchTerm}
             onChange={setSearchTerm}
-            placeholder="Buscar citações, autores, leis, filmes ou eixos..."
+            placeholder="Buscar autor, lei ou eixo..."
             ariaLabel="Buscar repertórios"
           />
 
-          <div
-            role="tablist"
-            aria-label="Filtrar repertórios por eixo temático"
-            className="flex items-center md:flex-wrap gap-x-5 gap-y-1 overflow-x-auto border-b border-slate-200/80 no-scrollbar"
-          >
-            {axes.map((axis) => {
-              const active = selectedAxis === axis;
-              const label =
-                axis === 'Favoritos' ? `Favoritos (${favorites.length})` : axis;
-              return (
-                <button
-                  key={axis}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setSelectedAxis(axis)}
-                  className={`py-2.5 text-[13px] whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
-                    active
-                      ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
-                      : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
+          <div className="relative">
+            <div
+              role="tablist"
+              aria-label="Filtrar repertórios por eixo temático"
+              className="flex items-center md:flex-wrap gap-x-4 gap-y-1 overflow-x-auto border-b border-slate-200/80 no-scrollbar pr-8 md:pr-0"
+            >
+              {axes.map((axis) => {
+                const active = selectedAxis === axis;
+                const label =
+                  axis === 'Favoritos' ? `Favoritos (${favorites.length})` : axis;
+                return (
+                  <button
+                    key={axis}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSelectedAxis(axis)}
+                    className={`shrink-0 min-h-[44px] min-w-[44px] px-1 py-2 text-[13px] whitespace-nowrap border-b-2 -mb-px transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                      active
+                        ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                        : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 top-0 bottom-px w-8 bg-gradient-to-l from-white to-transparent md:hidden"
+            />
           </div>
         </div>
       </PageHeader>
@@ -530,63 +548,94 @@ export default function Repertoire() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {filteredRepertoires.map((rep) => {
-              const isFav = favorites.includes(rep.id);
-              return (
-                <article
-                  key={rep.id}
-                  className="rounded-2xl bg-white border border-slate-200/90 p-6 flex flex-col justify-between gap-5 shadow-xs"
-                >
-                  <div className="space-y-3.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-[13px] font-medium text-slate-600">
-                        {rep.type} · {rep.axis}
-                      </p>
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+              {filteredRepertoires.slice(0, visibleCount).map((rep) => {
+                const isFav = favorites.includes(rep.id);
+                const isExpanded = expandedIds.includes(rep.id);
+                return (
+                  <article
+                    key={rep.id}
+                    className="rounded-2xl bg-white border border-slate-200/90 p-5 flex flex-col justify-between gap-4 shadow-xs"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-[13px] font-medium text-[#1d4ed8]">
+                          {rep.axis}
+                        </p>
 
-                      <button
-                        type="button"
-                        onClick={() => toggleFavorite(rep.id)}
-                        aria-label={isFav ? `Remover ${rep.title} dos favoritos` : `Favoritar ${rep.title}`}
-                        aria-pressed={isFav}
-                        className={`p-1.5 -m-1.5 rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
-                          isFav
-                            ? 'text-amber-600 bg-amber-50 hover:bg-amber-100'
-                            : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
+                        <button
+                          type="button"
+                          onClick={() => toggleFavorite(rep.id)}
+                          aria-label={isFav ? `Remover ${rep.title} dos favoritos` : `Favoritar ${rep.title}`}
+                          aria-pressed={isFav}
+                          className={`inline-flex items-center justify-center min-w-[40px] min-h-[40px] -m-2 rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                            isFav
+                              ? 'text-amber-600 bg-amber-50 hover:bg-amber-100'
+                              : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          <Bookmark className="w-4 h-4" fill={isFav ? 'currentColor' : 'none'} aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <h2 className="font-serif text-[17px] font-semibold text-slate-900 leading-snug">
+                        {rep.title}
+                      </h2>
+
+                      <blockquote
+                        className={`pl-3.5 border-l-2 border-[#1d4ed8]/35 text-[14px] sm:text-[15px] text-slate-700 leading-relaxed max-w-[65ch] ${
+                          isExpanded ? '' : 'line-clamp-3'
                         }`}
                       >
-                        <Bookmark className="w-4 h-4" fill={isFav ? 'currentColor' : 'none'} aria-hidden="true" />
-                      </button>
+                        “{rep.content}”
+                      </blockquote>
+
+                      {isExpanded && (
+                        <div className="pt-3 border-t border-slate-200/80 space-y-1.5">
+                          <p className="text-xs font-medium text-slate-500">{rep.type}</p>
+                          <p className="text-[14px] text-slate-700 leading-relaxed max-w-[65ch]">
+                            <span className="font-semibold text-slate-900">Como aplicar: </span>
+                            {rep.application}
+                          </p>
+                        </div>
+                      )}
                     </div>
 
-                    <h2 className="font-serif text-lg font-semibold text-slate-900 leading-snug">
-                      {rep.title}
-                    </h2>
-
-                    <blockquote className="pl-4 border-l-2 border-[#1d4ed8]/35 text-[15px] text-slate-700 leading-relaxed max-w-[65ch]">
-                      “{rep.content}”
-                    </blockquote>
-                  </div>
-
-                  <div className="pt-4 border-t border-slate-200/80 space-y-3">
-                    <p className="text-[14px] text-slate-700 leading-relaxed max-w-[65ch]">
-                      <span className="font-semibold text-slate-900">Como aplicar na redação: </span>
-                      {rep.application}
-                    </p>
-                    <div className="flex items-center justify-end">
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() => toggleExpand(rep.id)}
+                        className="inline-flex items-center min-h-[44px] text-[13px] font-semibold text-slate-700 hover:text-[#1d4ed8] cursor-pointer rounded-md px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+                      >
+                        {isExpanded ? 'Ocultar aplicação' : 'Ver como aplicar'}
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleCopy(rep.title, rep.content)}
-                        className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1d4ed8] hover:underline cursor-pointer rounded-md px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+                        className="inline-flex items-center gap-1.5 min-h-[44px] text-[13px] font-semibold text-[#1d4ed8] hover:underline cursor-pointer rounded-md px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                       >
                         <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                         Copiar citação
                       </button>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
+                  </article>
+                );
+              })}
+            </div>
+
+            {filteredRepertoires.length > visibleCount && (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + 8)}
+                  className={`${buttonStyles({ variant: 'secondary' })} min-h-[44px]`}
+                >
+                  Mostrar mais repertórios ({filteredRepertoires.length - visibleCount} restantes)
+                </button>
+              </div>
+            )}
           </div>
         )}
       </PageContainer>

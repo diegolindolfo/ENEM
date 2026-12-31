@@ -277,7 +277,6 @@ export default function Study() {
   };
 
   const filteredLessons = lessons.filter((l) => l.categoryId === activeCategory);
-  const categoryDoneCount = filteredLessons.filter((l) => completedSet.has(l.id)).length;
   const totalDoneCount = lessons.filter((l) => completedSet.has(l.id)).length;
   const totalPct = Math.round((totalDoneCount / lessons.length) * 100);
 
@@ -285,44 +284,50 @@ export default function Study() {
     <div>
       <PageHeader
         title="Módulo de estudos"
-        subtitle="Domine a matriz oficial do ENEM por competência e estrutura textual."
+        subtitle="Guia rápido da matriz do ENEM por tema."
         tabs={
-          <div
-            role="tablist"
-            aria-label="Categorias de estudo"
-            className="flex items-center gap-6 overflow-x-auto no-scrollbar"
-          >
-            {categories.map((cat) => {
-              const isActive = activeCategory === cat.id;
-              const catLessons = lessons.filter((l) => l.categoryId === cat.id);
-              const catDone = catLessons.filter((l) => completedSet.has(l.id)).length;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => {
-                    setActiveCategory(cat.id);
-                    setOpenLessonId(null);
-                  }}
-                  className={`inline-flex items-center gap-2 py-2.5 text-[13px] sm:text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
-                    isActive
-                      ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
-                      : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
-                  }`}
-                >
-                  <span>{cat.name}</span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
-                      isActive ? 'bg-[#eff6ff] text-[#1d4ed8]' : 'bg-slate-200/70 text-slate-600'
+          <div className="relative">
+            <div
+              role="tablist"
+              aria-label="Categorias de estudo"
+              className="flex items-center gap-5 overflow-x-auto no-scrollbar pr-8"
+            >
+              {categories.map((cat) => {
+                const isActive = activeCategory === cat.id;
+                const catLessons = lessons.filter((l) => l.categoryId === cat.id);
+                const catDone = catLessons.filter((l) => completedSet.has(l.id)).length;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      setActiveCategory(cat.id);
+                      setOpenLessonId(null);
+                    }}
+                    className={`shrink-0 inline-flex items-center gap-1.5 min-h-[44px] py-2 text-[13px] sm:text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                      isActive
+                        ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                        : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
                     }`}
                   >
-                    {catDone}/{catLessons.length}
-                  </span>
-                </button>
-              );
-            })}
+                    <span>{cat.name}</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                        isActive ? 'bg-[#eff6ff] text-[#1d4ed8]' : 'bg-slate-200/70 text-slate-600'
+                      }`}
+                    >
+                      {catDone}/{catLessons.length}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent sm:hidden"
+            />
           </div>
         }
       >
@@ -333,29 +338,24 @@ export default function Study() {
           <Link
             to="/student/study"
             aria-current="page"
-            className="flex-1 sm:flex-none text-center rounded-lg px-4 py-1.5 text-[13px] font-semibold bg-white text-slate-900 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center min-h-[44px] text-center rounded-lg px-4 py-1.5 text-[13px] font-semibold bg-white text-slate-900 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
           >
             Lições
           </Link>
           <Link
             to="/student/repertoire"
-            className="flex-1 sm:flex-none text-center rounded-lg px-4 py-1.5 text-[13px] font-medium text-slate-600 hover:text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center min-h-[44px] text-center rounded-lg px-4 py-1.5 text-[13px] font-medium text-slate-600 hover:text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
           >
-            Banco de Repertórios
+            Repertórios
           </Link>
         </nav>
       </PageHeader>
 
       <PageContainer className="space-y-5">
         <div className="rounded-2xl bg-white border border-slate-200/90 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-slate-900 tabular-nums">
-              {totalDoneCount} de {lessons.length} lições concluídas ({totalPct}%)
-            </p>
-            <p className="text-xs text-slate-600 mt-0.5 tabular-nums">
-              Nesta categoria: {categoryDoneCount} de {filteredLessons.length} concluídas
-            </p>
-          </div>
+          <p className="text-sm font-semibold text-slate-900 tabular-nums">
+            {totalDoneCount} de {lessons.length} lições concluídas ({totalPct}%)
+          </p>
           <div className="w-full sm:w-56 h-2 rounded-full bg-slate-100 overflow-hidden">
             <div
               className="h-full bg-emerald-600 transition-[width] duration-300"

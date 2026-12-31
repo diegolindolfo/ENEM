@@ -18,10 +18,10 @@ type FilterStatus = 'all' | EssayStatus;
 
 const FILTER_OPTIONS: Array<{ value: FilterStatus; label: string }> = [
   { value: 'all', label: 'Todas' },
-  { value: 'pending', label: ESSAY_STATUS_META.pending.label },
-  { value: 'grading', label: ESSAY_STATUS_META.grading.label },
-  { value: 'review_requested', label: ESSAY_STATUS_META.review_requested.label },
-  { value: 'graded', label: ESSAY_STATUS_META.graded.label },
+  { value: 'pending', label: 'Aguardando' },
+  { value: 'grading', label: 'Em correção' },
+  { value: 'review_requested', label: 'Revisão' },
+  { value: 'graded', label: 'Corrigidas' },
 ];
 
 export default function EssaysHistory() {
@@ -132,46 +132,55 @@ export default function EssaysHistory() {
         title="Minhas redações"
         subtitle={pluralize(essays.length, 'redação enviada', 'redações enviadas')}
         actions={
-          <Link to="/student/new-essay" className={buttonStyles({ variant: 'primary', size: 'sm' })}>
+          <Link
+            to="/student/new-essay"
+            className={`${buttonStyles({ variant: 'primary', size: 'sm' })} min-h-[44px]`}
+          >
             <Plus className="w-4 h-4" aria-hidden="true" />
             Nova redação
           </Link>
         }
         tabs={
-          <div
-            role="tablist"
-            aria-label="Filtrar redações por status"
-            className="flex items-center gap-5 overflow-x-auto no-scrollbar"
-          >
-            {FILTER_OPTIONS.map((opt) => {
-              const active = filter === opt.value;
-              const count = statusCounts[opt.value];
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setFilter(opt.value)}
-                  className={`inline-flex items-center gap-2 py-2.5 text-[13px] sm:text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
-                    active
-                      ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
-                      : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
-                  }`}
-                >
-                  <span>{opt.label}</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+          <div className="relative">
+            <div
+              role="tablist"
+              aria-label="Filtrar redações por status"
+              className="flex items-center gap-4 overflow-x-auto no-scrollbar pr-8"
+            >
+              {FILTER_OPTIONS.map((opt) => {
+                const active = filter === opt.value;
+                const count = statusCounts[opt.value];
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setFilter(opt.value)}
+                    className={`shrink-0 inline-flex items-center gap-1.5 min-h-[44px] py-2 text-[13px] sm:text-sm whitespace-nowrap border-b-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
                       active
-                        ? 'bg-[#eff6ff] text-[#1d4ed8]'
-                        : 'bg-slate-200/70 text-slate-600'
+                        ? 'border-[#1d4ed8] text-[#1d4ed8] font-semibold'
+                        : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
                     }`}
                   >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
+                    <span>{opt.label}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                        active
+                          ? 'bg-[#eff6ff] text-[#1d4ed8]'
+                          : 'bg-slate-200/70 text-slate-600'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent sm:hidden"
+            />
           </div>
         }
       >
@@ -268,40 +277,42 @@ export default function EssaysHistory() {
                 <Link
                   key={essay.id}
                   to={`/student/essay/${essay.id}`}
-                  className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
+                  className="group flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1d4ed8]"
                 >
-                  <div className="min-w-0 space-y-1.5">
-                    <h2 className="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug group-hover:text-[#1d4ed8] transition-colors">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <h2 className="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug group-hover:text-[#1d4ed8] transition-colors line-clamp-2">
                       {essay.themeTitle || 'Redação sem título'}
                     </h2>
-                    <div className="text-[12px] text-slate-600 tabular-nums flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 bg-slate-100/90 rounded-md px-2 py-0.5 whitespace-nowrap">
+                    <div className="text-[13px] text-slate-600 tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 whitespace-nowrap">
                         <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
                         {statusMeta.label}
                       </span>
                       {originLabel && (
-                        <span className="inline-flex items-center bg-slate-100/90 rounded-md px-2 py-0.5 text-slate-700 whitespace-nowrap">
-                          {originLabel}
-                        </span>
-                      )}
-                      {showAttempt && attemptInfo && (
-                        <span className="inline-flex items-center bg-indigo-50 text-indigo-700 font-semibold rounded-md px-2 py-0.5 whitespace-nowrap">
-                          Tentativa {attemptInfo.attemptNumber}
+                        <span className="text-slate-600 whitespace-nowrap">
+                          · {originLabel}
                         </span>
                       )}
                       {essay.rewriteOf && (
-                        <span className="inline-flex items-center bg-blue-50 text-[#1d4ed8] font-medium rounded-md px-2 py-0.5 whitespace-nowrap">
-                          Reescrita
+                        <span className="text-[#1d4ed8] font-medium whitespace-nowrap">
+                          · Reescrita
                         </span>
                       )}
-                      <span className="inline-flex items-center text-slate-500 whitespace-nowrap">
-                        {submittedDate}
-                        {submittedTime ? `, ${submittedTime}` : ''}
+                      {showAttempt && attemptInfo && (
+                        <span className="hidden sm:inline text-indigo-700 font-medium whitespace-nowrap">
+                          · Tentativa {attemptInfo.attemptNumber}
+                        </span>
+                      )}
+                      <span className="text-slate-500 whitespace-nowrap">
+                        · {submittedDate}
+                        {submittedTime ? (
+                          <span className="hidden sm:inline">, {submittedTime}</span>
+                        ) : null}
                       </span>
                     </div>
                   </div>
 
-                  <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-6 shrink-0">
+                  <div className="flex items-center gap-4 shrink-0">
                     {essay.status === 'graded' && essay.scores && (
                       <div className="hidden lg:flex items-center gap-3 text-[13px] text-slate-600 tabular-nums">
                         <span>C1 {essay.scores.c1}</span>
@@ -311,16 +322,14 @@ export default function EssaysHistory() {
                         <span>C5 {essay.scores.c5}</span>
                       </div>
                     )}
-                    <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-3">
+                    <div className="flex items-center gap-2">
                       {essay.status === 'graded' && (
                         <span className="text-2xl font-semibold text-slate-900 tabular-nums">
                           {essay.totalScore || 0}
                         </span>
                       )}
                       <ArrowRight
-                        className={`w-4 h-4 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-[transform,color] duration-200 ${
-                          essay.status !== 'graded' ? 'ml-auto sm:ml-0' : ''
-                        }`}
+                        className="w-4 h-4 text-slate-400 group-hover:text-[#1d4ed8] group-hover:translate-x-0.5 transition-[transform,color] duration-200"
                         aria-hidden="true"
                       />
                     </div>

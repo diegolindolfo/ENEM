@@ -131,7 +131,7 @@ export default function Login() {
             {signingIn ? 'Conectando...' : 'Entrar com Google'}
           </Button>
           <p className="-mt-2 text-center text-sm text-slate-500">
-            Sem senha nova · cria sua conta na hora.
+            Use sua conta Google existente ou crie uma grátis.
           </p>
 
           <ul className="border-t border-slate-200/80 pt-5 space-y-3">

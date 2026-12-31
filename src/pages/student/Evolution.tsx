@@ -365,22 +365,22 @@ export default function Evolution() {
         ) : (
           <>
             {/* Faixa horizontal unificada */}
-            <div className="rounded-2xl bg-white border border-slate-200/90 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 grid grid-cols-1 sm:grid-cols-3">
-              <div className="p-5 sm:p-6">
-                <p className="text-[13px] font-medium text-slate-600">Redações corrigidas</p>
-                <p className="mt-1.5 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
+            <div className="rounded-2xl bg-white border border-slate-200/90 divide-x divide-slate-200/80 grid grid-cols-3">
+              <div className="p-3.5 sm:p-6">
+                <p className="text-xs sm:text-[13px] font-medium text-slate-600">Corrigidas</p>
+                <p className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
                   {totalEssays}
                 </p>
               </div>
-              <div className="p-5 sm:p-6">
-                <p className="text-[13px] font-medium text-slate-600">Média geral</p>
-                <p className="mt-1.5 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
+              <div className="p-3.5 sm:p-6">
+                <p className="text-xs sm:text-[13px] font-medium text-slate-600">Média</p>
+                <p className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
                   {averageScore}
                 </p>
               </div>
-              <div className="p-5 sm:p-6">
-                <p className="text-[13px] font-medium text-slate-600">Maior nota</p>
-                <p className="mt-1.5 text-3xl font-semibold tracking-tight text-[#1d4ed8] tabular-nums">
+              <div className="p-3.5 sm:p-6">
+                <p className="text-xs sm:text-[13px] font-medium text-slate-600">Maior nota</p>
+                <p className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-[#1d4ed8] tabular-nums">
                   {highestScore}
                 </p>
               </div>

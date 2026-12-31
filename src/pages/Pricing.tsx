@@ -1,9 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
-  Sparkles,
-  GraduationCap,
   ShieldCheck,
   ArrowRight,
   CreditCard,
@@ -41,13 +39,43 @@ import type { UserBilling } from '../types';
 import { useToast } from '../components/Toast';
 import { LeadCaptureForm } from '../components/LeadCaptureForm';
 import { BrandLogo } from '../components/ui/BrandLogo';
-import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Alert } from '../components/ui/States';
 import { buttonStyles, inputClassName } from '../lib/design/styles';
 
 const LAST_CHECKOUT_SKU_KEY = 'enem_last_checkout_sku';
+
+type HumanPackSku = 'human_1' | 'human_5' | 'human_12';
+
+const HUMAN_PACK_OPTIONS: ReadonlyArray<{
+  sku: HumanPackSku;
+  title: string;
+  meta: string;
+  ctaLabel: string;
+  discountBadge?: string;
+}> = [
+  {
+    sku: 'human_1',
+    title: '1 correção avulsa',
+    meta: 'Válida por 12 meses',
+    ctaLabel: 'Comprar 1 correção avulsa',
+  },
+  {
+    sku: 'human_5',
+    title: '5 correções',
+    meta: 'R$ 15,98 / redação',
+    ctaLabel: 'Comprar pacote de 5 correções',
+    discountBadge: '-20%',
+  },
+  {
+    sku: 'human_12',
+    title: '12 correções',
+    meta: 'R$ 13,32 / redação',
+    ctaLabel: 'Comprar pacote de 12 correções',
+    discountBadge: '-33%',
+  },
+];
 
 function readLastCheckoutSku(): string | undefined {
   try {
@@ -87,6 +115,7 @@ function markPurchaseTracked(key: string): boolean {
 export default function Pricing() {
   const { currentUser, userProfile } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast();
 
@@ -103,6 +132,7 @@ export default function Pricing() {
   const [paymentConfigured, setPaymentConfigured] = useState(true);
   const [professorSlots, setProfessorSlots] = useState<ProfessorSlotsAvailability | null>(null);
   const [loadingSku, setLoadingSku] = useState<BillingSku | null>(null);
+  const [selectedHumanSku, setSelectedHumanSku] = useState<HumanPackSku>('human_1');
   const [couponInput, setCouponInput] = useState(() =>
     (searchParams.get('cupom') || '').trim().toUpperCase()
   );
@@ -130,6 +160,15 @@ export default function Pricing() {
     !annualItem.hiddenFromStorefront ||
     anualParam === '1' ||
     skuParam === 'pass_ai_annual';
+
+  useEffect(() => {
+    const hashId = location.hash.replace(/^#/, '');
+    if (['plano-gratis', 'plano-pratica', 'plano-professor', 'avulsas'].includes(hashId)) {
+      requestAnimationFrame(() => {
+        document.getElementById(hashId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }, [location.hash]);
 
   useEffect(() => {
     setBilling(resolveClientBilling(userProfile?.billing));
@@ -344,7 +383,8 @@ export default function Pricing() {
   const annualHasDiscount = Boolean(appliedCoupon && isCouponApplicableToSku('pass_ai_annual'));
   const annualFinalCents = getDiscountedPriceCents(annualItem.priceCents, 'pass_ai_annual');
 
-  const humanSkus: BillingSku[] = ['human_1', 'human_5', 'human_12'];
+  const selectedHumanOption =
+    HUMAN_PACK_OPTIONS.find((opt) => opt.sku === selectedHumanSku) || HUMAN_PACK_OPTIONS[0];
 
   const dashboardPath =
     userProfile?.role === 'admin'
@@ -353,34 +393,105 @@ export default function Pricing() {
       ? '/corrector'
       : '/student';
 
+  const comparisonTable = (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[600px] text-left text-xs sm:text-[13px] border-collapse">
+        <thead>
+          <tr className="bg-stone-50 border-b border-stone-200 text-slate-700">
+            <th className="py-2.5 px-4 font-semibold w-44">Recurso</th>
+            <th className="py-2.5 px-4 font-semibold">Grátis</th>
+            <th className="py-2.5 px-4 font-semibold">Prática</th>
+            <th className="py-2.5 px-4 font-semibold text-[#1d4ed8] bg-[#eff6ff]/60">
+              Com Professor
+            </th>
+            <th className="py-2.5 px-4 font-semibold">Avulsa</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-stone-100 text-slate-700">
+          <tr>
+            <th scope="row" className="py-2.5 px-4 font-medium text-slate-900">
+              Correções com IA
+            </th>
+            <td className="py-2.5 px-4 tabular-nums">{FREE_INITIAL_AI_CREDITS}</td>
+            <td className="py-2.5 px-4 tabular-nums">{PASS_MONTHLY_AI_CREDITS}</td>
+            <td className="py-2.5 px-4 bg-[#eff6ff]/40 font-semibold text-slate-900 tabular-nums">
+              {PASS_MONTHLY_AI_CREDITS}
+            </td>
+            <td className="py-2.5 px-4 text-slate-400">—</td>
+          </tr>
+          <tr>
+            <th scope="row" className="py-2.5 px-4 font-medium text-slate-900">
+              Prof. Diego + áudio 90s
+            </th>
+            <td className="py-2.5 px-4 text-slate-400">—</td>
+            <td className="py-2.5 px-4 text-slate-400">—</td>
+            <td className="py-2.5 px-4 bg-[#eff6ff]/40 font-semibold text-slate-900 tabular-nums">
+              3 (em até 48h úteis)
+            </td>
+            <td className="py-2.5 px-4 tabular-nums">1, 5 ou 12</td>
+          </tr>
+          <tr>
+            <th scope="row" className="py-2.5 px-4 font-medium text-slate-900">
+              5 trilhas de prática
+            </th>
+            <td className="py-2.5 px-4">1ª etapa</td>
+            <td className="py-2.5 px-4">Todas</td>
+            <td className="py-2.5 px-4 bg-[#eff6ff]/40 font-semibold text-slate-900">Todas</td>
+            <td className="py-2.5 px-4 text-slate-400">—</td>
+          </tr>
+          <tr>
+            <th scope="row" className="py-2.5 px-4 font-medium text-slate-900">
+              Foto, checklist e corretor
+            </th>
+            <td className="py-2.5 px-4">Sim</td>
+            <td className="py-2.5 px-4">Sim</td>
+            <td className="py-2.5 px-4 bg-[#eff6ff]/40 font-semibold text-slate-900">Sim</td>
+            <td className="py-2.5 px-4">Envio por foto</td>
+          </tr>
+          <tr>
+            <th scope="row" className="py-2.5 px-4 font-medium text-slate-900">
+              Validade
+            </th>
+            <td className="py-2.5 px-4">Sem expirar</td>
+            <td className="py-2.5 px-4">30 dias</td>
+            <td className="py-2.5 px-4 bg-[#eff6ff]/40">
+              30 dias (créd. prof. 12 meses)
+            </td>
+            <td className="py-2.5 px-4">12 meses</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+
   const faqs = [
     {
-      q: 'Como funciona o plano Com Professor (30 dias)?',
-      a: 'É um plano único de 30 dias sem renovação automática: você recebe trilhas de prática, 30 correções com IA para treinar seus rascunhos e 3 correções feitas pelo Prof. Diego Lindolfo com áudio explicativo de até 90 segundos. Os 3 créditos com o professor valem por 12 meses.',
+      q: 'O que acontece depois dos 30 dias?',
+      a: 'Nada é cobrado ou renovado automaticamente. Ao fim dos 30 dias, o acesso completo às trilhas e o saldo mensal de IA são encerrados, mas todas as suas redações, notas e correções continuam salvas. Créditos com o Prof. Diego seguem válidos por 12 meses.',
     },
     {
       q: 'Como funciona o áudio explicativo do professor?',
-      a: 'Em toda correção com o professor (no plano Com Professor ou na correção avulsa), o Prof. Diego corrige seguindo a matriz oficial do INEP (C1–C5) e grava um áudio curto de até 90 segundos explicando seus pontos fortes e o que ajustar na próxima versão. O retorno chega em até 48 horas úteis com player de áudio (1x, 1.25x, 1.5x).',
+      a: `Em toda correção com o professor (no plano Com Professor ou nos pacotes avulsos), o ${PROFESSOR_PROFILE.name} corrige na matriz oficial do INEP (C1–C5) e grava um áudio curto de até 90 segundos explicando seus acertos e o que ajustar. O retorno chega em até 48 horas úteis.`,
     },
     {
-      q: 'Como funciona o pagamento via Pix ou Cartão?',
-      a: 'O checkout é processado com segurança pelo Mercado Pago. No Pix, o QR Code ou Pix Copia e Cola libera seus créditos na mesma hora. No cartão de crédito, você pode pagar à vista ou parcelar.',
+      q: 'Como funciona o pagamento via Pix ou cartão?',
+      a: 'O checkout é processado com segurança pelo Mercado Pago. No Pix, seus créditos são liberados na mesma hora. No cartão de crédito, você pode pagar à vista ou parcelar em até 12x.',
     },
     {
-      q: 'Os planos renovam automaticamente no meu cartão?',
-      a: 'Não! Todos os planos funcionam com acesso pré-pago, sem cobrança recorrente surpresa. Quando quiser continuar, basta escolher novamente.',
+      q: 'Os planos renovam automaticamente?',
+      a: 'Não. Todos os planos são pré-pagos e sem cobrança recorrente. Quando quiser continuar, basta escolher novamente.',
     },
     {
       q: 'Como funciona a garantia de reembolso?',
-      a: 'Não gostou? Devolvemos seu dinheiro em até 7 dias, desde que os créditos não tenham sido usados (garantido também pelo Art. 49 do CDC).',
+      a: 'Você tem direito a reembolso integral em até 7 dias corridos após a compra, caso os créditos não tenham sido usados (Art. 49 do CDC).',
     },
   ];
 
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
+    <div className="min-h-screen bg-[#f6f4ef] text-slate-900">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200/90">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-stone-200/80">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <BrandLogo to="/" />
           <div className="flex items-center gap-3">
             {currentUser ? (
@@ -411,45 +522,34 @@ export default function Pricing() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14">
-        {/* Hero */}
-        <section className="text-center max-w-3xl mx-auto">
-          <Badge
-            tone="slate"
-            size="md"
-            icon={<Sparkles className="w-3.5 h-3.5" />}
-            className="bg-[#eff6ff] text-[#1d4ed8] border-blue-200"
-          >
-            Pix na hora · Cartão · Sem renovação automática
-          </Badge>
-          <h1 className="mt-4 font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-slate-950">
-            Escolha como evoluir sua redação <span className="text-[#1d4ed8]">para o ENEM</span>
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 sm:pt-9 sm:pb-16 space-y-5 sm:space-y-10">
+        {/* Hero compacto para os cards entrarem na 1ª dobra do desktop */}
+        <section className="text-center max-w-2xl mx-auto">
+          <h1 className="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-slate-950">
+            Escolha como evoluir sua redação no ENEM
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-            Treine toda semana com correção instantânea e receba áudio de até 90s do{' '}
-            {PROFESSOR_PROFILE.name} explicando exatamente o que melhorar nas suas redações.
+          <p className="mt-2 text-sm sm:text-base text-slate-600 leading-relaxed">
+            Acesso pré-pago sem renovação automática · Pix na hora ou cartão em até 12x.
           </p>
 
           {currentUser && (
-            <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-white border border-slate-200 px-5 py-3 shadow-xs text-sm">
-              <span className="font-semibold text-slate-700">
-                Seu plano:{' '}
-                <strong className="text-slate-950">
-                  {(billing.plan as string) === 'combo_30d' ||
-                  (billing.plan === 'ai_30d' && billing.humanCreditsRemaining > 0)
-                    ? 'Com Professor (30 dias)'
-                    : getPlanLabel(billing.plan)}
-                </strong>
+            <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2.5 rounded-full bg-white border border-stone-200 px-4 py-1.5 text-xs sm:text-sm">
+              <span className="font-medium text-slate-700">
+                Plano atual:{' '}
+                <strong className="text-slate-950">{getPlanLabel(billing.plan)}</strong>
               </span>
-              <span className="text-slate-300" aria-hidden="true">
-                |
+              <span className="text-stone-300" aria-hidden="true">
+                ·
               </span>
-              <Badge tone="slate" className="tabular-nums bg-[#eff6ff] text-[#1d4ed8] border-blue-200">
-                IA: {billing.aiCreditsRemaining} créditos
-              </Badge>
-              <Badge tone="emerald" className="tabular-nums">
-                Professor: {billing.humanCreditsRemaining} créditos
-              </Badge>
+              <span className="font-semibold text-[#1d4ed8] tabular-nums">
+                IA {billing.aiCreditsRemaining}
+              </span>
+              <span className="text-stone-300" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-semibold text-emerald-700 tabular-nums">
+                Prof. {billing.humanCreditsRemaining}
+              </span>
             </div>
           )}
         </section>
@@ -466,175 +566,93 @@ export default function Pricing() {
           </Alert>
         )}
 
-        {/* Quick decision helper */}
-        <section
-          aria-label="Como escolher seu plano"
-          className="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-4xl mx-auto text-sm"
+        {/* Resumo clicável das 4 opções no mobile para ver tudo na 1ª dobra */}
+        <nav
+          aria-label="Opções de planos"
+          className="md:hidden grid grid-cols-2 gap-2"
         >
-          <div className="rounded-xl bg-white border border-blue-200/90 px-4 py-3">
-            <p className="font-semibold text-[#1d4ed8]">Quer evoluir mais rápido?</p>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Vá de <strong>Com Professor (R$ 54,90)</strong> — trilhas + 30 correções com IA + 3 correções com áudio do professor.
-            </p>
-          </div>
-          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-3">
-            <p className="font-semibold text-slate-900">Quer treinar bastante gastando pouco?</p>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Vá de <strong>Prática (R$ 24,90)</strong> — trilhas de prática + 30 correções com IA por 30 dias.
-            </p>
-          </div>
-          <div className="rounded-xl bg-white border border-slate-200/90 px-4 py-3">
-            <p className="font-semibold text-emerald-800">Quer testar o áudio do professor?</p>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Comece na <strong>Correção avulsa (R$ 19,90)</strong> — 1ª correção com o professor, crédito válido por 12 meses.
-            </p>
-          </div>
-        </section>
+          {[
+            { href: '#plano-gratis', label: 'Grátis', price: 'R$ 0', accent: false },
+            { href: '#plano-pratica', label: 'Prática', price: 'R$ 24,90', accent: false },
+            { href: '#plano-professor', label: 'Com Prof.', price: 'R$ 54,90', accent: true },
+            { href: '#avulsas', label: 'Avulsa', price: 'R$ 19,90', accent: false },
+          ].map((opt) => (
+            <a
+              key={opt.href}
+              href={opt.href}
+              onClick={(e) => {
+                e.preventDefault();
+                const id = opt.href.slice(1);
+                document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-2 text-xs transition-colors ${
+                opt.accent
+                  ? 'border-[#1d4ed8]/60 bg-[#f8faff] text-[#1e40af]'
+                  : 'border-stone-200 bg-white text-slate-800 hover:border-stone-300'
+              }`}
+            >
+              <span className="font-semibold truncate">{opt.label}</span>
+              <span className="font-serif text-sm font-semibold tabular-nums shrink-0 text-slate-950">
+                {opt.price}
+              </span>
+            </a>
+          ))}
+        </nav>
 
-        {/* Compact 10-second comparison table */}
-        <section
-          aria-labelledby="compare-plans-heading"
-          className="max-w-5xl mx-auto rounded-2xl bg-white border border-slate-200/90 overflow-hidden"
-        >
-          <div className="px-4 sm:px-6 py-3.5 border-b border-slate-100 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="compare-plans-heading" className="text-sm sm:text-base font-semibold text-slate-950">
-              Compare em 10 segundos
-            </h2>
-            <p className="text-xs text-slate-600">
-              <span className="md:hidden font-medium text-[#1d4ed8]">Deslize para ver todos → · </span>
-              Sem renovação automática · Pix ou cartão
-            </p>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-xs sm:text-[13px] border-collapse">
-              <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-700">
-                  <th className="py-2.5 px-4 font-semibold w-36">Critério</th>
-                  <th className="py-2.5 px-4 font-semibold">Grátis</th>
-                  <th className="py-2.5 px-4 font-semibold text-[#1d4ed8] bg-[#eff6ff]/60">
-                    {BILLING_CATALOG.combo_hybrid_30d.name}
-                  </th>
-                  <th className="py-2.5 px-4 font-semibold">
-                    {BILLING_CATALOG.pass_ai_30d.name}
-                  </th>
-                  <th className="py-2.5 px-4 font-semibold">Avulsa</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                <tr>
-                  <th scope="row" className="py-2.5 px-4 font-medium text-slate-900">
-                    Para quem é
-                  </th>
-                  <td className="py-2.5 px-4">Testar a plataforma</td>
-                  <td className="py-2.5 px-4 bg-[#eff6ff]/40 font-medium text-slate-900">
-                    Evoluir com IA + Prof. Diego
-                  </td>
-                  <td className="py-2.5 px-4">Treinar volume gastando pouco</td>
-                  <td className="py-2.5 px-4">Testar o áudio do professor</td>
-                </tr>
-                <tr>
-                  <th scope="row" className="py-2.5 px-4 font-medium text-slate-900">
-                    Correções incluídas
-                  </th>
-                  <td className="py-2.5 px-4 tabular-nums">
-                    {FREE_INITIAL_AI_CREDITS} com IA
-                  </td>
-                  <td className="py-2.5 px-4 bg-[#eff6ff]/40 tabular-nums font-medium text-slate-900">
-                    {BILLING_CATALOG.combo_hybrid_30d.aiCreditsGrant} com IA +{' '}
-                    {BILLING_CATALOG.combo_hybrid_30d.humanCreditsGrant} com professor + 5 trilhas
-                  </td>
-                  <td className="py-2.5 px-4 tabular-nums">
-                    {PASS_MONTHLY_AI_CREDITS} com IA + 5 trilhas
-                  </td>
-                  <td className="py-2.5 px-4 tabular-nums">
-                    {BILLING_CATALOG.human_1.humanCreditsGrant} com professor
-                  </td>
-                </tr>
-                <tr>
-                  <th scope="row" className="py-2.5 px-4 font-medium text-slate-900">
-                    Prazo de retorno
-                  </th>
-                  <td className="py-2.5 px-4">~30s (IA)</td>
-                  <td className="py-2.5 px-4 bg-[#eff6ff]/40">
-                    ~30s (IA) · até 48h úteis (Prof.)
-                  </td>
-                  <td className="py-2.5 px-4">~30s (IA)</td>
-                  <td className="py-2.5 px-4">Até 48h úteis + áudio 90s</td>
-                </tr>
-                <tr>
-                  <th scope="row" className="py-2.5 px-4 font-medium text-slate-900">
-                    Preço e validade
-                  </th>
-                  <td className="py-2.5 px-4 tabular-nums font-semibold text-slate-900">
-                    R$ 0 · sem cartão
-                  </td>
-                  <td className="py-2.5 px-4 bg-[#eff6ff]/40 tabular-nums">
-                    <span className="font-semibold text-[#1d4ed8]">
-                      {BILLING_CATALOG.combo_hybrid_30d.priceFormatted}
-                    </span>{' '}
-                    · passe 30 dias (créd. prof. 12 meses)
-                  </td>
-                  <td className="py-2.5 px-4 tabular-nums">
-                    <span className="font-semibold text-slate-900">
-                      {BILLING_CATALOG.pass_ai_30d.priceFormatted}
-                    </span>{' '}
-                    · passe 30 dias
-                  </td>
-                  <td className="py-2.5 px-4 tabular-nums">
-                    <span className="font-semibold text-slate-900">
-                      {BILLING_CATALOG.human_1.priceFormatted}
-                    </span>{' '}
-                    · crédito válido 12 meses
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
+        {/* Bloco 1: Planos de 30 dias em ordem crescente (Grátis → Prática → Com Professor) */}
+        <section aria-labelledby="main-plans-heading">
+          <h2 id="main-plans-heading" className="sr-only">
+            Planos principais
+          </h2>
 
-        {/* Main 3-Plan Storefront: Grátis · Com Professor · Prática */}
-        <section aria-labelledby="main-plans-heading" className="space-y-6">
-          <div className="sr-only">
-            <h2 id="main-plans-heading">Planos principais</h2>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 items-stretch">
             {/* 1. Grátis */}
-            <Card padding="lg" className="flex flex-col justify-between bg-white">
+            <div
+              id="plano-gratis"
+              className="scroll-mt-20 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 flex flex-col justify-between"
+            >
               <div>
-                <div className="mb-3 flex flex-col items-start gap-2">
-                  <div className="min-h-[24px] flex items-center">
-                    <Badge tone="slate">Para começar</Badge>
-                  </div>
-                  <h3 className="font-serif text-2xl font-semibold text-slate-950">Grátis</h3>
-                </div>
-                <p className="text-sm text-slate-600 leading-relaxed mb-5">
-                  2 correções com IA + diagnóstico das 5 competências e plano de estudo.
-                </p>
-                <p className="text-4xl font-bold text-slate-950 tabular-nums">R$ 0</p>
-                <p className="text-xs text-slate-500 mt-1">sem cartão de crédito · entra em 10s</p>
+                <h3 className="text-base font-semibold text-slate-950">Grátis</h3>
+                <p className="mt-0.5 text-sm text-slate-600">Para testar a plataforma</p>
 
-                <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
+                <p className="mt-3 sm:mt-4 font-serif text-3xl sm:text-4xl font-semibold text-slate-950 tabular-nums">
+                  R$ 0
+                </p>
+                <p className="mt-0.5 sm:mt-1 text-xs text-slate-500">Sem cartão de crédito</p>
+
+                <ul className="mt-4 sm:mt-5 space-y-1.5 sm:space-y-2 text-sm text-slate-700">
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>{FREE_INITIAL_AI_CREDITS} correções com IA ao criar sua conta</span>
+                    <CheckCircle2
+                      className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <span>{FREE_INITIAL_AI_CREDITS} correções completas com IA</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Diagnóstico nas 5 competências, como no ENEM</span>
+                    <CheckCircle2
+                      className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <span>Diagnóstico nas 5 competências (C1–C5) e plano de estudo</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Plano de estudo personalizado para a próxima redação</span>
+                    <CheckCircle2
+                      className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <span>1ª etapa grátis de cada uma das 5 trilhas</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Alerta de citação decorada (repertório de bolso)</span>
+                    <CheckCircle2
+                      className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <span>Alerta de citação decorada</span>
                   </li>
                 </ul>
               </div>
 
-              <div className="mt-8">
+              <div className="mt-5 sm:mt-6">
                 <Link
                   to={currentUser ? '/student/new-essay' : '/login'}
                   className={buttonStyles({ variant: 'secondary', size: 'lg', fullWidth: true })}
@@ -642,71 +660,48 @@ export default function Pricing() {
                   {currentUser ? 'Escrever redação' : 'Começar grátis'}
                 </Link>
               </div>
-            </Card>
+            </div>
 
-            {/* 2. Com Professor (Recomendado) */}
-            <Card
-              padding="lg"
-              className="flex flex-col justify-between border-[#1d4ed8] ring-2 ring-blue-100 shadow-md bg-white"
+            {/* 2. Prática */}
+            <div
+              id="plano-pratica"
+              className="scroll-mt-20 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 flex flex-col justify-between"
             >
               <div>
-                <div className="mb-3 flex flex-col items-start gap-2">
-                  <div className="min-h-[24px] flex flex-wrap items-center gap-2">
-                    {hybridHasDiscount && appliedCoupon ? (
-                      <Badge tone="emerald">
-                        -{appliedCoupon.percentOff}% ({appliedCoupon.code})
-                      </Badge>
-                    ) : (
-                      <Badge
-                        tone="slate"
-                        icon={<Star className="w-3 h-3 fill-current" />}
-                        className="bg-[#eff6ff] text-[#1d4ed8] border-blue-200"
-                      >
-                        {hybridItem.badge || 'Recomendado'}
-                      </Badge>
-                    )}
-                    <Badge tone="emerald" icon={<Mic className="w-3 h-3" />}>
-                      Áudio até 90s
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base font-semibold text-slate-950">{practiceItem.name}</h3>
+                  {practiceHasDiscount && appliedCoupon && (
+                    <Badge tone="emerald">
+                      -{appliedCoupon.percentOff}% ({appliedCoupon.code})
                     </Badge>
-                  </div>
-                  <h3 className="font-serif text-2xl font-semibold text-slate-950">
-                    {hybridItem.name}
-                  </h3>
+                  )}
                 </div>
-
-                <p className="text-sm text-slate-600 leading-relaxed mb-5">
-                  {hybridItem.shortDescription}
+                <p className="mt-0.5 sm:mt-1 text-sm text-slate-600">
+                  Para treinar volume toda semana gastando pouco
                 </p>
 
-                {hybridHasDiscount ? (
-                  <div className="flex items-baseline gap-2.5 flex-wrap">
-                    <span className="text-lg font-semibold text-slate-400 line-through tabular-nums">
-                      {hybridItem.priceFormatted}
-                    </span>
-                    <p className="text-4xl font-bold text-emerald-700 tabular-nums">
-                      {formatBrl(hybridFinalCents)}
+                <div className="mt-3 sm:mt-4 flex items-baseline gap-2.5 flex-wrap">
+                  {practiceHasDiscount ? (
+                    <>
+                      <span className="text-base font-semibold text-slate-400 line-through tabular-nums">
+                        {practiceItem.priceFormatted}
+                      </span>
+                      <p className="font-serif text-3xl sm:text-4xl font-semibold text-emerald-700 tabular-nums">
+                        {formatBrl(practiceFinalCents)}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="font-serif text-3xl sm:text-4xl font-semibold text-slate-950 tabular-nums">
+                      {practiceItem.priceFormatted}
                     </p>
-                  </div>
-                ) : (
-                  <p className="text-4xl font-bold text-slate-950 tabular-nums">
-                    {hybridItem.priceFormatted}
-                  </p>
-                )}
-                {hybridItem.installmentsNote && (
-                  <p className="text-xs text-slate-500 mt-1">{hybridItem.installmentsNote}</p>
-                )}
-
-                <div className="mt-3 rounded-xl bg-[#eff6ff] px-3.5 py-2.5 space-y-0.5">
-                  <p className="text-xs font-semibold text-[#1d4ed8]">
-                    Separados custariam R$ 84,60 — economia de R$ 29,70
-                  </p>
-                  <p className="text-xs font-medium text-slate-600">
-                    Menos que 1 aula particular
-                  </p>
+                  )}
                 </div>
+                <p className="mt-0.5 sm:mt-1 text-xs text-slate-500">
+                  {practiceItem.installmentsNote || 'Passe de 30 dias · sem renovação automática'}
+                </p>
 
-                <ul className="mt-5 space-y-2.5 text-sm text-slate-700">
-                  {hybridItem.features.map((feat) => (
+                <ul className="mt-4 sm:mt-5 space-y-1.5 sm:space-y-2 text-sm text-slate-700">
+                  {practiceItem.features.map((feat) => (
                     <li key={feat} className="flex items-start gap-2">
                       <CheckCircle2
                         className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
@@ -718,7 +713,97 @@ export default function Pricing() {
                 </ul>
               </div>
 
-              <div className="mt-8 space-y-3">
+              <div className="mt-5 sm:mt-6 space-y-2.5">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  fullWidth
+                  loading={loadingSku === 'pass_ai_30d'}
+                  disabled={Boolean(loadingSku && loadingSku !== 'pass_ai_30d')}
+                  onClick={() => handleBuy('pass_ai_30d')}
+                  iconRight={<ArrowRight className="w-4 h-4" />}
+                >
+                  {loadingSku === 'pass_ai_30d'
+                    ? 'Abrindo Mercado Pago...'
+                    : 'Escolher Prática'}
+                </Button>
+                {!currentUser && (
+                  <p className="text-center text-xs text-slate-500">
+                    Acesso rápido com Google
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* 3. Com Professor (único destaque editorial) */}
+            <div
+              id="plano-professor"
+              className="scroll-mt-20 rounded-2xl border-2 border-[#1d4ed8] bg-[#f8faff] p-5 sm:p-6 flex flex-col justify-between shadow-sm"
+            >
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base font-semibold text-slate-950 inline-flex items-center gap-1.5">
+                    <Star
+                      className="w-4 h-4 text-[#1d4ed8] fill-[#1d4ed8] shrink-0"
+                      aria-hidden="true"
+                    />
+                    {hybridItem.name}
+                  </h3>
+                  {hybridHasDiscount && appliedCoupon ? (
+                    <Badge tone="emerald">
+                      -{appliedCoupon.percentOff}% ({appliedCoupon.code})
+                    </Badge>
+                  ) : (
+                    <span className="text-xs font-semibold text-[#1d4ed8]">
+                      {hybridItem.badge || 'Mais escolhido'}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 sm:mt-1 text-sm text-slate-600">
+                  Treine com IA e valide com o {PROFESSOR_PROFILE.shortName}
+                </p>
+
+                <div className="mt-3 sm:mt-4 flex items-baseline gap-2.5 flex-wrap">
+                  {hybridHasDiscount ? (
+                    <>
+                      <span className="text-base font-semibold text-slate-400 line-through tabular-nums">
+                        {hybridItem.priceFormatted}
+                      </span>
+                      <p className="font-serif text-3xl sm:text-4xl font-semibold text-emerald-700 tabular-nums">
+                        {formatBrl(hybridFinalCents)}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="font-serif text-3xl sm:text-4xl font-semibold text-slate-950 tabular-nums">
+                      {hybridItem.priceFormatted}
+                    </p>
+                  )}
+                </div>
+                <p className="mt-0.5 sm:mt-1 text-xs text-slate-600">
+                  {hybridItem.installmentsNote || 'Passe de 30 dias · sem renovação automática'}
+                </p>
+
+                <p className="mt-3 rounded-xl bg-[#eff6ff] border border-blue-200/70 px-3 py-2 text-xs text-[#1e40af] tabular-nums">
+                  <span className="whitespace-nowrap">Prática (R$&nbsp;24,90)</span> +{' '}
+                  <span className="whitespace-nowrap">3 avulsas (R$&nbsp;59,70)</span> ={' '}
+                  <span className="whitespace-nowrap">R$&nbsp;84,60</span> ·{' '}
+                  <strong className="whitespace-nowrap">Economize R$&nbsp;29,70</strong>
+                </p>
+
+                <ul className="mt-4 space-y-1.5 sm:space-y-2 text-sm text-slate-800">
+                  {hybridItem.features.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2">
+                      <CheckCircle2
+                        className="w-4 h-4 text-[#1d4ed8] shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mt-5 sm:mt-6 space-y-2.5">
                 {professorSlots && !professorSlots.isFull && professorSlots.available <= 8 && (
                   <p className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-3 py-1.5 text-center tabular-nums">
                     Restam {professorSlots.available} de {professorSlots.limit} vagas este mês
@@ -741,103 +826,36 @@ export default function Pricing() {
                     />
                   </div>
                 ) : (
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    fullWidth
-                    loading={loadingSku === 'combo_hybrid_30d'}
-                    disabled={Boolean(loadingSku && loadingSku !== 'combo_hybrid_30d')}
-                    onClick={() => handleBuy('combo_hybrid_30d')}
-                    iconRight={<ArrowRight className="w-4 h-4" />}
-                  >
-                    {loadingSku === 'combo_hybrid_30d'
-                      ? 'Abrindo Mercado Pago...'
-                      : currentUser
-                      ? 'Escolher Com Professor'
-                      : 'Entrar e ativar'}
-                  </Button>
-                )}
-              </div>
-            </Card>
-
-            {/* 3. Prática */}
-            <Card padding="lg" className="flex flex-col justify-between bg-white">
-              <div>
-                <div className="mb-3 flex flex-col items-start gap-2">
-                  <div className="min-h-[24px] flex items-center">
-                    {practiceHasDiscount && appliedCoupon ? (
-                      <Badge tone="emerald">
-                        -{appliedCoupon.percentOff}% ({appliedCoupon.code})
-                      </Badge>
-                    ) : (
-                      <Badge tone="slate">Plano de 30 dias</Badge>
+                  <>
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      loading={loadingSku === 'combo_hybrid_30d'}
+                      disabled={Boolean(loadingSku && loadingSku !== 'combo_hybrid_30d')}
+                      onClick={() => handleBuy('combo_hybrid_30d')}
+                      iconRight={<ArrowRight className="w-4 h-4" />}
+                    >
+                      {loadingSku === 'combo_hybrid_30d'
+                        ? 'Abrindo Mercado Pago...'
+                        : 'Escolher Com Professor'}
+                    </Button>
+                    {!currentUser && (
+                      <p className="text-center text-xs text-slate-500">
+                        Acesso rápido com Google
+                      </p>
                     )}
-                  </div>
-                  <h3 className="font-serif text-2xl font-semibold text-slate-950">
-                    {practiceItem.name}
-                  </h3>
-                </div>
-
-                <p className="text-sm text-slate-600 leading-relaxed mb-5">
-                  {practiceItem.shortDescription}
-                </p>
-
-                {practiceHasDiscount ? (
-                  <div className="flex items-baseline gap-2.5 flex-wrap">
-                    <span className="text-lg font-semibold text-slate-400 line-through tabular-nums">
-                      {practiceItem.priceFormatted}
-                    </span>
-                    <p className="text-4xl font-bold text-emerald-700 tabular-nums">
-                      {formatBrl(practiceFinalCents)}
-                    </p>
-                  </div>
-                ) : (
-                  <p className="text-4xl font-bold text-slate-950 tabular-nums">
-                    {practiceItem.priceFormatted}
-                  </p>
+                  </>
                 )}
-                {practiceItem.installmentsNote && (
-                  <p className="text-xs text-slate-500 mt-1">{practiceItem.installmentsNote}</p>
-                )}
-
-                <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
-                  {practiceItem.features.map((feat) => (
-                    <li key={feat} className="flex items-start gap-2">
-                      <CheckCircle2
-                        className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
               </div>
-
-              <div className="mt-8">
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  fullWidth
-                  loading={loadingSku === 'pass_ai_30d'}
-                  disabled={Boolean(loadingSku && loadingSku !== 'pass_ai_30d')}
-                  onClick={() => handleBuy('pass_ai_30d')}
-                  iconRight={<ArrowRight className="w-4 h-4" />}
-                >
-                  {loadingSku === 'pass_ai_30d'
-                    ? 'Abrindo Mercado Pago...'
-                    : currentUser
-                    ? 'Escolher Prática'
-                    : 'Entrar e ativar'}
-                </Button>
-              </div>
-            </Card>
+            </div>
           </div>
         </section>
 
-        {/* Optional Campaign Card: Annual Pass (only via ?anual=1 or ?sku=pass_ai_annual) */}
+        {/* Oferta anual opcional (apenas via ?anual=1 ou ?sku=pass_ai_annual) */}
         {showAnnualOffer && (
           <section aria-labelledby="annual-plan-heading">
-            <Card padding="lg" className="border-slate-300 bg-white shadow-xs">
+            <div className="rounded-2xl border border-stone-300 bg-white p-6">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                 <div className="lg:col-span-8 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
@@ -876,19 +894,19 @@ export default function Pricing() {
                   </ul>
                 </div>
 
-                <div className="lg:col-span-4 rounded-2xl bg-[#f7f8fa] border border-slate-200/90 p-5 space-y-4 text-center lg:text-left">
+                <div className="lg:col-span-4 rounded-2xl bg-[#f6f4ef] border border-stone-200 p-5 space-y-4 text-center lg:text-left">
                   <div>
                     {annualHasDiscount ? (
                       <div className="flex items-baseline justify-center lg:justify-start gap-2.5 flex-wrap">
                         <span className="text-base font-semibold text-slate-400 line-through tabular-nums">
                           {annualItem.priceFormatted}
                         </span>
-                        <p className="text-3xl font-bold text-emerald-700 tabular-nums">
+                        <p className="font-serif text-3xl font-semibold text-emerald-700 tabular-nums">
                           {formatBrl(annualFinalCents)}
                         </p>
                       </div>
                     ) : (
-                      <p className="text-3xl font-bold text-slate-950 tabular-nums">
+                      <p className="font-serif text-3xl font-semibold text-slate-950 tabular-nums">
                         {annualItem.priceFormatted}
                       </p>
                     )}
@@ -907,17 +925,151 @@ export default function Pricing() {
                   >
                     {loadingSku === 'pass_ai_annual'
                       ? 'Abrindo Mercado Pago...'
-                      : currentUser
-                      ? 'Ativar plano anual'
-                      : 'Entrar e ativar'}
+                      : 'Ativar plano anual'}
                   </Button>
                 </div>
               </div>
-            </Card>
+            </div>
           </section>
         )}
 
-        {/* Discreet expandable Coupon Box */}
+        {/* Bloco 2: Correções avulsas com o Prof. Diego (card unificado com seletor 1 / 5 / 12) */}
+        <section
+          id="avulsas"
+          aria-labelledby="human-plans-heading"
+          className="scroll-mt-20 rounded-2xl bg-white border border-stone-200 p-5 sm:p-7"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-6 space-y-3">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                <Mic className="w-3.5 h-3.5" aria-hidden="true" />
+                Áudio explicativo de até 90s
+              </div>
+              <h2
+                id="human-plans-heading"
+                className="font-serif text-2xl font-semibold tracking-tight text-slate-950"
+              >
+                Prefere só a correção do professor?
+              </h2>
+              <ul className="space-y-2 text-sm text-slate-700">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2
+                    className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>Correção linha a linha na matriz INEP (C1–C5)</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2
+                    className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Áudio do {PROFESSOR_PROFILE.shortName} em até 48h úteis
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2
+                    className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>Créditos válidos por 12 meses</span>
+                </li>
+              </ul>
+              <p className="text-xs text-slate-500 leading-relaxed pt-1">
+                Não inclui trilhas nem correções com IA — ideal para testar o professor ou reforçar
+                seu saldo.
+              </p>
+            </div>
+
+            <div className="lg:col-span-6 space-y-3.5">
+              <div
+                role="radiogroup"
+                aria-label="Quantidade de correções avulsas com o professor"
+                className="space-y-2"
+              >
+                {HUMAN_PACK_OPTIONS.map((opt) => {
+                  const item = BILLING_CATALOG[opt.sku];
+                  const selected = selectedHumanSku === opt.sku;
+                  const hasDiscount = Boolean(appliedCoupon && isCouponApplicableToSku(opt.sku));
+                  const finalCents = getDiscountedPriceCents(item.priceCents, opt.sku);
+
+                  return (
+                    <button
+                      key={opt.sku}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setSelectedHumanSku(opt.sku)}
+                      className={`w-full rounded-xl border px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] ${
+                        selected
+                          ? 'border-[#1d4ed8] bg-[#eff6ff]/60'
+                          : 'border-stone-200 bg-white hover:border-stone-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          aria-hidden="true"
+                          className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                            selected ? 'border-[#1d4ed8]' : 'border-stone-300'
+                          }`}
+                        >
+                          {selected && <span className="w-2 h-2 rounded-full bg-[#1d4ed8]" />}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-slate-950">
+                              {opt.title}
+                            </span>
+                            {opt.discountBadge && (
+                              <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 rounded-full px-2 py-0.5 tabular-nums">
+                                {opt.discountBadge}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-600 tabular-nums">{opt.meta}</p>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        {hasDiscount ? (
+                          <div className="flex flex-col items-end">
+                            <span className="text-[11px] text-slate-400 line-through tabular-nums">
+                              {item.priceFormatted}
+                            </span>
+                            <span className="font-serif text-lg font-semibold text-emerald-700 tabular-nums">
+                              {formatBrl(finalCents)}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="font-serif text-lg font-semibold text-slate-950 tabular-nums">
+                            {item.priceFormatted}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <Button
+                variant="secondary"
+                size="lg"
+                fullWidth
+                loading={loadingSku === selectedHumanSku}
+                disabled={Boolean(loadingSku && loadingSku !== selectedHumanSku)}
+                onClick={() => handleBuy(selectedHumanSku)}
+                iconRight={<ArrowRight className="w-4 h-4" />}
+              >
+                {loadingSku === selectedHumanSku
+                  ? 'Abrindo Mercado Pago...'
+                  : selectedHumanOption.ctaLabel}
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* Cupom de desconto discreto */}
         <section aria-label="Cupom de desconto" className="text-center">
           {!showCouponBox && !appliedCoupon ? (
             <button
@@ -926,17 +1078,17 @@ export default function Pricing() {
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#1d4ed8] transition-colors cursor-pointer"
             >
               <Tag className="w-3.5 h-3.5" aria-hidden="true" />
-              Tem um cupom de desconto? Aplicar aqui
+              Tem um cupom de desconto?
             </button>
           ) : (
-            <Card padding="md" className="max-w-2xl mx-auto text-left">
+            <div className="max-w-xl mx-auto rounded-2xl bg-white border border-stone-200 p-4 text-left">
               <form
                 onSubmit={handleApplyCoupon}
                 className="flex flex-col sm:flex-row sm:items-center gap-3"
               >
-                <div className="flex items-center gap-2 text-sm font-bold text-slate-800 shrink-0">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-800 shrink-0">
                   <Tag className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
-                  <span>Cupom de desconto</span>
+                  <span>Cupom</span>
                 </div>
                 <div className="flex flex-1 gap-2">
                   <input
@@ -977,8 +1129,7 @@ export default function Pricing() {
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
                   <span>
-                    Cupom <strong>{appliedCoupon.code}</strong> ativo: -{appliedCoupon.percentOff}% de
-                    desconto
+                    Cupom <strong>{appliedCoupon.code}</strong> ativo: -{appliedCoupon.percentOff}%
                     {appliedCoupon.description ? ` · ${appliedCoupon.description}` : ''}.
                   </span>
                 </div>
@@ -986,8 +1137,7 @@ export default function Pricing() {
 
               {!currentUser && cupomParam && !appliedCoupon && !couponError && (
                 <p className="mt-2.5 text-xs font-medium text-[#1d4ed8]">
-                  Entre com sua conta Google para validar e aplicar o cupom{' '}
-                  <strong>{cupomParam}</strong> no checkout.
+                  Entre com sua conta Google para aplicar o cupom <strong>{cupomParam}</strong>.
                 </p>
               )}
 
@@ -996,164 +1146,88 @@ export default function Pricing() {
                   {couponError}
                 </p>
               )}
-            </Card>
+            </div>
           )}
         </section>
 
-        {/* Section 2: Correção avulsa com o professor */}
-        <section aria-labelledby="human-plans-heading" className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700 mb-1">
-                Áudio explicativo de até 90s · Retorno em até 48h úteis
-              </p>
-              <h2
-                id="human-plans-heading"
-                className="font-serif text-2xl sm:text-3xl font-semibold text-slate-950 flex items-center gap-2.5"
-              >
-                <GraduationCap className="w-7 h-7 text-emerald-600 shrink-0" aria-hidden="true" />
-                Correção avulsa com o professor
+        {/* Bloco 3: Tabela comparativa após os cards (recolhível no mobile) */}
+        <section aria-labelledby="compare-plans-heading">
+          <div className="hidden md:block rounded-2xl bg-white border border-stone-200 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-stone-100">
+              <h2 id="compare-plans-heading" className="text-sm font-semibold text-slate-950">
+                Compare o que está incluído
               </h2>
             </div>
-            <p className="text-sm text-slate-600">
-              {PROFESSOR_PROFILE.name} corrige seguindo a matriz oficial do INEP (C1–C5). Créditos válidos por 12 meses.
-            </p>
+            {comparisonTable}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            {humanSkus.map((sku) => {
-              const item = BILLING_CATALOG[sku];
-              const isEntryDoor = sku === 'human_1';
-              const hasDiscount = Boolean(appliedCoupon && isCouponApplicableToSku(sku));
-              const finalCents = getDiscountedPriceCents(item.priceCents, sku);
-              return (
-                <Card
-                  key={sku}
-                  padding="lg"
-                  className={`flex flex-col justify-between bg-white ${
-                    isEntryDoor ? 'border-emerald-500 ring-2 ring-emerald-100 shadow-md' : ''
-                  }`}
-                >
-                  <div>
-                    <div className="mb-2 flex flex-col items-start gap-2">
-                      <div className="min-h-[22px] flex items-center">
-                        {hasDiscount && appliedCoupon ? (
-                          <Badge tone="emerald">
-                            -{appliedCoupon.percentOff}% ({appliedCoupon.code})
-                          </Badge>
-                        ) : (
-                          item.badge && <Badge tone="emerald">{item.badge}</Badge>
-                        )}
-                      </div>
-                      <h3 className="text-lg font-bold text-slate-900">{item.name}</h3>
-                    </div>
-                    <p className="text-sm text-slate-600 leading-relaxed mb-5">
-                      {item.shortDescription}
-                    </p>
-                    {hasDiscount ? (
-                      <div className="flex items-baseline gap-2.5 flex-wrap">
-                        <span className="text-base font-semibold text-slate-400 line-through tabular-nums">
-                          {item.priceFormatted}
-                        </span>
-                        <p className="text-3xl font-bold text-emerald-700 tabular-nums">
-                          {formatBrl(finalCents)}
-                        </p>
-                      </div>
-                    ) : (
-                      <p className="text-3xl font-bold text-slate-950 tabular-nums">
-                        {item.priceFormatted}
-                      </p>
-                    )}
-                    {item.installmentsNote && (
-                      <p className="text-xs text-slate-500 mt-1">{item.installmentsNote}</p>
-                    )}
-
-                    {isEntryDoor && (
-                      <p className="mt-3 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2 text-xs font-semibold text-emerald-800">
-                        1ª correção com o professor por R$ 19,90 — experimente o áudio de até 90s
-                      </p>
-                    )}
-
-                    <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
-                      {item.features.map((feat) => (
-                        <li key={feat} className="flex items-start gap-2">
-                          <CheckCircle2
-                            className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
-                            aria-hidden="true"
-                          />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="mt-8">
-                    <Button
-                      variant={isEntryDoor ? 'primary' : 'secondary'}
-                      size="lg"
-                      fullWidth
-                      loading={loadingSku === sku}
-                      disabled={Boolean(loadingSku && loadingSku !== sku)}
-                      onClick={() => handleBuy(sku)}
-                      iconRight={<ArrowRight className="w-4 h-4" />}
-                    >
-                      {loadingSku === sku
-                        ? 'Abrindo Mercado Pago...'
-                        : currentUser
-                        ? isEntryDoor
-                          ? 'Garantir 1ª correção'
-                          : 'Comprar pacote'
-                        : 'Entrar e comprar'}
-                    </Button>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
+          <details className="md:hidden group rounded-2xl bg-white border border-stone-200 overflow-hidden">
+            <summary className="cursor-pointer list-none px-5 py-4 font-semibold text-sm text-slate-950 flex items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+              <span>Comparar todos os planos</span>
+              <span
+                className="text-[#1d4ed8] text-xl font-normal transition-transform duration-200 group-open:rotate-45 shrink-0"
+                aria-hidden="true"
+              >
+                +
+              </span>
+            </summary>
+            <div className="border-t border-stone-100">{comparisonTable}</div>
+          </details>
         </section>
 
-        {/* Trust strip */}
-        <section className="rounded-2xl bg-white border border-slate-200/90 p-6 grid grid-cols-1 sm:grid-cols-3 gap-5 text-sm">
+        {/* Bloco 4: Faixa de confiança + FAQ em acordeão */}
+        <section className="rounded-2xl bg-white border border-stone-200 p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
           <div className="flex items-start gap-3">
             <QrCode className="w-5 h-5 text-[#1d4ed8] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p className="font-bold text-slate-900">Pix instantâneo</p>
+              <p className="font-semibold text-slate-900">Pix na hora</p>
               <p className="text-slate-600 text-xs mt-0.5">
-                Pagou, liberou na hora sem esperar compensação bancária.
+                Liberação imediata sem esperar compensação.
               </p>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <CreditCard className="w-5 h-5 text-[#1d4ed8] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p className="font-bold text-slate-900">Cartão de crédito</p>
+              <p className="font-semibold text-slate-900">Cartão em até 12x</p>
               <p className="text-slate-600 text-xs mt-0.5">
-                Checkout seguro processado diretamente pelo Mercado Pago.
+                Checkout seguro pelo Mercado Pago.
               </p>
             </div>
           </div>
           <div className="flex items-start gap-3">
             <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p className="font-bold text-slate-900">Garantia de 7 dias</p>
+              <p className="font-semibold text-slate-900">Garantia de 7 dias</p>
               <p className="text-slate-600 text-xs mt-0.5">
-                Não gostou? Devolvemos seu dinheiro em até 7 dias, desde que os créditos não tenham sido usados.
+                Reembolso integral em até 7 dias corridos caso os créditos não tenham sido usados
+                (Art. 49 do CDC).
               </p>
             </div>
           </div>
         </section>
 
-        {/* FAQ */}
-        <section aria-labelledby="faq-heading" className="max-w-3xl mx-auto space-y-4">
-          <h2 id="faq-heading" className="font-serif text-2xl sm:text-3xl font-semibold text-slate-950 text-center mb-6">
-            Dúvidas frequentes sobre planos e pagamento
+        <section aria-labelledby="faq-heading" className="max-w-3xl mx-auto pt-2">
+          <h2
+            id="faq-heading"
+            className="font-serif text-2xl font-semibold tracking-tight text-slate-950 mb-4"
+          >
+            Perguntas frequentes
           </h2>
-          <div className="space-y-3">
+          <div className="divide-y divide-stone-200 border-t border-b border-stone-200">
             {faqs.map((faq) => (
-              <Card key={faq.q} padding="md">
-                <h3 className="text-sm sm:text-base font-bold text-slate-900">{faq.q}</h3>
-                <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">{faq.a}</p>
-              </Card>
+              <details key={faq.q} className="group py-4">
+                <summary className="cursor-pointer list-none font-semibold text-sm sm:text-base text-slate-950 flex items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                  <span>{faq.q}</span>
+                  <span
+                    className="text-[#1d4ed8] text-xl font-normal transition-transform duration-200 group-open:rotate-45 shrink-0"
+                    aria-hidden="true"
+                  >
+                    +
+                  </span>
+                </summary>
+                <p className="mt-2.5 text-sm text-slate-600 leading-relaxed pr-6">{faq.a}</p>
+              </details>
             ))}
           </div>
         </section>

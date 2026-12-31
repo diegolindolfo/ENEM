@@ -554,8 +554,8 @@ export default function LandingPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-stretch">
-              {/* Grátis (3º no mobile, 1º no desktop) */}
-              <div className="order-3 md:order-1 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 flex flex-col justify-between">
+              {/* Grátis */}
+              <div className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 flex flex-col justify-between">
                 <div>
                   <h3 className="text-base font-semibold text-slate-950">Grátis</h3>
                   <p className="mt-2 font-serif text-3xl font-semibold text-slate-950 tabular-nums">
@@ -595,8 +595,52 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* Com Professor (1º no mobile, centro no desktop) */}
-              <div className="order-1 md:order-2 rounded-2xl border-2 border-[#1d4ed8] bg-[#f8faff] p-5 sm:p-6 flex flex-col justify-between shadow-sm">
+              {/* Prática */}
+              <div className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 flex flex-col justify-between">
+                <div>
+                  <h3 className="text-base font-semibold text-slate-950">Prática</h3>
+                  <p className="mt-2 font-serif text-3xl font-semibold text-slate-950 tabular-nums">
+                    R$ 24,90
+                  </p>
+                  <p className="mt-0.5 text-sm text-slate-600">Passe de 30 dias</p>
+
+                  <ul className="mt-4 space-y-2 text-sm sm:text-base text-slate-700">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
+                        aria-hidden="true"
+                      />
+                      <span>Trilhas de prática guiada</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
+                        aria-hidden="true"
+                      />
+                      <span>30 correções com IA</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2
+                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
+                        aria-hidden="true"
+                      />
+                      <span>Nota C1–C5 e alerta de citação decorada</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="mt-5">
+                  <Link
+                    to="/planos"
+                    className={buttonStyles({ variant: 'secondary', size: 'md', fullWidth: true })}
+                  >
+                    Escolher Prática
+                  </Link>
+                </div>
+              </div>
+
+              {/* Com Professor */}
+              <div className="rounded-2xl border-2 border-[#1d4ed8] bg-[#f8faff] p-5 sm:p-6 flex flex-col justify-between shadow-sm">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-base font-semibold text-slate-950 inline-flex items-center gap-2">
@@ -648,57 +692,13 @@ export default function LandingPage() {
                   </Link>
                 </div>
               </div>
-
-              {/* Prática (2º no mobile, 3º no desktop) */}
-              <div className="order-2 md:order-3 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 flex flex-col justify-between">
-                <div>
-                  <h3 className="text-base font-semibold text-slate-950">Prática</h3>
-                  <p className="mt-2 font-serif text-3xl font-semibold text-slate-950 tabular-nums">
-                    R$ 24,90
-                  </p>
-                  <p className="mt-0.5 text-sm text-slate-600">Passe de 30 dias</p>
-
-                  <ul className="mt-4 space-y-2 text-sm sm:text-base text-slate-700">
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2
-                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
-                        aria-hidden="true"
-                      />
-                      <span>Trilhas de prática guiada</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2
-                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
-                        aria-hidden="true"
-                      />
-                      <span>30 correções com IA</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2
-                        className="w-4 h-4 text-emerald-600 shrink-0 mt-1"
-                        aria-hidden="true"
-                      />
-                      <span>Nota C1–C5 e alerta de citação decorada</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <div className="mt-5">
-                  <Link
-                    to="/planos"
-                    className={buttonStyles({ variant: 'secondary', size: 'md', fullWidth: true })}
-                  >
-                    Escolher Prática
-                  </Link>
-                </div>
-              </div>
             </div>
 
             <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-slate-600">
               <p>
                 Prefere só o olhar do professor?{' '}
                 <Link
-                  to="/planos"
+                  to="/planos#avulsas"
                   className="font-semibold text-[#1d4ed8] underline underline-offset-4 hover:text-[#1e40af] transition-colors"
                 >
                   Correção avulsa a partir de R$ 19,90

@@ -36,7 +36,7 @@ export function PageHeader({
   return (
     <header
       className={`bg-[#f7f8fa]/95 backdrop-blur-xs border-b border-slate-200/80 print:hidden ${
-        sticky ? 'sticky top-0 z-20' : ''
+        sticky ? 'md:sticky md:top-0 z-20' : ''
       }`}
     >
       <div

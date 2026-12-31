@@ -18,6 +18,7 @@ import { isDevStudentPreview } from '../../lib/devPreview';
 import { pushStudyLessons, syncLearningState } from '../../lib/learningSync';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
+import { Mascot } from '../../components/ui/Mascot';
 
 const categories = [
   { id: 'estrutura', name: 'Estrutura', icon: Layers },
@@ -351,15 +352,18 @@ export default function Study() {
       </PageHeader>
 
       <PageContainer className="space-y-5">
-        <div className="rounded-2xl bg-white border border-slate-200/90 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-slate-900 tabular-nums">
-            {totalDoneCount} de {lessons.length} lições concluídas ({totalPct}%)
-          </p>
-          <div className="w-full sm:w-56 h-2 rounded-full bg-slate-100 overflow-hidden">
-            <div
-              className="h-full bg-emerald-600 transition-[width] duration-300"
-              style={{ width: `${totalPct}%` }}
-            />
+        <div className="rounded-2xl bg-white border border-slate-200/90 px-4 sm:px-5 py-3.5 flex items-center gap-3.5">
+          <Mascot size="xs" mood="writing" className="w-11 h-11 shrink-0" />
+          <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
+            <p className="text-sm font-semibold text-slate-900 tabular-nums">
+              {totalDoneCount} de {lessons.length} lições concluídas ({totalPct}%)
+            </p>
+            <div className="w-full sm:w-56 h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div
+                className="h-full bg-emerald-600 transition-[width] duration-300"
+                style={{ width: `${totalPct}%` }}
+              />
+            </div>
           </div>
         </div>
 

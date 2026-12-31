@@ -787,10 +787,8 @@ export default function ViewEssay() {
             aria-labelledby="post-correction-diagnosis"
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
-                <div className="hidden sm:block shrink-0">
-                  <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
-                </div>
+              <div className="flex items-start gap-3 sm:gap-4 max-w-[65ch]">
+                <Mascot size="sm" mood="coach" className="w-12 h-12 sm:w-16 sm:h-16 shrink-0" />
                 <div className="space-y-1.5 min-w-0">
                   <h2
                     id="post-correction-diagnosis"

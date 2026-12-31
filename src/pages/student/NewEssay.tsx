@@ -1123,7 +1123,7 @@ export default function NewEssay() {
                       key={block.label}
                       className="rounded-xl bg-white border border-slate-200/90 p-3.5 space-y-1.5"
                     >
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#1d4ed8]">
+                      <span className="text-[13px] font-semibold text-[#1d4ed8]">
                         {block.label}
                       </span>
                       <p className="text-[13px] text-slate-700 leading-relaxed whitespace-pre-wrap">
@@ -1572,7 +1572,7 @@ export default function NewEssay() {
                         key={block.label}
                         className="rounded-2xl bg-white border border-slate-200/90 p-5 shadow-2xs flex flex-col gap-2.5"
                       >
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#1d4ed8]">
+                        <span className="text-[13px] font-semibold text-[#1d4ed8]">
                           {block.label}
                         </span>
                         <p className="text-[14px] sm:text-[15px] text-slate-700 leading-relaxed whitespace-pre-wrap">

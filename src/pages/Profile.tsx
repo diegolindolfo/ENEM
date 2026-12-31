@@ -461,7 +461,7 @@ export default function Profile() {
               </button>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-lg font-bold text-slate-900 truncate">
+                  <h2 className="text-lg font-semibold text-slate-900 truncate">
                     {greeting.isImpersonalHandle ? 'Estudante' : greeting.displayName}
                   </h2>
                   <Badge
@@ -504,7 +504,7 @@ export default function Profile() {
           {avatarPickerOpen && (
             <div className="pt-4 border-t border-slate-100 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <p className="text-[13px] font-semibold text-slate-600">
                   Escolha um avatar
                 </p>
                 {hasGooglePhoto && (
@@ -532,7 +532,7 @@ export default function Profile() {
                       className="group flex flex-col items-center gap-1.5 rounded-xl p-1.5 hover:bg-slate-50 transition-colors disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
                     >
                       <span
-                        className={`w-12 h-12 rounded-full overflow-hidden border transition-all ${
+                        className={`w-12 h-12 rounded-full overflow-hidden border transition-[border-color,box-shadow] ${
                           selected
                             ? 'border-[#1d4ed8] ring-2 ring-[#1d4ed8] ring-offset-2'
                             : 'border-slate-200/90 group-hover:border-slate-300'
@@ -541,7 +541,7 @@ export default function Profile() {
                         <BirdAvatar id={preset.id} />
                       </span>
                       <span
-                        className={`text-[11px] leading-tight text-center ${
+                        className={`text-xs leading-tight text-center ${
                           selected ? 'font-semibold text-[#1d4ed8]' : 'font-medium text-slate-600'
                         }`}
                       >
@@ -563,7 +563,7 @@ export default function Profile() {
                 <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
-                    <h2 id="billing-heading" className="text-base font-bold text-slate-900">
+                    <h2 id="billing-heading" className="text-base font-semibold text-slate-900">
                       Meu Plano e Créditos
                     </h2>
                   </div>
@@ -658,7 +658,7 @@ export default function Profile() {
 
                   {displayOrders.length > 0 && (
                     <div className="pt-4 border-t border-slate-100">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 mb-3 flex items-center gap-1.5">
+                      <p className="text-[13px] font-semibold text-slate-600 mb-3 flex items-center gap-1.5">
                         <Receipt className="w-3.5 h-3.5" aria-hidden="true" />
                         Pedidos recentes
                       </p>
@@ -762,7 +762,7 @@ export default function Profile() {
               <Card padding="none" className="overflow-hidden">
                 <form onSubmit={handleSave}>
                   <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
-                    <h2 id="goals-heading" className="text-base font-bold text-slate-900">
+                    <h2 id="goals-heading" className="text-base font-semibold text-slate-900">
                       Identidade e Metas Acadêmicas
                     </h2>
                     {!editing ? (
@@ -873,7 +873,7 @@ export default function Profile() {
 
                         <div className="p-5 flex items-start gap-3.5">
                           <div
-                            className="bg-indigo-50 text-indigo-600 p-2.5 rounded-xl shrink-0"
+                            className="bg-[#eff6ff] text-[#1d4ed8] p-2.5 rounded-xl shrink-0"
                             aria-hidden="true"
                           >
                             <BookOpen className="w-5 h-5" />
@@ -919,7 +919,7 @@ export default function Profile() {
                       <Key className="w-5 h-5" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h2 id="byok-heading" className="text-base font-bold text-slate-900">
+                      <h2 id="byok-heading" className="text-base font-semibold text-slate-900">
                         Chave Gemini Opcional da Sessão (BYOK)
                       </h2>
                       <p className="text-sm text-slate-700 mt-1 leading-relaxed">
@@ -981,9 +981,9 @@ export default function Profile() {
                       )}
 
                       {hasSavedSessionKey && !showKeyInput && (
-                        <div className="mt-4 flex items-center justify-between gap-3 bg-indigo-50 px-3.5 py-2.5 rounded-xl border border-indigo-200/80">
-                          <div className="flex items-center gap-2 text-xs text-indigo-800 font-semibold">
-                            <CheckCircle2 className="w-4 h-4 shrink-0 text-indigo-600" aria-hidden="true" />
+                        <div className="mt-4 flex items-center justify-between gap-3 bg-[#eff6ff] px-3.5 py-2.5 rounded-xl border border-blue-200/80">
+                          <div className="flex items-center gap-2 text-xs text-[#1e40af] font-semibold">
+                            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#1d4ed8]" aria-hidden="true" />
                             <span>Chave pessoal ativa nesta sessão</span>
                           </div>
                           <button
@@ -1010,13 +1010,13 @@ export default function Profile() {
             <section aria-labelledby="account-heading">
               <Card padding="none" className="overflow-hidden">
                 <div className="px-5 py-4 border-b border-slate-100">
-                  <h2 id="account-heading" className="text-base font-bold text-slate-900">
+                  <h2 id="account-heading" className="text-base font-semibold text-slate-900">
                     Informações da Conta
                   </h2>
                 </div>
                 <dl className="divide-y divide-slate-100">
                   <div className="px-5 py-4">
-                    <dt className="text-[13px] font-semibold uppercase tracking-wider text-slate-600">
+                    <dt className="text-[13px] font-semibold text-slate-600">
                       E-mail da conta
                     </dt>
                     <dd className="mt-1 text-sm font-medium text-slate-900 break-all">
@@ -1024,7 +1024,7 @@ export default function Profile() {
                     </dd>
                   </div>
                   <div className="px-5 py-4">
-                    <dt className="text-[13px] font-semibold uppercase tracking-wider text-slate-600">
+                    <dt className="text-[13px] font-semibold text-slate-600">
                       Conta criada em
                     </dt>
                     <dd className="mt-1 text-sm font-medium text-slate-900">
@@ -1080,9 +1080,9 @@ export default function Profile() {
               <LifeBuoy className="w-4 h-4 text-slate-700" aria-hidden="true" />
               <h2
                 id="support-heading"
-                className="text-[13px] font-semibold uppercase tracking-wider text-slate-700"
+                className="text-[13px] font-semibold text-slate-700"
               >
-                Privacidade (LGPD) & Suporte
+                Privacidade (LGPD) e suporte
               </h2>
             </div>
 

@@ -499,10 +499,8 @@ export default function Evolution() {
               {competencyStats && (
                 competencyStats.allMaxed ? (
                   <Card padding="md" className="border-emerald-200/90 bg-emerald-50/35 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
-                      <div className="hidden sm:block shrink-0">
-                        <Mascot size="md" mood="celebrate" />
-                      </div>
+                    <div className="flex items-start gap-3 sm:gap-4">
+                      <Mascot size="sm" mood="celebrate" className="w-12 h-12 sm:w-16 sm:h-16 shrink-0" />
                       <div className="space-y-1.5 min-w-0">
                         <h2 className="text-lg font-semibold text-slate-900 leading-snug">
                           Você está no teto: 200/200 em todas as competências
@@ -523,10 +521,8 @@ export default function Evolution() {
                   </Card>
                 ) : competencyStats.allTied ? (
                   <Card padding="md" className="border-blue-200/90 bg-[#f8faff]/50 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
-                      <div className="hidden sm:block shrink-0">
-                        <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
-                      </div>
+                    <div className="flex items-start gap-3 sm:gap-4">
+                      <Mascot size="sm" mood="coach" className="w-12 h-12 sm:w-16 sm:h-16 shrink-0" />
                       <div className="space-y-1.5 min-w-0">
                         <h2 className="text-lg font-semibold text-slate-900 leading-snug">
                           Empate geral em {competencyStats.minAvg}/200
@@ -552,10 +548,8 @@ export default function Evolution() {
                   </Card>
                 ) : competencyStats.weakestList.length > 1 ? (
                   <Card padding="md" className="border-amber-200/90 bg-amber-50/45 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
-                      <div className="hidden sm:block shrink-0">
-                        <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
-                      </div>
+                    <div className="flex items-start gap-3 sm:gap-4">
+                      <Mascot size="sm" mood="coach" className="w-12 h-12 sm:w-16 sm:h-16 shrink-0" />
                       <div className="space-y-1.5 min-w-0">
                         <h2 className="text-lg font-semibold text-slate-900 leading-snug">
                           Onde você ganha mais pontos:{' '}
@@ -584,10 +578,8 @@ export default function Evolution() {
                   </Card>
                 ) : (
                   <Card padding="md" className="border-amber-200/90 bg-amber-50/45 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
-                      <div className="hidden sm:block shrink-0">
-                        <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
-                      </div>
+                    <div className="flex items-start gap-3 sm:gap-4">
+                      <Mascot size="sm" mood="coach" className="w-12 h-12 sm:w-16 sm:h-16 shrink-0" />
                       <div className="space-y-1.5 min-w-0">
                         <h2 className="text-lg font-semibold text-slate-900 leading-snug">
                           Onde você ganha mais pontos: {competencyStats.weakestList[0].code} ·{' '}
@@ -686,7 +678,7 @@ export default function Evolution() {
                     value={fullShareUrl}
                     aria-label="Link somente leitura da evolução"
                     onFocus={(e) => e.currentTarget.select()}
-                    className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-[13px] text-slate-700 font-mono truncate focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/25 focus:border-[#1d4ed8]"
+                    className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-[13px] text-slate-700 truncate focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/25 focus:border-[#1d4ed8]"
                   />
                   <Button
                     type="button"

@@ -44,7 +44,6 @@ import {
 import { buttonStyles, textareaClassName } from '../../lib/design/styles';
 import { PageContainer, PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Alert, EmptyState } from '../../components/ui/States';
 import { Mascot } from '../../components/ui/Mascot';
@@ -190,10 +189,8 @@ function TrailsIndexView({
             {diagnosis && recommendedTrail ? (
               <Card padding="md" className="border-blue-200/90 bg-[#f8faff]/50">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
-                    <div className="hidden sm:block shrink-0">
-                      <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
-                    </div>
+                  <div className="flex items-start gap-3 sm:gap-4 max-w-[65ch]">
+                    <Mascot size="sm" mood="coach" className="w-12 h-12 sm:w-16 sm:h-16 shrink-0" />
                     <div className="space-y-1.5 min-w-0">
                       <h2 className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900">
                         {diagnosis.headline}
@@ -215,10 +212,8 @@ function TrailsIndexView({
             ) : (
               <Card padding="md" className="bg-[#f1f4f9] border-slate-200/90">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
-                    <div className="hidden sm:block shrink-0">
-                      <Mascot size="md" mood="writing" className="w-16 h-16 sm:w-20 sm:h-20" />
-                    </div>
+                  <div className="flex items-start gap-3 sm:gap-4 max-w-[65ch]">
+                    <Mascot size="sm" mood="writing" className="w-12 h-12 sm:w-16 sm:h-16 shrink-0" />
                     <div className="space-y-1 min-w-0">
                       <h2 className="font-serif text-xl font-semibold tracking-[-0.02em] text-slate-900">
                         Quer saber qual trilha priorizar primeiro?
@@ -304,11 +299,14 @@ function TrailsIndexView({
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-3 text-[13px] text-slate-600 tabular-nums">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Badge tone="indigo" size="sm">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-semibold text-[#1d4ed8]">
                           {trail.competencyCode}
-                        </Badge>
-                        <span className="text-[12px] font-medium text-slate-500">
+                        </span>
+                        <span className="text-slate-300" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="font-medium text-slate-600">
                           {trail.steps.length} etapas
                         </span>
                       </div>
@@ -395,7 +393,7 @@ function TrailsIndexView({
                     <Link
                       to={`/student/trilhas/${trail.id}`}
                       className={buttonStyles({
-                        variant: stats.isDone ? 'secondary' : 'primary',
+                        variant: 'secondary',
                         fullWidth: true,
                       })}
                     >

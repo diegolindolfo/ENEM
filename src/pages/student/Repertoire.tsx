@@ -8,7 +8,6 @@ import { buttonStyles } from '../../lib/design/styles';
 import { THEME_AXES } from '../../lib/design/tokens';
 import { useToast } from '../../components/Toast';
 import { PageHeader, PageContainer } from '../../components/ui/PageHeader';
-import { Badge } from '../../components/ui/Badge';
 import { SearchInput } from '../../components/ui/FormField';
 import { EmptyState } from '../../components/ui/States';
 
@@ -49,7 +48,7 @@ const repertoires = [
     application:
       'Excelente para temas sobre inteligência artificial, dependência tecnológica, superexposição nas redes sociais e desinformação.',
     icon: Film,
-    iconStyle: 'bg-indigo-50 text-indigo-600',
+    iconStyle: 'bg-[#eff6ff] text-[#1d4ed8]',
   },
   {
     id: 4,
@@ -85,7 +84,7 @@ const repertoires = [
     application:
       'Temas sobre educação, desigualdade social, evasão escolar, alfabetização e letramento digital.',
     icon: Quote,
-    iconStyle: 'bg-indigo-50 text-indigo-600',
+    iconStyle: 'bg-[#eff6ff] text-[#1d4ed8]',
   },
   {
     id: 7,
@@ -169,7 +168,7 @@ const repertoires = [
     application:
       'Temas sobre desigualdade educacional, acesso a bibliotecas, recomposição das aprendizagens e evasão escolar.',
     icon: Quote,
-    iconStyle: 'bg-indigo-50 text-indigo-600',
+    iconStyle: 'bg-[#eff6ff] text-[#1d4ed8]',
   },
   {
     id: 14,
@@ -241,7 +240,7 @@ const repertoires = [
     application:
       'Temas sobre democratização de bibliotecas públicas, incentivo à leitura, acesso à cultura e formação crítica.',
     icon: Quote,
-    iconStyle: 'bg-indigo-50 text-indigo-600',
+    iconStyle: 'bg-[#eff6ff] text-[#1d4ed8]',
   },
   {
     id: 20,
@@ -289,7 +288,7 @@ const repertoires = [
     application:
       'Temas sobre crimes cibernéticos, retirada de conteúdos violentos, deepfakes e governança das plataformas digitais.',
     icon: BookOpen,
-    iconStyle: 'bg-indigo-50 text-indigo-600',
+    iconStyle: 'bg-[#eff6ff] text-[#1d4ed8]',
   },
   {
     id: 24,
@@ -313,7 +312,7 @@ const repertoires = [
     application:
       'Temas sobre uso saudável de telas por jovens, ambiente escolar, desinformação e cidadania digital.',
     icon: BookOpen,
-    iconStyle: 'bg-indigo-50 text-indigo-600',
+    iconStyle: 'bg-[#eff6ff] text-[#1d4ed8]',
   },
   {
     id: 26,
@@ -459,8 +458,7 @@ export default function Repertoire() {
   return (
     <div>
       <PageHeader
-        title="Repertórios"
-        subtitle={`${repertoires.length} repertórios`}
+        title="Estudar"
       >
         <div className="space-y-3">
           <nav
@@ -485,7 +483,7 @@ export default function Repertoire() {
           <SearchInput
             value={searchTerm}
             onChange={setSearchTerm}
-            placeholder="Buscar autor, lei ou eixo..."
+            placeholder={`Buscar entre ${repertoires.length} repertórios (autor, lei ou eixo)...`}
             ariaLabel="Buscar repertórios"
           />
 
@@ -561,9 +559,9 @@ export default function Repertoire() {
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-3">
-                        <Badge tone="indigo" size="sm">
+                        <span className="text-[13px] font-medium text-[#1d4ed8]">
                           {rep.axis}
-                        </Badge>
+                        </span>
 
                         <button
                           type="button"

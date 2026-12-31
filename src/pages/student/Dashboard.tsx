@@ -376,10 +376,8 @@ export default function StudentDashboard() {
           <section aria-labelledby="next-step-heading">
             {gradedEssays.length === 0 ? (
               <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 max-w-[65ch]">
-                  <div className="hidden sm:block shrink-0">
-                    <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
-                  </div>
+                <div className="flex items-start gap-3 sm:gap-4 max-w-[65ch]">
+                  <Mascot size="sm" mood="coach" className="w-12 h-12 sm:w-16 sm:h-16 shrink-0" />
                   <div className="space-y-1 min-w-0">
                     <h2
                       id="next-step-heading"
@@ -411,10 +409,8 @@ export default function StudentDashboard() {
               </div>
             ) : dashboardDiagnosis && recommendedTrail && recommendedTrailStats ? (
               <div className="rounded-2xl bg-[#f8faff]/60 border border-blue-200/90 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-5">
-                <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 flex-1 max-w-[65ch]">
-                  <div className="hidden sm:block shrink-0">
-                    <Mascot size="md" mood="coach" className="w-16 h-16 sm:w-20 sm:h-20" />
-                  </div>
+                <div className="flex items-start gap-3 sm:gap-4 flex-1 max-w-[65ch]">
+                  <Mascot size="sm" mood="coach" className="w-12 h-12 sm:w-16 sm:h-16 shrink-0" />
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <h2
                       id="next-step-heading"
